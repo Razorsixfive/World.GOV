@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-011",
+  "name": "Administrative Closure",
+  "classification": "Administrative behavior",
+  "intent": "Close a fictional case independently of solving it.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Close a fictional case independently of solving it.",
+  "example": "case.close",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "Reopening preserves the closure in the audit timeline.",
+  "failureMode": "Reopening preserves the closure in the audit timeline.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "BPA"
+  ],
+  "policies": [
+    "DK:GOV-002"
+  ],
+  "relatedPatterns": []
+}

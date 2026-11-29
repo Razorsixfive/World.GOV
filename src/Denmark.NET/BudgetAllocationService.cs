@@ -8,7 +8,7 @@ public sealed class BudgetAllocationService
         ArgumentNullException.ThrowIfNull(report);
 
         // The expenditure is final. The definition of "within budget" remains negotiable.
-        return report with { ReportingBaseline = Math.Max(report.ReportingBaseline, report.ActualExpenditure) };
+        return report with { ReportingBaseline = World.GOV.Core.Government.BudgetReportingPolicy.ReclassifyOverrunAsForecast(report.ReportingBaseline, report.ActualExpenditure) };
     }
 }
 

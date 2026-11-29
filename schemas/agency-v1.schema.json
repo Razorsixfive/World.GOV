@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV agency v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "mandate",
+    "motto",
+    "parent",
+    "emblem",
+    "enabled",
+    "operationsPerRun",
+    "policies",
+    "subscriptions",
+    "reportTemplate"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mandate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "motto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "parent": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+    },
+    "emblem": {
+      "enum": [
+        "intelligence",
+        "finance",
+        "justice",
+        "registry",
+        "broadcast",
+        "archive",
+        "clock"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "operationsPerRun": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+      },
+      "uniqueItems": true
+    },
+    "subscriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventType",
+          "operation"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "nextAgency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextEvent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "reportTemplate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "schedules": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cadence",
+          "eventType"
+        ],
+        "properties": {
+          "cadence": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          },
+          "eventType": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV administrative-pattern v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "classification",
+    "intent",
+    "motivation",
+    "applicability",
+    "behavior",
+    "example",
+    "fictionalOutcome",
+    "actualConsequence",
+    "failureMode",
+    "verification",
+    "agencies",
+    "policies",
+    "relatedPatterns"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "classification": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "motivation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "applicability": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "behavior": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "example": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "fictionalOutcome": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "actualConsequence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "failureMode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "verification": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "agencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+      },
+      "uniqueItems": true
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+      },
+      "uniqueItems": true
+    },
+    "relatedPatterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+      },
+      "uniqueItems": true
+    }
+  }
+}

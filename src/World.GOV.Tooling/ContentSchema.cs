@@ -15,7 +15,12 @@ internal sealed class ContentSchema
 
     public T Read<T>(string path, JsonSerializerOptions options)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        return ReadJson<T>(File.ReadAllText(path), options);
+    }
+
+    public T ReadJson<T>(string json, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.Parse(json);
         var result = _schema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
         if (!result.IsValid)
         {

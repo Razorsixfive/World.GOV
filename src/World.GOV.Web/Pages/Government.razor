@@ -1,0 +1,174 @@
+@page "/government"
+@page "/government/{Section}"
+@page "/government/agencies/{AgencyId}"
+@page "/government/cases/{CaseId}"
+@page "/government/reports/{ReportId}"
+@inject PortalDataService Data
+
+<PageTitle>@T("Government") · World.GOV</PageTitle>
+<section class="page-intro"><p class="eyebrow">WORLD.GOV</p><h1>@T("The fictional administration")</h1><p>@T("Engineering excellence. Administrative incompetence. Both by design.")</p></section>
+<GovernmentNavigation />
+@if (Loading)
+{
+    <p role="status">@T("Loading government records…")</p>
+}
+else if (Data.GovernmentError is not null || Error is not null)
+{
+    <p class="notice notice-warning" role="alert">@T(Error ?? Data.GovernmentError!)</p>
+}
+else if (Data.Government is not { } government)
+{
+    <p class="empty-state">@T("No government data has been published.")</p>
+}
+else
+{
+    <aside class="notice notice-info government-status"><strong>@T("Fictional government · separate from historical records")</strong><span>@T("Autonomous operations"): @T(government.OperationStatus). @T("Published snapshot"): @government.GeneratedAt.ToString("u")</span></aside>
+    @if (Data.GovernmentStale)
+    {
+        <p class="notice notice-warning">@T("These administrative records are older than seven days. No live activity is implied.")</p>
+    }
+    @if (AgencyId is not null)
+    {
+        var agency = Data.Agencies.FirstOrDefault(x => x.Id.Equals(AgencyId, StringComparison.OrdinalIgnoreCase));
+        @if (agency is null) { <p class="empty-state">@T("Record not found.")</p> }
+        else
+        {
+            <section class="panel agency-detail"><AgencyEmblem AgencyId="@agency.Id" Symbol="@agency.Emblem" /><div><p class="eyebrow">@agency.Id · @T(agency.Enabled ? "Enabled" : "Disabled")</p><h2>@T(agency.Name)</h2><p>@T(agency.Mandate)</p><blockquote>@T(agency.Motto)</blockquote><p>@T("Parent authority"): @agency.Parent</p><h3>@T("Registered operations")</h3><ul lang="en">@foreach (var operation in agency.Operations) { <li><code>@operation</code></li> }</ul><p lang="en">@string.Join(" · ", agency.Policies)</p><a href="government/cases">@T("Explore administrative cases")</a></div></section>
+        }
+    }
+    else if (CaseId is not null)
+    {
+        @if (Case is null) { <p class="empty-state">@T("Record not found.")</p> }
+        else
+        {
+            var record = Case.Record;
+            <section class="panel"><p class="eyebrow">@record.Id · @T(record.Origin)</p><h2>@T(record.Title)</h2><p>@T(record.OriginalProblem)</p><p><strong>@T("Administrative status"):</strong> @T(record.Status)</p><p><strong>@T("Underlying problem solved"):</strong> @T(record.ProblemSolved ? "Yes" : "No")</p><p>@T("Participating agencies"): @string.Join(" · ", record.ParticipatingAgencies)</p><p>@T("Fictional classification"): @T(record.Classification)</p><label class="government-mode" lang="en"><input type="checkbox" @bind="Developer" /> Developer view</label></section>
+            <section class="panel"><h2>@T("Related records")</h2><p>@T("Responsible agency"): <a href="@($"government/agencies/{record.AssignedAgency}")">@record.AssignedAgency</a></p><p lang="en">@string.Join(" · ", record.Policies)</p>
+            @if (Case.RepositoryEvents?.Count > 0) { <h3>@T("Observed repository events")</h3><p>@T("These links describe observed public metadata. The administrative response is fictional.")</p><ul>@foreach (var observed in Case.RepositoryEvents) { <li><a href="@observed.Url" lang="en" rel="noopener noreferrer">@observed.Type · @observed.Action</a> · @observed.At.ToString("u")</li> }</ul> }
+            <h3>@T("Related administrative patterns")</h3><ul>@foreach (var pattern in Patterns.Where(x => x.Policies.Intersect(record.Policies).Any() && x.Agencies.Intersect(record.ParticipatingAgencies).Any())) { <li><a href="@($"government/patterns#{pattern.Id}")" lang="en">@pattern.Id · @pattern.Name</a></li> }</ul>
+            <h3>@T("Official fictional reports")</h3><ul>@foreach (var report in Case.Reports) { <li><a href="@($"government/reports/{report.Id}")" lang="en">@report.Agency · @report.Title</a></li> }</ul>
+            @if (Case.GitHubReferences?.Count > 0) { <h3>@T("Public GitHub references")</h3><ul>@foreach (var url in Case.GitHubReferences) { <li><a href="@url" rel="noopener noreferrer">@T("Published fictional case")</a></li> }</ul> }</section>
+            <div class="government-grid">
+                <section class="panel"><h2>@T("Budget history")</h2><dl class="government-values"><dt>@T("Originally approved")</dt><dd>@record.Budget.Approved</dd><dt>@T("Simulated expenditure")</dt><dd>@record.Budget.Expenditure</dd><dt>@T("Original overrun")</dt><dd>@record.Budget.OriginalOverrun</dd><dt>@T("Reporting baseline")</dt><dd>@record.Budget.ReportingBaseline</dd><dt>@T("Reported overrun")</dt><dd>@record.Budget.ReportedOverrun</dd><dt>@T("Money recovered")</dt><dd>@record.Budget.RecoveredMoney</dd></dl>@foreach (var revision in record.Budget.Revisions) { <p>@revision.PreviousBaseline → @revision.RevisedBaseline · @T(revision.Reason)</p> }</section>
+                <section class="panel"><h2>@T("Deadline history")</h2><p>@T("Original deadline"): <time>@record.OriginalDeadline.ToString("yyyy-MM-dd")</time></p><p>@T("Current deadline"): <time>@record.CurrentDeadline.ToString("yyyy-MM-dd")</time></p>@foreach (var revision in record.DeadlineRevisions) { <p>@revision.PreviousDeadline.ToString("yyyy-MM-dd") → @revision.RevisedDeadline.ToString("yyyy-MM-dd")</p><p>@T(revision.Reason)</p> }</section>
+            </div>
+            <section class="panel"><h2>@T("Administrative timeline")</h2><ol class="government-timeline">@foreach (var decision in Case.Timeline) { <li><time>@decision.Event.At.ToString("u")</time><h3>@decision.Event.Recipient · @T(decision.Status)</h3><p>@T(decision.Explanation)</p>@if (Developer) { <div lang="en" dir="ltr"><code>@decision.Event.Type / @decision.Operation</code><p>@decision.PreviousStatus → @decision.Status</p><p>Correlation: @decision.Event.CorrelationId · Causation: @decision.Event.CausationId · Depth: @decision.Event.Depth</p><p>@string.Join(" · ", decision.Policies)</p></div> }</li> }</ol></section>
+        }
+    }
+    else if (ReportId is not null)
+    {
+        @if (Report is null) { <p class="empty-state">@T("Record not found.")</p> }
+        else { <article class="panel"><p class="eyebrow">@Report.Agency · @T(Report.Origin)</p><h2>@Report.Title</h2><p>@T("Fictional classification"): @T(Report.Classification)</p>@if (SelectedLocale != "en-US") { <p class="muted">@T("This report is shown in English.")</p> }<p class="government-report" lang="en" dir="ltr">@Report.Body</p><a href="@($"government/cases/{Report.CaseId}")">@T("Open case")</a></article> }
+    }
+    else if (Section == "executive")
+    {
+        <section class="panel"><p class="eyebrow">@T("Office of the Supreme Dictator")</p><h2>@government.Executive.Holder</h2><ul>@foreach (var title in government.Executive.Titles) { <li>@T(title)</li> }</ul><p>@T("Dictator approval: 100%. Independently verified by the Dictator. Fixed satirical value.")</p><h3>@T("Fictional constitution")</h3><ol>@foreach (var article in government.Executive.Articles) { <li>@T(article)</li> }</ol><p>@T("This fictional office has no authority over historical sovereignty, repository security, contributor rights or the MIT license.")</p><h3>@T("Agency appointments")</h3><ul>@foreach (var agency in Data.Agencies) { <li><a href="@($"government/agencies/{agency.Id}")">@agency.Id · @T(agency.Name)</a> · @agency.Parent</li> }</ul></section>
+    }
+    else if (Section == "agencies")
+    {
+        <div class="government-grid">@foreach (var agency in Data.Agencies) { <article class="panel agency-card"><AgencyEmblem AgencyId="@agency.Id" Symbol="@agency.Emblem" /><h2><a href="@($"government/agencies/{agency.Id}")">@T(agency.Name)</a></h2><p>@T(agency.Mandate)</p><p class="muted">@T(agency.Motto)</p><small>@T("Parent authority"): @agency.Parent</small></article> }</div>
+    }
+    else if (Section is "cases" or "investigations" or "budgets" or "deadlines")
+    {
+        <section class="panel"><h2>@T(Section switch { "investigations" => "Investigation center", "budgets" => "Financial reporting", "deadlines" => "Deadline registry", _ => "Administrative cases" })</h2>
+        @if (Section == "budgets") { <p>@T("Reporting changes do not recover money. Original expenditure and every revised baseline remain visible in each case.")</p> }
+        @if (Section == "deadlines") { <p>@T("Moving a deadline does not complete the underlying task. Open a case for every extension and its justification.")</p> }
+        <GovernmentRecords @key="Section" Mode="@Section" Cases="Cases" /></section>
+    }
+    else if (Section == "activity")
+    {
+        <section class="panel"><h2>@T("Recent administrative activity")</h2><p>@T("Latest 100 decisions. Full history is available on each case.")</p>@if (Activity.Count == 0) { <p class="empty-state">@T("No administrative operations have been published.")</p> }<GovernmentRecords Mode="activity" Cases="Cases" Activity="Activity" /></section>
+    }
+    else if (Section is "reports" or "news" or "transparency")
+    {
+        var rows = Reports.Where(x => Section != "news" || x.Agency == "MOT").Where(x => ReportAgency.Length == 0 || x.Agency == ReportAgency).OrderByDescending(x => x.At).ToArray();
+        <section class="panel"><h2>@T(Section switch { "news" => "Official fictional news", "transparency" => "Public document registry", _ => "Official fictional reports" })</h2>
+        <p>@T("Only documents explicitly approved for public release appear here. Fictional classifications do not conceal private data.")</p>
+        <label>@T("Agency")<select @bind="ReportAgency" @bind:after="ResetReportPage"><option value="">@T("All agencies")</option>@foreach (var agency in Data.Agencies) { <option value="@agency.Id">@agency.Id</option> }</select></label>
+        @if (rows.Length == 0) { <p class="empty-state">@T("No administrative operations have been published.")</p> }
+        @foreach (var item in rows.Skip((ReportPage - 1) * 10).Take(10)) { <article class="government-row"><time>@item.At.ToString("u")</time><div><a href="@($"government/reports/{item.Id}")" lang="en">@item.Title</a><p>@T(item.Origin) · @item.Agency</p></div></article> }
+        <GovernmentPager @bind-Page="ReportPage" Count="@rows.Length" /></section>
+    }
+    else if (Section == "patterns")
+    {
+        <section class="panel" lang="en" dir="ltr"><h2>Administrative Design Patterns</h2><p>Committee of Forty-Seven — Patterns of Enterprise Bureaucracy.</p>@foreach (var pattern in Patterns) { <details class="government-pattern" id="@pattern.Id"><summary>@pattern.Id · @pattern.Name</summary><p>@pattern.Intent</p><p>@pattern.Motivation</p><p>@pattern.Applicability</p><code>@pattern.Example</code><p>@pattern.FictionalOutcome</p><p>@pattern.ActualConsequence</p><p>Failure mode: @pattern.FailureMode</p><p>Agencies: @string.Join(", ", pattern.Agencies) · Policies: @string.Join(", ", pattern.Policies)</p><p>@pattern.Verification</p></details> }</section>
+    }
+    else if (Section == "revolutions")
+    {
+        <section class="panel"><h2>@T("Constitutional right to revolution")</h2><p>@T("Citizens may fork this repository and establish an independent fictional government. Contributor rights and the MIT license remain unchanged.")</p>@if (Revolutions?.ObservedAt is not { } observed) { <p class="empty-state">@T("Public fork metadata has not been collected. No fork count or activity is inferred.")</p> }
+        else
+        {
+            <p>@T("Observed repository data") · @observed.ToString("u")</p>
+            @if (Revolutions.Entries.Count == 0) { <p class="empty-state">@T("No eligible public forks were present in this snapshot.")</p> }
+            @foreach (var item in Revolutions.Entries.Skip((ForkPage - 1) * 10).Take(10)) { <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@item.Url" rel="noopener noreferrer">@item.Name</a></h3><p>@T("Fictional classification"): @T(item.Classification)</p><small>@T("Last repository update"): @item.UpdatedAt.ToString("u")</small></div></article> }
+            <GovernmentPager @bind-Page="ForkPage" Count="@Revolutions.Entries.Count" />
+        }@if (System.Text.RegularExpressions.Regex.IsMatch(government.Repository, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) { <a href="@($"https://github.com/{government.Repository}/fork")">@T("Establish an independent government")</a> }</section>
+    }
+    else if (Section is null)
+    {
+        <div class="government-grid"><section class="panel"><p class="eyebrow">@T("Office of the Supreme Dictator")</p><h2>@government.Executive.Holder</h2><p>@T("All citizens are equal, but some have write access to main.")</p><a href="government/executive">@T("Executive office")</a></section><section class="panel"><h2>@T("Administrative registry")</h2><p>@Data.Agencies.Count @T("Agencies") · @government.Cases @T("Cases") · @government.Reports @T("Reports")</p><p>@T("Last administrative run"): @(government.LastRunAt?.ToString("u") ?? T("Not recorded"))</p><a href="government/cases">@T("Explore administrative cases")</a></section></div>
+        <div class="dashboard-grid government-metrics">@foreach (var metric in government.Metrics) { <section class="metric-card"><span class="metric-label">@T(metric.Name)</span><strong class="metric-value">@metric.Value</strong><span>@T(metric.Unit)</span><p class="metric-foot">@T(metric.Origin)</p></section> }</div>
+        <section class="notice notice-info"><span>@T("Fictional metrics do not describe technical build health.")</span><a href="build">@T("View actual build status")</a></section>
+    }
+    else { <p class="empty-state">@T("Record not found.")</p> }
+}
+
+@code {
+    [Parameter] public string? Section { get; set; }
+    [Parameter] public string? AgencyId { get; set; }
+    [Parameter] public string? CaseId { get; set; }
+    [Parameter] public string? ReportId { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private bool Loading = true, Developer;
+    private string? Error;
+    private string ReportAgency = "";
+    private int ReportPage = 1, ForkPage = 1;
+    private void ResetReportPage() => ReportPage = 1;
+    private RevolutionRegistry? Revolutions;
+    private PublicCase? Case;
+    private GovernmentReport? Report;
+    private IReadOnlyList<PublicCaseSummary> Cases = [];
+    private IReadOnlyList<AdministrativeDecision> Activity = [];
+    private IReadOnlyList<PublicReportIndex> Reports = [];
+    private IReadOnlyList<AdministrativePattern> Patterns = [];
+    private int LoadSequence;
+    private string? PreviousRoute;
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        Section = AgencyId = CaseId = ReportId = null;
+        return base.SetParametersAsync(parameters);
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        var route = $"{Section}:{AgencyId}:{CaseId}:{ReportId}";
+        if (PreviousRoute != route)
+        {
+            ReportPage = ForkPage = 1;
+            ReportAgency = "";
+            Developer = false;
+            PreviousRoute = route;
+        }
+        var sequence = ++LoadSequence;
+        Loading = true; Error = null; Case = null; Report = null;
+        await Data.EnsureGovernmentLoadedAsync();
+        if (sequence != LoadSequence) return;
+        try
+        {
+            if (Data.Government is not null)
+            {
+                if (CaseId is not null && PortalDataService.SafeId(CaseId)) { var value = await Data.GetGovernmentDataAsync<PublicCase>($"cases/{CaseId}.json"); if (sequence == LoadSequence) Case = value; var patterns = await Required<AdministrativePattern[]>("patterns.json"); if (sequence == LoadSequence) Patterns = patterns; }
+                else if (ReportId is not null && PortalDataService.SafeId(ReportId)) { var value = await Data.GetGovernmentDataAsync<GovernmentReport>($"reports/{ReportId}.json"); if (sequence == LoadSequence) Report = value; }
+                else if (Section is "cases" or "investigations" or "budgets" or "deadlines") { var value = await Required<PublicCaseSummary[]>("cases/index.json"); if (sequence == LoadSequence) Cases = value; }
+                else if (Section == "activity") { var value = await Required<AdministrativeDecision[]>("activity.json"); if (sequence == LoadSequence) Activity = value; var cases = await Required<PublicCaseSummary[]>("cases/index.json"); if (sequence == LoadSequence) Cases = cases; }
+                else if (Section is "reports" or "news" or "transparency") { var value = await Required<PublicReportIndex[]>("reports/index.json"); if (sequence == LoadSequence) Reports = value; }
+                else if (Section == "revolutions") { var value = await Required<RevolutionRegistry>("revolutions.json"); if (sequence == LoadSequence) Revolutions = value; }
+                else if (Section == "patterns") { var value = await Required<AdministrativePattern[]>("patterns.json"); if (sequence == LoadSequence) Patterns = value; }
+            }
+        }
+        catch (InvalidDataException) { if (sequence == LoadSequence) Error = "The selected government dataset could not be loaded."; }
+        finally { if (sequence == LoadSequence) Loading = false; }
+    }
+    private async Task<TData> Required<TData>(string path) where TData : class =>
+        await Data.GetGovernmentDataAsync<TData>(path) ?? throw new InvalidDataException("Missing government dataset.");
+}

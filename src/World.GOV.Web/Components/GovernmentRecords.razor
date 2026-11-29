@@ -1,0 +1,69 @@
+@inject PortalDataService Data
+<div class="government-filters">
+    <label>@T("Search cases")<input @bind="Search" @bind:event="oninput" @bind:after="ResetPage" /></label>
+    <label>@T("Agency")<select @bind="AgencyFilter" @bind:after="ResetPage"><option value="">@T("All agencies")</option>@foreach (var agency in Data.Agencies) { <option value="@agency.Id">@agency.Id</option> }</select></label>
+    <label>@T("Administrative status")<select @bind="StatusFilter" @bind:after="ResetPage"><option value="">@T("All statuses")</option>@foreach (var status in Cases.Select(x => x.Status).Concat(Activity.Select(x => x.Status)).Distinct().Order()) { <option value="@status">@T(status)</option> }</select></label>
+    <label>@T("Fictional classification")<select @bind="ClassificationFilter" @bind:after="ResetPage"><option value="">@T("All classifications")</option>@foreach (var value in Cases.Select(x => x.Classification).Distinct().Order()) { <option value="@value">@T(value)</option> }</select></label>
+    <label>@T("Event type")<select @bind="EventFilter" @bind:after="ResetPage"><option value="">@T("All event types")</option>@foreach (var value in Cases.SelectMany(x => x.EventTypes).Distinct().Order()) { <option lang="en">@value</option> }</select></label>
+    <label>@T("Policy")<select @bind="PolicyFilter" @bind:after="ResetPage"><option value="">@T("All policies")</option>@foreach (var value in Cases.SelectMany(x => x.Policies).Distinct().Order()) { <option lang="en">@value</option> }</select></label>
+    <label>@T("From date")<input type="date" @bind="FromDate" @bind:after="ResetPage" /></label>
+    <label>@T("To date")<input type="date" @bind="ToDate" @bind:after="ResetPage" /></label>
+</div>
+@if (Mode == "activity")
+{
+    var rows = FilteredActivity.ToArray();
+    @if (rows.Length == 0) { <p class="empty-state">@T("No matching administrative records.")</p> }
+    @foreach (var item in rows.Skip((Page - 1) * PageSize).Take(PageSize))
+    {
+        <article class="government-row"><time>@item.Event.At.ToString("u")</time><div><a href="@($"government/cases/{item.Event.CaseId}")">@item.Event.CaseId · @item.Event.Recipient</a><p>@T(item.Explanation)</p><small>@T(item.Status)</small></div></article>
+    }
+    <GovernmentPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
+}
+else
+{
+    var rows = FilteredCases.ToArray();
+    @if (rows.Length == 0) { <p class="empty-state">@T("No matching administrative records.")</p> }
+    @foreach (var item in rows.Skip((Page - 1) * PageSize).Take(PageSize))
+    {
+        <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@($"government/cases/{item.Id}")">@T(item.Title)</a></h3><p>@item.Id · @item.Agency · @T(item.Status)</p><small>@T(item.Origin) · @T(item.Classification)</small>
+        @if (Mode == "budgets" && item.Budget is { } budget)
+        {
+            <dl class="government-values"><dt>@T("Originally approved")</dt><dd>@budget.Approved</dd><dt>@T("Simulated expenditure")</dt><dd>@budget.Expenditure</dd><dt>@T("Reporting baseline")</dt><dd>@budget.ReportingBaseline</dd><dt>@T("Original overrun")</dt><dd>@budget.OriginalOverrun</dd><dt>@T("Reported overrun")</dt><dd>@budget.ReportedOverrun</dd><dt>@T("Money recovered")</dt><dd>@budget.RecoveredMoney</dd></dl><p>@T("Budget revisions"): @budget.Revisions</p>
+        }
+        @if (Mode == "deadlines")
+        {
+            <dl class="government-values"><dt>@T("Original deadline")</dt><dd>@item.OriginalDeadline?.ToString("yyyy-MM-dd")</dd><dt>@T("Current deadline")</dt><dd>@item.CurrentDeadline?.ToString("yyyy-MM-dd")</dd><dt>@T("Deadline extensions")</dt><dd>@item.DeadlineExtensions</dd><dt>@T("Underlying problem solved")</dt><dd>@T(item.ProblemSolved ? "Yes" : "No")</dd></dl>
+        }
+        </div></article>
+    }
+    <GovernmentPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
+}
+@code {
+    [Parameter] public string Mode { get; set; } = "cases";
+    [Parameter] public IReadOnlyList<PublicCaseSummary> Cases { get; set; } = [];
+    [Parameter] public IReadOnlyList<AdministrativeDecision> Activity { get; set; } = [];
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string Search = "", AgencyFilter = "", StatusFilter = "", ClassificationFilter = "", EventFilter = "", PolicyFilter = "";
+    private DateOnly? FromDate, ToDate;
+    private int Page = 1;
+    private const int PageSize = 10;
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+    private void ResetPage() => Page = 1;
+    private bool DateMatches(DateTimeOffset date) =>
+        (FromDate is null || DateOnly.FromDateTime(date.UtcDateTime) >= FromDate) &&
+        (ToDate is null || DateOnly.FromDateTime(date.UtcDateTime) <= ToDate);
+    private bool CommonMatches(PublicCaseSummary item) =>
+        (Search.Length == 0 || $"{item.Id} {item.Title} {T(item.Title)}".Contains(Search, StringComparison.OrdinalIgnoreCase)) &&
+        (ClassificationFilter.Length == 0 || item.Classification == ClassificationFilter) &&
+        (PolicyFilter.Length == 0 || item.Policies.Contains(PolicyFilter));
+    private IEnumerable<PublicCaseSummary> FilteredCases => Cases.Where(x => CommonMatches(x) && DateMatches(x.CreatedAt))
+        .Where(x => Mode != "investigations" || x.Agency == "DIA" || x.ParticipatingAgencies.Contains("DIA"))
+        .Where(x => AgencyFilter.Length == 0 || x.Agency == AgencyFilter || x.ParticipatingAgencies.Contains(AgencyFilter))
+        .Where(x => StatusFilter.Length == 0 || x.Status == StatusFilter)
+        .Where(x => EventFilter.Length == 0 || x.EventTypes.Contains(EventFilter)).OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id);
+    private IEnumerable<AdministrativeDecision> FilteredActivity => Activity
+        .Where(x => Cases.Any(c => c.Id == x.Event.CaseId && CommonMatches(c)) && DateMatches(x.Event.At))
+        .Where(x => AgencyFilter.Length == 0 || x.Event.Recipient == AgencyFilter)
+        .Where(x => StatusFilter.Length == 0 || x.Status == StatusFilter)
+        .Where(x => EventFilter.Length == 0 || x.Event.Type == EventFilter);
+}

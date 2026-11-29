@@ -1,12 +1,15 @@
 param(
     [ValidateRange(1024, 65535)]
     [int]$Port = 5255,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$GovernmentDemo,
+    [string]$GovernmentState
 )
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $portalUrl = "http://localhost:$Port"
+if ($GovernmentDemo -and $GovernmentState) { throw 'Choose either -GovernmentDemo or -GovernmentState, not both.' }
 
 $connection = New-Object System.Net.Sockets.TcpClient
 try {
@@ -34,6 +37,7 @@ if ($portInUse) {
         $existingManifest.datasets -contains 'build-report.json') {
         Write-Host "World.GOV is already running at $portalUrl."
         Write-Host 'To rebuild and restart, stop the existing portal with Ctrl+C in its terminal first.'
+        if ($GovernmentDemo -or $GovernmentState) { Write-Host 'Government data options apply on the next rebuild; the existing server has been reused.' }
         if (-not $NoBrowser) { Start-Process -FilePath $portalUrl }
         return
     }
@@ -42,7 +46,19 @@ if ($portInUse) {
 
 dotnet build World.GOV.sln --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
-dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
+$exportArguments = @('export', '--output', 'src/World.GOV.Web/wwwroot/data', '--build-status', 'succeeded')
+if ($GovernmentDemo) {
+    $GovernmentState = '.artifacts/government/demo-state.json'
+    dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government bootstrap --state $GovernmentState | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Government bootstrap failed.' }
+    dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government scenario run administrative-closure --state $GovernmentState | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Government scenario failed.' }
+}
+if ($GovernmentState) {
+    if (-not (Test-Path -LiteralPath $GovernmentState -PathType Leaf)) { throw 'The selected government state file does not exist.' }
+    $exportArguments += @('--government-state', $GovernmentState)
+}
+dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- @exportArguments
 if ($LASTEXITCODE -ne 0) { throw 'Content publication failed.' }
 Write-Host "Open $portalUrl in your browser. Press Ctrl+C to stop."
 dotnet run --project src/World.GOV.Web --configuration Release --no-build --launch-profile http --urls $portalUrl

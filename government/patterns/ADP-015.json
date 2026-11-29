@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-015",
+  "name": "Constitutional Fallback",
+  "classification": "Administrative behavior",
+  "intent": "Refer fictional disagreements to the executive.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Refer fictional disagreements to the executive.",
+  "example": "legitimacy.audit",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "Real contributor rights and licensing remain governed by repository rules.",
+  "failureMode": "Real contributor rights and licensing remain governed by repository rules.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "DIA"
+  ],
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "relatedPatterns": []
+}

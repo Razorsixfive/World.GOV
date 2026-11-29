@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "administrative-closure",
+  "description": "A fictional complaint travels through seven agencies, budget adjustment, deadline extension, closure and reopening.",
+  "cases": [
+    {
+      "id": "CASE-00001",
+      "title": "Implementation of common sense",
+      "problem": "The fictional service still does not work. A citizen has requested a simple repair.",
+      "agency": "BPA",
+      "eventType": "case.registered"
+    }
+  ]
+}

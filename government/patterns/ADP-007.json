@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-007",
+  "name": "Meeting Recursion",
+  "classification": "Administrative behavior",
+  "intent": "Use completed meetings to justify more meetings.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Use completed meetings to justify more meetings.",
+  "example": "committee.establish",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "Execution stops at the actual operation and depth limits.",
+  "failureMode": "Execution stops at the actual operation and depth limits.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "BPA"
+  ],
+  "policies": [
+    "DK:GOV-005"
+  ],
+  "relatedPatterns": []
+}

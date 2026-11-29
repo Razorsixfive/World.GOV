@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "BPA",
+  "name": "Bureau of Procedural Affairs",
+  "mandate": "Request paperwork, establish committees and refer unresolved responsibility.",
+  "motto": "Progress requires procedure. Procedure requires more procedure.",
+  "parent": "EXECUTIVE",
+  "emblem": "registry",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-002",
+    "DK:GOV-005"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "case.registered",
+      "operation": "documentation.request",
+      "nextAgency": "DIA",
+      "nextEvent": "investigation.requested"
+    },
+    {
+      "eventType": "committee.requested",
+      "operation": "committee.establish",
+      "nextAgency": "MOT",
+      "nextEvent": "success.requested"
+    },
+    {
+      "eventType": "closure.requested",
+      "operation": "case.close",
+      "nextAgency": "BPA",
+      "nextEvent": "case.challenged"
+    },
+    {
+      "eventType": "case.challenged",
+      "operation": "case.reopen",
+      "nextAgency": "DIA",
+      "nextEvent": "outcome.challenged"
+    },
+    {
+      "eventType": "referral.requested",
+      "operation": "responsibility.refer",
+      "nextAgency": null,
+      "nextEvent": null
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

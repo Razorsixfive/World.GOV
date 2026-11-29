@@ -1,0 +1,14 @@
+@inject PortalDataService Data
+<nav class="pagination" aria-label="@T("Government record pages")">
+    <button disabled="@(Page <= 1)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">@T("Previous")</button>
+    <span>@T("Page") @Page / @Math.Max(1, (int)Math.Ceiling(Count / (double)Size)) · @Count @T("records")</span>
+    <button disabled="@(Page * Size >= Count)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">@T("Next")</button>
+</nav>
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int Count { get; set; }
+    [Parameter] public int Size { get; set; } = 10;
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+}

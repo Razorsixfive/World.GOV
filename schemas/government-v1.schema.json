@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV government v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "enabled",
+    "scheduledOperations",
+    "interdepartmentalOperations",
+    "gitHubWrites",
+    "websitePublication",
+    "repository",
+    "executive",
+    "limits"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "scheduledOperations": {
+      "type": "boolean"
+    },
+    "interdepartmentalOperations": {
+      "type": "boolean"
+    },
+    "gitHubWrites": {
+      "type": "boolean"
+    },
+    "websitePublication": {
+      "type": "boolean"
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "executive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holder",
+        "titles",
+        "articles"
+      ],
+      "properties": {
+        "holder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "titles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "articles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 10,
+          "maxItems": 10
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationsPerRun",
+        "messageDepth",
+        "casesPerRun",
+        "pendingMessages",
+        "reportsPerRun",
+        "durationSeconds"
+      ],
+      "properties": {
+        "operationsPerRun": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "messageDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "casesPerRun": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "pendingMessages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "reportsPerRun": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "stateBranch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_/-]{0,99}$"
+    },
+    "publisherLogin": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+\\[bot\\]$"
+    },
+    "repositoryObservations": {
+      "type": "boolean"
+    }
+  }
+}

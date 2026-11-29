@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "DIA",
+  "name": "Dictatorial Intelligence Agency",
+  "mandate": "Investigate fictional administrative events, inactivity, constitutional questions and challenges to administrative success.",
+  "motto": "Protecting the state from its citizens since the initial commit.",
+  "parent": "EXECUTIVE",
+  "emblem": "intelligence",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-000",
+    "DK:GOV-007"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "intelligence.periodic",
+      "operation": "investigation.open",
+      "nextAgency": null,
+      "nextEvent": null
+    },
+    {
+      "eventType": "legitimacy.audit",
+      "operation": "legitimacy.audit",
+      "nextAgency": null,
+      "nextEvent": null
+    },
+    {
+      "eventType": "investigation.requested",
+      "operation": "investigation.open",
+      "nextAgency": "MFA",
+      "nextEvent": "funding.requested"
+    },
+    {
+      "eventType": "outcome.challenged",
+      "operation": "investigation.open",
+      "nextAgency": null,
+      "nextEvent": null
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
+  "schedules": [
+    {
+      "cadence": "daily",
+      "eventType": "intelligence.periodic"
+    },
+    {
+      "cadence": "weekly",
+      "eventType": "intelligence.periodic"
+    },
+    {
+      "cadence": "monthly",
+      "eventType": "legitimacy.audit"
+    }
+  ]
+}

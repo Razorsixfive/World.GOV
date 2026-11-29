@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-013",
+  "name": "Independent Self-Audit",
+  "classification": "Administrative behavior",
+  "intent": "Allow the executive to independently approve its own legitimacy.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Allow the executive to independently approve its own legitimacy.",
+  "example": "legitimacy.audit",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "The audit supplies no independent evidence.",
+  "failureMode": "The audit supplies no independent evidence.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "DIA"
+  ],
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "relatedPatterns": []
+}

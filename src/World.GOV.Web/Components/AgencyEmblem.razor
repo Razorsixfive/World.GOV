@@ -1,0 +1,17 @@
+<span class="agency-emblem" role="img" aria-label="@($"{AgencyId} — fictional agency emblem")">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path d="M32 4 55 14v21c0 12-14 21-23 25C23 56 9 47 9 35V14Z" />
+        <circle cx="32" cy="29" r="12" />
+        @if (Symbol == "clock") { <path d="M32 20v10l7 4" /> }
+        else if (Symbol == "intelligence") { <path d="m20 29 12-7 12 7-12 7Z" /><circle cx="32" cy="29" r="3" /> }
+        else if (Symbol == "finance") { <path d="M26 23h12M26 29h12M26 35h12M32 18v22" /> }
+        else if (Symbol == "broadcast") { <path d="m27 25 10 4-10 4ZM23 19a17 17 0 0 0 0 20M41 19a17 17 0 0 1 0 20" /> }
+        else if (Symbol == "justice") { <path d="M32 18v22M23 24h18M23 24l-4 9h8ZM41 24l-4 9h8Z" /> }
+        else { <path d="M26 21h12v16H26ZM29 25h6M29 29h6M29 33h6" /> }
+    </svg>
+    <strong>@AgencyId</strong>
+</span>
+@code {
+    [Parameter] public string AgencyId { get; set; } = "WG";
+    [Parameter] public string Symbol { get; set; } = "registry";
+}

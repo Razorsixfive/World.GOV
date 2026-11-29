@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "DOJ",
+  "name": "Department of Justification",
+  "mandate": "Explain decisions and defend fictional administrative outcomes.",
+  "motto": "Every decision deserves a justification, especially the unjustifiable ones.",
+  "parent": "EXECUTIVE",
+  "emblem": "justice",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-002"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "justification.requested",
+      "operation": "justification.issue",
+      "nextAgency": "DEA",
+      "nextEvent": "deadline.review"
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

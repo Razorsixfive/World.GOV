@@ -1,0 +1,113 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using World.GOV.Core.Government;
+
+namespace World.GOV.Tooling;
+
+public sealed record GovernmentRun(GovernmentState State, int Operations, string Status);
+
+public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistry? operations = null)
+{
+    private readonly OperationRegistry _operations = operations ?? new();
+
+    public GovernmentRun Run(GovernmentState input, string? scenarioId, DateTimeOffset at,
+        bool demonstration = false, string? agencyFilter = null, CancellationToken cancellationToken = default)
+    {
+        catalog.ThrowIfInvalid();
+        GovernmentStateStore.Validate(input, catalog);
+        // All changes are detached; cancellation or failure cannot partially mutate caller state.
+        var state = JsonSerializer.Deserialize<GovernmentState>(JsonSerializer.Serialize(input, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions)!;
+        var config = catalog.Configuration;
+        if (!config.Enabled && !demonstration) return new(state, 0, "Disabled");
+        if (agencyFilter is not null && !catalog.Agencies.Any(x => x.Id == agencyFilter)) throw new ArgumentException("Unknown agency filter.");
+        var limits = config.Limits;
+        if (scenarioId is not null)
+        {
+            var scenario = catalog.Scenarios.SingleOrDefault(x => x.Id == scenarioId) ?? throw new ArgumentException($"Unknown scenario: {scenarioId}");
+            var newCases = scenario.Cases.Where(x => state.Cases.All(y => y.Id != x.Id)).ToArray();
+            if (newCases.Length > limits.CasesPerRun || state.Pending.Count + newCases.Length > limits.PendingMessages)
+                throw new InvalidOperationException("Scenario exceeds actual case or queue limits.");
+            foreach (var seed in newCases)
+            {
+                if (agencyFilter is not null && seed.Agency != agencyFilter) continue;
+                if (!catalog.Agencies.Single(x => x.Id == seed.Agency).Enabled) continue;
+                var deadline = at.AddYears(1);
+                state.Cases.Add(new()
+                {
+                    Id = seed.Id, Title = seed.Title, OriginalProblem = seed.Problem, CreatedAt = at,
+                    OriginalDeadline = deadline, CurrentDeadline = deadline, AssignedAgency = seed.Agency,
+                    ApprovedForPublicRelease = true, Origin = seed.Origin
+                });
+                state.Pending.Add(new(StableId(seed.Id, "initial"), seed.EventType, "EXECUTIVE", seed.Agency, at, seed.Id, seed.Id, null, 0));
+            }
+        }
+        var processed = state.ProcessedEvents.ToHashSet(StringComparer.Ordinal);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var clock = Stopwatch.StartNew();
+        var completed = 0;
+        // One pass over deferred messages avoids a disabled recipient blocking other agencies.
+        var deferred = new List<AdministrativeEvent>();
+        while (state.Pending.Count > 0 && completed < Math.Min(limits.OperationsPerRun, limits.ReportsPerRun))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (clock.Elapsed.TotalSeconds >= limits.DurationSeconds) break;
+            var message = state.Pending[0];
+            state.Pending.RemoveAt(0);
+            if (processed.Contains(message.Id)) continue;
+            var agency = catalog.Agencies.Single(x => x.Id == message.Recipient);
+            if (!agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
+                counts.GetValueOrDefault(agency.Id) >= agency.OperationsPerRun || message.Depth > limits.MessageDepth ||
+                (!config.InterdepartmentalOperations && message.Sender != "EXECUTIVE" && message.Sender != message.Recipient))
+            {
+                deferred.Add(message);
+                continue;
+            }
+            var route = agency.Subscriptions.Single(x => x.EventType == message.Type);
+            var index = state.Cases.FindIndex(x => x.Id == message.CaseId);
+            var original = state.Cases[index];
+            var outcome = _operations.Execute(route.Operation, new(original, message));
+            // Handlers cannot change provenance, identity, publication consent or original facts.
+            if (outcome.Case.Id != original.Id || outcome.Case.Title != original.Title || outcome.Case.CreatedAt != original.CreatedAt || outcome.Case.OriginalProblem != original.OriginalProblem ||
+                outcome.Case.ApprovedForPublicRelease != original.ApprovedForPublicRelease ||
+                outcome.Case.Origin != original.Origin || outcome.Case.Budget.Approved != original.Budget.Approved ||
+                outcome.Case.Budget.Expenditure != original.Budget.Expenditure || outcome.Case.OriginalDeadline != original.OriginalDeadline)
+                throw new InvalidOperationException("Operation attempted to rewrite protected case data.");
+            state.Cases[index] = outcome.Case with
+            {
+                AssignedAgency = agency.Id,
+                ParticipatingAgencies = original.ParticipatingAgencies.Append(agency.Id).Distinct().Order(StringComparer.Ordinal).ToArray(),
+                Policies = original.Policies.Concat(agency.Policies).Distinct().Order(StringComparer.Ordinal).ToArray()
+            };
+            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies));
+            var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
+                $"{agency.Id} — {original.Title}", agency.ReportTemplate.Replace("{decision}", outcome.Explanation, StringComparison.Ordinal)
+                    .Replace("{case}", original.Id, StringComparison.Ordinal).Replace("{agency}", agency.Id, StringComparison.Ordinal),
+                original.Classification, original.Origin, original.ApprovedForPublicRelease);
+            state.Reports.Add(report);
+            if (report.ApprovedForPublicRelease)
+                state.Outbox.Add(new(report.Id, report.Id, report.Title,
+                    $"<!-- worldgov:{report.Id} -->\n**{agency.Id} — {agency.Name}**\n\nFictional government · {report.Origin}\n\nCase: {report.CaseId}\nClassification (fictional): {report.Classification}\n\n{report.Body}"));
+            processed.Add(message.Id);
+            state.ProcessedEvents.Add(message.Id);
+            counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
+            completed++;
+            if (route.NextAgency is not null && route.NextEvent is not null)
+            {
+                if (state.Pending.Count + deferred.Count >= limits.PendingMessages) throw new InvalidOperationException("Pending queue limit exceeded; run rolled back.");
+                // Keep the next message durable even when depth or per-run limits prevent execution.
+                state.Pending.Add(new(StableId(message.Id, route.NextAgency, route.NextEvent), route.NextEvent, agency.Id,
+                    route.NextAgency, message.At.AddSeconds(1), message.CaseId, message.CorrelationId, message.Id, message.Depth + 1));
+            }
+        }
+        state.Pending.AddRange(deferred);
+        var changed = completed > 0 || state.Cases.Count != input.Cases.Count;
+        state = state with { LastRunAt = changed ? at : input.LastRunAt };
+        GovernmentStateStore.Validate(state, catalog);
+        return new(state, completed, state.Pending.Count > 0 ? "Pending operations" : completed > 0 ? "Executed" : "No changes");
+    }
+
+    public static string StableId(params string[] parts) => "ADM-" + Convert.ToHexString(
+        SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', parts))).AsSpan(0, 12));
+}

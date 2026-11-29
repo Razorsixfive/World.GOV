@@ -1,0 +1,105 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using World.GOV.Core.Government;
+
+namespace World.GOV.Tooling;
+
+public sealed class GovernmentCatalog
+{
+    public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
+    public bool Available { get; private set; }
+    public GovernmentConfiguration Configuration { get; private set; } = new();
+    public List<AgencyManifest> Agencies { get; } = [];
+    public List<AdministrativePattern> Patterns { get; } = [];
+    public List<GovernmentScenario> Scenarios { get; } = [];
+    public List<string> Errors { get; } = [];
+
+    public static GovernmentCatalog Load(string root, OperationRegistry? operations = null)
+    {
+        var catalog = new GovernmentCatalog();
+        var directory = Path.Combine(root, "government");
+        if (!Directory.Exists(directory)) return catalog; // Historical-only repositories remain supported.
+        catalog.Available = true;
+        T? Read<T>(string path, string schema)
+        {
+            try { return new ContentSchema(Path.Combine(root, "schemas", schema)).Read<T>(path, JsonOptions); }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            { catalog.Errors.Add($"{Path.GetRelativePath(root, path)}: {ex.Message}"); return default; }
+        }
+        catalog.Configuration = Read<GovernmentConfiguration>(Path.Combine(directory, "government.json"), "government-v1.schema.json") ?? new();
+        void ReadMany<T>(string folder, string pattern, string schema, List<T> target)
+        {
+            var path = Path.Combine(directory, folder);
+            if (!Directory.Exists(path)) { catalog.Errors.Add($"Missing government/{folder} directory."); return; }
+            foreach (var file in Directory.EnumerateFiles(path, pattern, SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+                if (Read<T>(file, schema) is T item) target.Add(item);
+        }
+        ReadMany("agencies", "agency.json", "agency-v1.schema.json", catalog.Agencies);
+        ReadMany("patterns", "*.json", "administrative-pattern-v1.schema.json", catalog.Patterns);
+        ReadMany("scenarios", "*.json", "government-scenario-v1.schema.json", catalog.Scenarios);
+        catalog.Validate(root, operations ?? new OperationRegistry());
+        return catalog;
+    }
+
+    public void ThrowIfInvalid()
+    {
+        if (Errors.Count > 0) throw new InvalidOperationException("Government validation failed: " + string.Join("; ", Errors));
+    }
+
+    private void Validate(string root, OperationRegistry operations)
+    {
+        void Unique(IEnumerable<string> values, string kind)
+        {
+            foreach (var group in values.GroupBy(x => x, StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1))
+                Errors.Add($"Duplicate {kind}: {group.Key}");
+        }
+        Unique(Agencies.Select(x => x.Id), "agency");
+        Unique(Patterns.Select(x => x.Id), "pattern");
+        Unique(Scenarios.Select(x => x.Id), "scenario");
+        Unique(Scenarios.SelectMany(x => x.Cases).Select(x => x.Id), "scenario case");
+        var ids = Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var policies = ContentCatalog.Load(root).Standards.Select(x => $"{x.Country}:{x.Id}").ToHashSet(StringComparer.Ordinal);
+        foreach (var agency in Agencies)
+        {
+            if (agency.Parent != "EXECUTIVE" && !ids.Contains(agency.Parent)) Errors.Add($"{agency.Id}: unknown parent {agency.Parent}.");
+            var ancestors = new HashSet<string>(StringComparer.Ordinal) { agency.Id };
+            var parent = agency.Parent;
+            while (parent != "EXECUTIVE" && Agencies.FirstOrDefault(x => x.Id == parent) is { } ancestor)
+            {
+                if (!ancestors.Add(parent)) { Errors.Add($"{agency.Id}: hierarchy cycle."); break; }
+                parent = ancestor.Parent;
+            }
+            Unique(agency.Subscriptions.Select(x => $"{agency.Id}:{x.EventType}"), "subscription");
+            Unique(agency.Schedules.Select(x => $"{agency.Id}:{x.Cadence}:{x.EventType}"), "schedule");
+            foreach (var schedule in agency.Schedules)
+                if (!agency.Subscriptions.Any(x => x.EventType == schedule.EventType)) Errors.Add($"{agency.Id}: scheduled event has no registered route.");
+            foreach (var route in agency.Subscriptions)
+            {
+                if (!operations.Contains(route.Operation)) Errors.Add($"{agency.Id}: unregistered operation {route.Operation}.");
+                if ((route.NextAgency is null) != (route.NextEvent is null)) Errors.Add($"{agency.Id}: next agency and event must be supplied together.");
+                if (route.NextAgency is { } next && !Agencies.Any(x => x.Id == next && x.Subscriptions.Any(y => y.EventType == route.NextEvent)))
+                    Errors.Add($"{agency.Id}: next event has no registered recipient route.");
+            }
+            foreach (Match token in Regex.Matches(agency.ReportTemplate, "\\{([^}]+)\\}"))
+                if (token.Value is not "{decision}" and not "{case}" and not "{agency}") Errors.Add($"{agency.Id}: unsupported report token {token.Value}.");
+        }
+        foreach (var policy in Agencies.SelectMany(x => x.Policies).Concat(Patterns.SelectMany(x => x.Policies)))
+            if (!policies.Contains(policy)) Errors.Add($"Unknown scoped policy {policy}.");
+        foreach (var pattern in Patterns)
+        {
+            foreach (var agency in pattern.Agencies)
+                if (!ids.Contains(agency)) Errors.Add($"{pattern.Id}: unknown agency {agency}.");
+            foreach (var related in pattern.RelatedPatterns)
+                if (!Patterns.Any(x => x.Id == related)) Errors.Add($"{pattern.Id}: unknown pattern {related}.");
+        }
+        foreach (var item in Scenarios.SelectMany(x => x.Cases))
+            if (!Agencies.Any(x => x.Id == item.Agency && x.Subscriptions.Any(y => y.EventType == item.EventType)))
+                Errors.Add($"{item.Id}: scenario event has no registered recipient route.");
+    }
+}

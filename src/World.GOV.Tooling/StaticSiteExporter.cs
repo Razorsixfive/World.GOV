@@ -13,7 +13,8 @@ public static class StaticSiteExporter
     public static string Export(
         ContentCatalog catalog,
         string? outputPath = null,
-        string? buildStatus = null)
+        string? buildStatus = null,
+        string? governmentStatePath = null)
     {
         var validationIssues = ContentValidator.Validate(catalog);
         var errors = validationIssues.Where(issue => issue.Severity == "ERROR").ToArray();
@@ -25,8 +26,15 @@ public static class StaticSiteExporter
         if (!outputRoot.StartsWith(repositoryRoot, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Export output must stay inside the World.GOV repository.");
 
-        Directory.CreateDirectory(outputRoot);
+        var government = GovernmentCatalog.Load(catalog.RepositoryRoot);
+        government.ThrowIfInvalid();
+        if (governmentStatePath is not null && !File.Exists(governmentStatePath))
+            throw new FileNotFoundException("Requested government state does not exist.", governmentStatePath);
+        var state = governmentStatePath is null ? new World.GOV.Core.Government.GovernmentState() :
+            new GovernmentStateStore(governmentStatePath, Path.Combine(catalog.RepositoryRoot, "schemas", "government-state-v1.schema.json"), government).Load();
         var generatedAt = GetGeneratedAt();
+        var governmentFiles = government.Available ? GovernmentProjection.Create(government, state, generatedAt) : null;
+        Directory.CreateDirectory(outputRoot);
         var countries = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).ToArray();
         var diagnostics = catalog.Incidents
             .SelectMany(incident => incident.CountryIds.Select(countryId => ToDiagnostic(incident, countryId)))
@@ -47,7 +55,7 @@ public static class StaticSiteExporter
             1,
             generatedAt,
             countries.Select(country => country.Id).ToArray(),
-            ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json"],
+            ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json", .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>()],
             GetRepositoryUrl(),
             Environment.GetEnvironmentVariable("GITHUB_REF_NAME")));
         WriteJson(outputRoot, "countries.json", countries);
@@ -86,6 +94,14 @@ public static class StaticSiteExporter
                 .ToArray());
         }
 
+        if (governmentFiles is not null)
+        {
+            // Remove obsolete generated details, including records whose release approval was revoked.
+            // The whole site is uploaded only after export/build succeeds; no live deployment happens here.
+            var governmentOutput = Path.Combine(outputRoot, "government");
+            if (Directory.Exists(governmentOutput)) Directory.Delete(governmentOutput, recursive: true);
+            foreach (var (relative, value) in governmentFiles) WriteJson(outputRoot, $"government/{relative}", value);
+        }
         return outputRoot;
     }
 

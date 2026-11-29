@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      include_government_state:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,8 +48,21 @@ jobs:
       - name: Validate country records
         run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- validate
 
+      - name: Read canonical government state when explicitly enabled
+        if: inputs.include_government_state || vars.GOVERNMENT_WEBSITE_PUBLICATION == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- government remote pull --for-website --state .artifacts/government-state.json
+
       - name: Export published data
-        run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
+        shell: bash
+        run: |
+          STATE_ARGS=()
+          if [[ -f .artifacts/government-state.json ]]; then
+            STATE_ARGS=(--government-state .artifacts/government-state.json)
+          fi
+          dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded "${STATE_ARGS[@]}"
 
       - name: Publish Blazor WebAssembly
         shell: bash

@@ -3,7 +3,11 @@
 **Clean Code. Broken Politics.**  
 Come for the bugs. Stay for the history.
 
+**Engineering excellence. Administrative incompetence. Both by design.**
+
 World.GOV is an open-source C# project that presents sourced historical events through an enterprise software metaphor. Each record keeps its historical account, uncertainty, sources, and fictional implementation details in separate fields. Denmark is the reference module; a data-only Germany module demonstrates the shared country contract.
+
+The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. Live automation and government publication are disabled by default. This expansion is still in progress; see the [implementation checklist](docs/government-implementation.md) for tested behavior and remaining specification work.
 
 Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-event introductory tour](http://localhost:5255/start). See [local setup](#build-and-run-locally) for other platforms.
 
@@ -19,6 +23,11 @@ Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-
 - A site-wide language chooser, English and Danish public-interface catalogs, Danish translations for Denmark's and Germany's incident records, and English fallback for missing text. Developer view, code, simulated commits, diagnostics, build output, and GOV standards stay English.
 - Fictional archive memos with reversible redactions, starting with REGAN Vest: reveal the full text or restore the black bars while the historical account and sources remain visible.
 - GitHub Actions for build, content validation, static export, web publish, and GitHub Pages deployment from `main`.
+- Data-first agency manifests, sixteen administrative patterns, five DIA bootstrap cases and a twelve-operation complaint scenario with persistent audits and preserved original budgets/deadlines.
+- Government pages for the executive, agency directory, filtered cases/activity, financial reporting, deadlines, reports, news, transparency and observed public forks. Public English/Danish text uses the existing locale system.
+- A credential-free local simulation CLI, atomic local state, opt-in SHA-checked state-branch persistence and a bounded, recoverable issue publisher. Disabled workflows prepare simulation previews and explicitly coordinated Pages publication.
+
+Follow the [government operating guide](docs/government-operations.md#local-demonstration) to generate six clearly labeled demonstration cases and preview them locally. On Windows, use `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo` for that preview. The ordinary portal export starts with an empty government; it never invents live activity. Adding an office can be [data-only](docs/contributing/government-agency.md), with no new project or page.
 
 Selected Danish records now include the Jelling stones with their uncertain dating, constitutional milestones, the 1920 reunification, the disputed legacy of the 1933 Kanslergade Agreement, occupation and liberation history, and the later formation of postwar memory. Cold War entries cover Denmark's NATO founding treaty, the 1962 civil-defence leaflet, the REGAN Vest government bunker, and the 1982–1988 footnote policy. The collection also covers Denmark's European integration and euro referenda. A four-event introductory tour remains curated separately from the expanding timeline. Germany covers the occupation of Denmark, the 1949 Basic Law, 1990 reunification, and the 2020 opening of Berlin Brandenburg Airport, with local standards for provisional configuration and project scheduling. This is a growing historical collection, not an exhaustive national archive.
 
@@ -85,12 +94,15 @@ The deployment workflow runs on pushes to `main`. In the repository settings, se
 - `src/World.GOV.Cli` — command-line history, trace, diagnostics, and content tools
 - `src/World.GOV.Web` — static Blazor WebAssembly portal
 - `countries` — country manifests, incidents, and GOV standards
+- `government` — fictional constitution, agency manifests, scenarios and administrative patterns
 - `schemas` — JSON Schema documents for version 1 country and incident records
 - `docs` — GDD and architecture/contributor notes
 
 ## Engineering limits
 
 Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, available translations, and rendered timeline ordering. A Roslyn analyzer, country maps, and additional translations are optional future extensions.
+
+The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Long-term state archival and broader specialized agency behavior remain open; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
 
 ## Release and contributions
 

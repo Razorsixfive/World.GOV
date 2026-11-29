@@ -31,6 +31,7 @@ public static class WorldGovCommand
                 "diagnostics" => ShowDiagnostics(catalog, args),
                 "standards" => ListStandards(catalog, args),
                 "translations" => ManageTranslations(catalog, args),
+                "government" => GovernmentCommand.Run(catalog, args),
                 "build-report" => ShowBuildReport(root),
                 "real-history" => RunGit(root, ["log", "--date=short", "--pretty=format:%h %ad %s"]),
                 "real-blame" => RunRealBlame(root, args),
@@ -38,7 +39,7 @@ public static class WorldGovCommand
             };
             return Task.FromResult(exitCode);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException or OperationCanceledException or HttpRequestException)
         {
             Console.Error.WriteLine($"worldgov: {exception.Message}");
             return Task.FromResult(1);
@@ -47,7 +48,8 @@ public static class WorldGovCommand
 
     private static int Validate(ContentCatalog catalog)
     {
-        var issues = ContentValidator.Validate(catalog);
+        var issues = ContentValidator.Validate(catalog).ToList();
+        issues.AddRange(GovernmentCatalog.Load(catalog.RepositoryRoot).Errors.Select(error => new ValidationIssue("ERROR", "GOVADMIN001", error)));
         foreach (var issue in issues)
         {
             var location = string.IsNullOrWhiteSpace(issue.FilePath) ? string.Empty : $" ({issue.FilePath})";
@@ -67,7 +69,7 @@ public static class WorldGovCommand
         if (ReadOption(args, "--format") is string format && !string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
             return Unknown("export format (supported: json)");
         var buildStatus = ReadOption(args, "--build-status");
-        var path = StaticSiteExporter.Export(catalog, output, buildStatus);
+        var path = StaticSiteExporter.Export(catalog, output, buildStatus, ReadOption(args, "--government-state"));
         Console.WriteLine($"Static site data exported to {Path.GetRelativePath(catalog.RepositoryRoot, path).Replace(Path.DirectorySeparatorChar, '/')}");
         Console.WriteLine("GOV diagnostics were exported separately; they did not affect build status.");
         return 0;
@@ -311,6 +313,16 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov translations new <locale> --name NAME --english-name NAME [--direction ltr|rtl] [--root PATH]");
         Console.WriteLine("  worldgov build-report [--root PATH]");
         Console.WriteLine("  worldgov real-history [--root PATH]      authentic local git log");
+        Console.WriteLine("  worldgov government status|validate|agencies list|agency show ID|patterns list");
+        Console.WriteLine("  worldgov government bootstrap [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government scenario list|run ID [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government run [--agency ID|--all] [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government tick [--dry-run] [--at ISO_TIMESTAMP] [--agency ID] [--state PATH]");
+        Console.WriteLine("  worldgov government remote pull|run|publish|forks|observe [--state PATH] [--allow-write]");
+        Console.WriteLine("  worldgov government observe --events PATH [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government state initialize --state PATH (creates an empty version 1 snapshot)");
+        Console.WriteLine("  worldgov government cases list|case show ID|reports list|investigations list|state inspect|payloads list [--state PATH]");
+        Console.WriteLine("  worldgov export --government-state PATH --output PATH");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");
     }
 }

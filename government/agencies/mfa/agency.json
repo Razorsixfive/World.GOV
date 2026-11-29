@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MFA",
+  "name": "Ministry of Financial Adjustment",
+  "mandate": "Review fictional funding and reclassify overruns while retaining original expenditure.",
+  "motto": "The budget is always correct once corrected.",
+  "parent": "EXECUTIVE",
+  "emblem": "finance",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-003"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "funding.requested",
+      "operation": "funding.reject",
+      "nextAgency": "MFA",
+      "nextEvent": "budget.review"
+    },
+    {
+      "eventType": "budget.review",
+      "operation": "budget.reclassify",
+      "nextAgency": "DOJ",
+      "nextEvent": "justification.requested"
+    },
+    {
+      "eventType": "funding.authorized",
+      "operation": "funding.approve",
+      "nextAgency": null,
+      "nextEvent": null
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

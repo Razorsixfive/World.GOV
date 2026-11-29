@@ -1,0 +1,33 @@
+# Contributing a government agency
+
+Historical countries and fictional agencies are independent extension paths. Historical researchers should continue using [the country guide](country-module.md) and [editorial policy](../editorial-policy.md); they do not need to learn orchestration. Translation contributors use [the existing locale guide](translations.md).
+
+## Data-only agency
+
+Copy `templates/NO_AGENCY/agency.json` to `government/agencies/<slug>/agency.json`. Choose a stable uppercase identifier, parent authority, name, mandate, motto and an emblem from the existing original shield symbol set. The default parent is `EXECUTIVE`; agency parent cycles are rejected.
+
+Subscriptions map an event type to an existing registered operation. `nextAgency` and `nextEvent` optionally route another message. Both must be present together and resolve to a known subscription. A simple office needs no C# project, website component or navigation entry. It appears automatically in `government agencies list`, the static export, the organization list and `/government/agencies/<ID>`.
+
+Operations are registered in `OperationRegistry`: documentation, investigation, legitimacy audit, funding approval/rejection, justification, retention review, committee formation, responsibility referral, success announcement, closure, reopening, budget revision and deadline extension. Manifests cannot specify commands, assemblies, scripts or arbitrary executable handlers. Unknown JSON properties and unknown operation names fail validation.
+
+Policy references are scoped, such as `DK:GOV-003` or `DE:GOV-DE-002`. Adoption in a fictional agency does not change the historical country's sovereignty or the standard's scope. A pattern may reference reviewed standards; historical links require evidence and editorial review.
+
+`reportTemplate` permits `{decision}`, `{case}` and `{agency}`. It is text, not executable code or HTML. Translate public names, mandates, mottos and explanations by adding their canonical English strings to `locales/en-US.json` and translations to `locales/da-DK.json`. Unavailable translations fall back to English. Developer terminology and the pattern catalog remain English.
+
+Optional schedules contain `cadence` (`daily`, `weekly`, `monthly`) and a subscribed `eventType`. `government tick` executes each period at most once, obeying the global and agency controls. Scheduled processing requires both `enabled` and `scheduledOperations`; `--dry-run` previews proposed period operations without saving.
+
+## Scenarios and policies
+
+Add a `government/scenarios/*.json` file with stable case IDs, fictional complaints and initial agency events. Repeated execution cannot create those cases again. Events carry case/correlation/causation IDs, timestamps and depth. The engine retains pending work when actual per-run, agency or depth limits are reached. Raising a fictional budget cannot raise those limits.
+
+Use only fictional complaints. Do not import issue bodies or personal data as scenarios. Administrative closure does not solve a problem. Preserve that distinction and all original budgets, deadlines and audit decisions. Content authors can add a scenario using existing handlers; new behavior requires reviewed code and tests.
+
+## Executable extension
+
+Implement `IAdministrativeOperation` in a reviewed compile-time component and register it explicitly through `OperationRegistry`. `Execute(OperationContext)` returns a new case and explanation; it receives no publisher, credential or command executor. The engine rejects changes to protected case identity, original complaint, provenance, public-release consent, original budget/expenditure and original deadline. See `BudgetOperation` and `DeadlineOperation` for production examples and `CompileTimeExecutableExtensionUsesTheSameValidatedAgencyContract` for the extension test.
+
+Do not add a project per ministry or a runtime assembly loader. Operations must be pure, bounded and cancellation-friendly at operation boundaries. Specialized long-running handlers need an explicit cancellable contract before introduction.
+
+## Review
+
+Run `dotnet run --project src/World.GOV.Cli -- validate`, then the government tests and the full suite. Frontend contributors should verify the shared dynamic agency page, case timeline, English fallback and narrow viewport layout. Security contributors should review public projection eligibility, state integrity, limits and future external publication boundaries. Administrative pattern authors should document actual consequences, failure modes and tests without claiming that a prose pattern has a dedicated executable implementation.

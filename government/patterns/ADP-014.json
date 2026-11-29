@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-014",
+  "name": "Suspicion by Absence",
+  "classification": "Administrative behavior",
+  "intent": "Investigate the absence of suspicious fictional activity.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Investigate the absence of suspicious fictional activity.",
+  "example": "investigation.open",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "No real individuals are profiled.",
+  "failureMode": "No real individuals are profiled.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "DIA"
+  ],
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "relatedPatterns": []
+}

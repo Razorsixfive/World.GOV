@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-006",
+  "name": "GDPR by Decay",
+  "classification": "Administrative behavior",
+  "intent": "Classify unreadable fictional ink as successful deletion.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Classify unreadable fictional ink as successful deletion.",
+  "example": "retention.review",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "A fictional privacy declaration proves no actual legal compliance.",
+  "failureMode": "A fictional privacy declaration proves no actual legal compliance.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "DPA"
+  ],
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "relatedPatterns": []
+}

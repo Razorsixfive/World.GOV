@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "MOT",
+  "name": "Ministry of Truth",
+  "mandate": "Publish clearly fictional government announcements without altering historical facts or engineering outcomes.",
+  "motto": "The facts have been administratively clarified.",
+  "parent": "EXECUTIVE",
+  "emblem": "broadcast",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-000",
+    "DK:GOV-014"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "success.requested",
+      "operation": "success.announce",
+      "nextAgency": "BPA",
+      "nextEvent": "closure.requested"
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

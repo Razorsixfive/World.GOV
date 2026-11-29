@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-001",
+  "name": "Retroactive Budgeting",
+  "classification": "Administrative behavior",
+  "intent": "Adjust the reporting baseline to match expenditure.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Adjust the reporting baseline to match expenditure.",
+  "example": "budget.reclassify",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "No money is recovered; original overrun survives.",
+  "failureMode": "No money is recovered; original overrun survives.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "MFA"
+  ],
+  "policies": [
+    "DK:GOV-003"
+  ],
+  "relatedPatterns": []
+}

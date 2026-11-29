@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added opt-in daily public repository event sampling, typed metadata normalization, durable deduplication, local event-file previews and guarded reopening of previously published fictional cases. Titles, bodies, labels, branch names and actor profiles are discarded; bot/private events are ignored.
+
+- Added the fictional global constitution, executive, seven data-first agencies, sixteen documented administrative patterns and shared scoped GOV policies without changing historical country records.
+- Added deterministic scenarios, daily/weekly/monthly schedule keys, bounded message routing, immutable original case facts, append-only decisions, atomic local state and explicit public projection.
+- Added government CLI inspection, dry runs, demonstrations, state initialization, opt-in GitHub state-branch persistence, bounded issue batches with lost-receipt recovery, and public fork metadata collection.
+- Added government portal routes, paginated case/report/fork registries, case and activity filters, budget/deadline comparisons, fictional news, transparency and English/Danish public labels.
+- Grouped primary navigation; dropdowns close on page selection, outside clicks and Escape. Fixed narrow-screen incident date wrapping and government status wrapping.
+- Prepared disabled preview/live workflows, reused the existing Pages deployment pipeline and documented manual configuration, safeguards and unfinished work. No live automation or publication was enabled.
+
 - Added English/Danish Cold War records for the January 1962 civil-defence leaflet and the 1982–1988 footnote policy, four checked sources, two distinct fictional archive dossiers, and GOV-020/GOV-021.
 
 - Added CLASSIFIED / DECLASSIFIED / RECLASSIFIED dossier stamps and event-specific status messages, with English/Danish REGAN Vest jokes and English fallback for missing message translations.

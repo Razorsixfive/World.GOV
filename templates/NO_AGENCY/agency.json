@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ARC",
+  "name": "Office of Archived Requests",
+  "mandate": "Refer fictional requests to the next available authority.",
+  "motto": "Every request deserves a reference number.",
+  "parent": "BPA",
+  "emblem": "registry",
+  "enabled": true,
+  "operationsPerRun": 2,
+  "policies": [
+    "DK:GOV-002"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "archive.requested",
+      "operation": "responsibility.refer",
+      "nextAgency": null,
+      "nextEvent": null
+    }
+  ],
+  "reportTemplate": "{decision} Record: {case}."
+}

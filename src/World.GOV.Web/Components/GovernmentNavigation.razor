@@ -1,0 +1,19 @@
+@inject PortalDataService Data
+<nav class="government-nav" aria-label="@T("Government navigation")">
+    @foreach (var item in Links)
+    {
+        <NavLink href="@item.Path" Match="@(item.Path == "government" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@T(item.Label)</NavLink>
+    }
+</nav>
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+    private static readonly (string Path, string Label)[] Links =
+    [ ("government", "Government"), ("government/executive", "Executive office"),
+      ("government/agencies", "Agencies"), ("government/cases", "Cases"),
+      ("government/investigations", "Investigations"), ("government/activity", "Activity"),
+      ("government/budgets", "Financial reporting"), ("government/deadlines", "Deadline registry"),
+      ("government/news", "Official news"), ("government/transparency", "Transparency"),
+      ("government/reports", "Reports"), ("government/patterns", "Administrative patterns"),
+      ("government/revolutions", "Revolutions") ];
+}

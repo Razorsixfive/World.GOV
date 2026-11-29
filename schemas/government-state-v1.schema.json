@@ -1,0 +1,699 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV government-state v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "revision",
+    "lastRunAt",
+    "cases",
+    "pending",
+    "processedEvents",
+    "audit",
+    "reports",
+    "outbox"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "lastRunAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "originalProblem",
+          "createdAt",
+          "status",
+          "problemSolved",
+          "assignedAgency",
+          "participatingAgencies",
+          "policies",
+          "classification",
+          "approvedForPublicRelease",
+          "origin",
+          "budget",
+          "originalDeadline",
+          "currentDeadline",
+          "deadlineRevisions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "originalProblem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "Registered",
+              "Awaiting Documentation",
+              "Under Investigation",
+              "Administratively Resolved",
+              "Funding Rejected",
+              "Pending Authorization",
+              "Under Review",
+              "Referred to Department",
+              "Closed",
+              "Reopened",
+              "Deadline Extended"
+            ]
+          },
+          "problemSolved": {
+            "type": "boolean"
+          },
+          "assignedAgency": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+          },
+          "participatingAgencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+            },
+            "uniqueItems": true
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+            },
+            "uniqueItems": true
+          },
+          "classification": {
+            "enum": [
+              "Public",
+              "Restricted",
+              "Confidential",
+              "Secret",
+              "Top Secret",
+              "Publicly Available Top Secret",
+              "Declassified Due to Administrative Error",
+              "Classified Pending Classification"
+            ]
+          },
+          "approvedForPublicRelease": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "Seeded demonstration",
+              "Fictional simulation",
+              "Fictional response to repository metadata"
+            ]
+          },
+          "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approved",
+              "expenditure",
+              "reportingBaseline",
+              "originalOverrun",
+              "reportedOverrun",
+              "recoveredMoney",
+              "revisions"
+            ],
+            "properties": {
+              "approved": {
+                "type": "number",
+                "minimum": 0
+              },
+              "expenditure": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reportingBaseline": {
+                "type": "number",
+                "minimum": 0
+              },
+              "originalOverrun": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reportedOverrun": {
+                "type": "number",
+                "minimum": 0
+              },
+              "recoveredMoney": {
+                "const": 0
+              },
+              "revisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "at",
+                    "previousBaseline",
+                    "revisedBaseline",
+                    "reason"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "minLength": 1,
+                      "format": "date-time"
+                    },
+                    "previousBaseline": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "revisedBaseline": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "originalDeadline": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "currentDeadline": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "deadlineRevisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "previousDeadline",
+                "revisedDeadline",
+                "reason"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "date-time"
+                },
+                "previousDeadline": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "date-time"
+                },
+                "revisedDeadline": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pending": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "sender",
+          "recipient",
+          "at",
+          "caseId",
+          "correlationId",
+          "causationId",
+          "depth"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "sender": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+          },
+          "recipient": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+          },
+          "at": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "caseId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "causationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "maxItems": 256
+    },
+    "processedEvents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+      },
+      "uniqueItems": true
+    },
+    "audit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "event",
+          "operation",
+          "explanation",
+          "previousStatus",
+          "status",
+          "policies"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "event": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "sender",
+              "recipient",
+              "at",
+              "caseId",
+              "correlationId",
+              "causationId",
+              "depth"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+              },
+              "sender": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "recipient": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "at": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "causationId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            }
+          },
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "previousStatus": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "caseId",
+          "agency",
+          "at",
+          "title",
+          "body",
+          "classification",
+          "origin",
+          "approvedForPublicRelease"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "caseId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "agency": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+          },
+          "at": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approvedForPublicRelease": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "outbox": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reportId",
+          "title",
+          "body",
+          "status",
+          "remoteUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "reportId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "Pending",
+              "Published"
+            ]
+          },
+          "remoteUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "lastPublicationAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "forksObservedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revolutions": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repositoryId",
+          "name",
+          "url",
+          "createdAt",
+          "updatedAt",
+          "classification"
+        ],
+        "properties": {
+          "repositoryId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "classification": {
+            "const": "Independent Administrative Territory"
+          }
+        }
+      }
+    },
+    "lastObservationAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "action",
+          "at",
+          "url",
+          "caseId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ADM-[A-F0-9]{24}$"
+          },
+          "type": {
+            "enum": [
+              "IssuesEvent",
+              "PullRequestEvent",
+              "PushEvent",
+              "ForkEvent"
+            ]
+          },
+          "action": {
+            "enum": [
+              "opened",
+              "reopened",
+              "closed",
+              "observed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://github\\.com/"
+          },
+          "caseId": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          }
+        }
+      }
+    },
+    "nextObservationAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}

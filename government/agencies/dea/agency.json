@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "DEA",
+  "name": "Deadline Extension Agency",
+  "mandate": "Revise fictional deadlines while preserving original dates and unresolved tasks.",
+  "motto": "No deadline is missed if the deadline is updated in time.",
+  "parent": "EXECUTIVE",
+  "emblem": "clock",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DE:GOV-DE-002"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "deadline.review",
+      "operation": "deadline.extend",
+      "nextAgency": "DPA",
+      "nextEvent": "retention.requested"
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

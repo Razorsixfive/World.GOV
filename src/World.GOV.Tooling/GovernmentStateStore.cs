@@ -1,0 +1,107 @@
+using System.Text.Json;
+using World.GOV.Core.Government;
+
+namespace World.GOV.Tooling;
+
+/// <summary>Versioned local persistence. Cross-process lock plus compare-and-swap revision, then atomic replacement.</summary>
+public sealed class GovernmentStateStore(string path, string schemaPath, GovernmentCatalog catalog)
+{
+    public GovernmentState Load()
+    {
+        if (!File.Exists(path)) return new();
+        var state = new ContentSchema(schemaPath).Read<GovernmentState>(path, GovernmentCatalog.JsonOptions);
+        Validate(state, catalog);
+        return state;
+    }
+
+    public GovernmentState Save(GovernmentState state, long expectedRevision, bool preserveRevision = false)
+    {
+        Validate(state, catalog);
+        var fullPath = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        using var lease = new FileStream(fullPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var current = Load();
+        if (current.Revision != expectedRevision) throw new InvalidOperationException("Government state changed concurrently; reload and retry.");
+        if (File.Exists(fullPath) && JsonSerializer.Serialize(current, GovernmentCatalog.JsonOptions) == JsonSerializer.Serialize(state, GovernmentCatalog.JsonOptions)) return current;
+        var updated = preserveRevision ? state : state with { Revision = checked(expectedRevision + 1) };
+        var temporary = fullPath + ".pending-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, updated, GovernmentCatalog.JsonOptions);
+                stream.Flush(flushToDisk: true);
+            }
+            // Validate the exact bytes before replacing the last valid snapshot.
+            new ContentSchema(schemaPath).Read<GovernmentState>(temporary, GovernmentCatalog.JsonOptions);
+            File.Move(temporary, fullPath, overwrite: true);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        return updated;
+    }
+
+    public static void Validate(GovernmentState state, GovernmentCatalog catalog)
+    {
+        if (state.SchemaVersion != 1 || state.Revision < 0) throw new InvalidOperationException("Unsupported government state version or revision.");
+        void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException("Invalid government state: " + message); }
+        void Unique(IEnumerable<string> ids) => Require(ids.Distinct(StringComparer.Ordinal).Count() == ids.Count(), "duplicate identifiers");
+        Unique(state.Cases.Select(x => x.Id)); Unique(state.Pending.Select(x => x.Id)); Unique(state.ProcessedEvents);
+        Unique(state.Audit.Select(x => x.Id)); Unique(state.Reports.Select(x => x.Id)); Unique(state.Outbox.Select(x => x.Id));
+        Unique(state.Observations.Select(x => x.Id));
+        var agencies = catalog.Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var cases = state.Cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        Require(state.Pending.Count <= catalog.Configuration.Limits.PendingMessages, "pending queue exceeds limit");
+        foreach (var item in state.Cases)
+        {
+            Require(System.Text.RegularExpressions.Regex.IsMatch(item.Id, "^[A-Z][A-Z0-9-]{1,79}$"), "unsafe case id");
+            Require(agencies.Contains(item.AssignedAgency) && item.ParticipatingAgencies.All(agencies.Contains), "unknown case agency");
+            Require(item.Budget.Approved >= 0 && item.Budget.Expenditure >= 0 && item.Budget.ReportingBaseline >= item.Budget.Approved, "invalid budget");
+            var baseline = item.Budget.Approved;
+            foreach (var revision in item.Budget.Revisions)
+            {
+                Require(revision.PreviousBaseline == baseline && revision.RevisedBaseline >= baseline, "broken budget history");
+                baseline = revision.RevisedBaseline;
+            }
+            Require(baseline == item.Budget.ReportingBaseline, "budget history does not match current baseline");
+            var deadline = item.OriginalDeadline;
+            foreach (var revision in item.DeadlineRevisions)
+            {
+                Require(revision.PreviousDeadline == deadline && revision.RevisedDeadline > deadline, "broken deadline history");
+                deadline = revision.RevisedDeadline;
+            }
+            Require(deadline == item.CurrentDeadline, "deadline history does not match current deadline");
+        }
+        foreach (var message in state.Pending.Concat(state.Audit.Select(x => x.Event)))
+        {
+            Require(cases.Contains(message.CaseId) && message.CorrelationId == message.CaseId, "unknown case or correlation");
+            Require(message.Depth >= 0 && (message.Sender == "EXECUTIVE" || agencies.Contains(message.Sender)), "invalid sender or depth");
+            Require(catalog.Agencies.Any(x => x.Id == message.Recipient && x.Subscriptions.Any(y => y.EventType == message.Type)), "unknown event route");
+            Require(message.CausationId is null || state.ProcessedEvents.Contains(message.CausationId), "missing causation");
+        }
+        Require(state.Audit.All(x => state.ProcessedEvents.Contains(x.Id) && x.Id == x.Event.Id), "audit/dedup mismatch");
+        Require(state.ProcessedEvents.All(x => state.Audit.Any(y => y.Id == x)), "processed event without audit");
+        Require(state.Reports.All(x => cases.Contains(x.CaseId) && agencies.Contains(x.Agency)), "unknown report references");
+        foreach (var observation in state.Observations)
+        {
+            Require(cases.Contains(observation.CaseId) && System.Text.RegularExpressions.Regex.IsMatch(observation.Id, "^ADM-[A-F0-9]{24}$"), "invalid observation reference");
+            var repository = System.Text.RegularExpressions.Regex.Escape(catalog.Configuration.Repository);
+            var pattern = observation.Type switch
+            {
+                "IssuesEvent" when observation.Action is "opened" or "reopened" => "^https://github\\.com/" + repository + "/issues/[1-9][0-9]*$",
+                "PullRequestEvent" when observation.Action is "opened" or "reopened" or "closed" => "^https://github\\.com/" + repository + "/pull/[1-9][0-9]*$",
+                "PushEvent" when observation.Action == "observed" => "^https://github\\.com/" + repository + "/commit/[a-fA-F0-9]{40,64}$",
+                "ForkEvent" when observation.Action == "observed" => "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+                _ => "(?!)"
+            };
+            Require(System.Text.RegularExpressions.Regex.IsMatch(observation.Url, pattern), "invalid observation URL or type");
+        }
+        Require(state.Outbox.All(x => state.Reports.Any(y => y.Id == x.ReportId && y.ApprovedForPublicRelease)), "invalid publication reference");
+        foreach (var envelope in state.Outbox)
+            Require(envelope.Status is "Pending" or "Published" && (envelope.RemoteUrl is null ||
+                System.Text.RegularExpressions.Regex.IsMatch(envelope.RemoteUrl, "^https://github\\.com/" + System.Text.RegularExpressions.Regex.Escape(catalog.Configuration.Repository) + "/issues/[1-9][0-9]*$")), "invalid publication receipt");
+        Require(state.Revolutions.Select(x => x.RepositoryId).Distinct().Count() == state.Revolutions.Count, "duplicate fork id");
+        Require(state.Revolutions.All(x => x.RepositoryId > 0 &&
+            System.Text.RegularExpressions.Regex.IsMatch(x.Name, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") &&
+            x.Url == "https://github.com/" + x.Name && x.Classification == "Independent Administrative Territory"), "invalid fork metadata");
+    }
+}

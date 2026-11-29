@@ -5,7 +5,7 @@ using World.GOV.Core;
 
 namespace World.GOV.Web.Services;
 
-public sealed class PortalDataService(HttpClient http)
+public sealed partial class PortalDataService(HttpClient http)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "DPA",
+  "name": "Data Protection Authority",
+  "mandate": "Review fictional paper retention and classify fictional data loss; preserve every actual record.",
+  "motto": "Your data is safe because nobody knows where it is.",
+  "parent": "EXECUTIVE",
+  "emblem": "archive",
+  "enabled": true,
+  "operationsPerRun": 12,
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "retention.requested",
+      "operation": "retention.review",
+      "nextAgency": "BPA",
+      "nextEvent": "committee.requested"
+    }
+  ],
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+}

@@ -1,8 +1,10 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject PortalDataService Data
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
+<div class="site-shell" @onclick="CloseNavigation" @onkeydown="OnNavigationKeyDown">
 <a class="skip-link" href="@($"{Navigation.Uri.Split('#')[0]}#main-content")">@T("Skip to content")</a>
 
 <header class="site-header" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
@@ -12,11 +14,17 @@
     </a>
     <nav class="primary-nav" aria-label="@T("Main navigation")">
         <NavLink href="" Match="NavLinkMatch.All">@T("Overview")</NavLink>
-        <NavLink href="incidents">@T("Incidents")</NavLink>
-        <NavLink href="history">@T("History")</NavLink>
-        <NavLink href="countries">@T("Countries")</NavLink>
-        <NavLink href="standards" lang="en" dir="ltr">Standards</NavLink>
-        <NavLink href="build" lang="en" dir="ltr">Build console</NavLink>
+        <details class="nav-group" open="@(OpenNavigation == "history")"><summary @onclick='() => ToggleNavigation("history")' @onclick:preventDefault @onclick:stopPropagation>@T("Historical records")</summary><div>
+            <NavLink href="incidents">@T("Incidents")</NavLink>
+            <NavLink href="history">@T("History")</NavLink>
+            <NavLink href="countries">@T("Countries")</NavLink>
+        </div></details>
+        <NavLink href="government">@T("Government")</NavLink>
+        <details class="nav-group" lang="en" dir="ltr" open="@(OpenNavigation == "developer")"><summary @onclick='() => ToggleNavigation("developer")' @onclick:preventDefault @onclick:stopPropagation>Developer</summary><div>
+            <NavLink href="standards">Standards</NavLink>
+            <NavLink href="government/patterns">Administrative patterns</NavLink>
+            <NavLink href="build">Build console</NavLink>
+        </div></details>
         <NavLink href="about">@T("About")</NavLink>
     </nav>
     <div class="header-tools">
@@ -48,12 +56,23 @@
     <span>@T("World.GOV · Denmark.NET reference module")</span>
     <span>@T("Independent historical satire") · <a href="about">@T("About & corrections")</a> · v0.4.0</span>
 </footer>
+</div>
 
 @code {
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     private const string EnglishLocale = "en-US";
     private const string LanguageStorageKey = "worldgov.selected-language";
     private string SelectedLocale { get; set; } = EnglishLocale;
+    private string? OpenNavigation;
+    private void ToggleNavigation(string menu) => OpenNavigation = OpenNavigation == menu ? null : menu;
+    private void CloseNavigation() => OpenNavigation = null;
+    private void OnNavigationKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseNavigation(); }
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        CloseNavigation();
+        _ = InvokeAsync(StateHasChanged);
+    }
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
     private IReadOnlyList<string> LanguageOptions => Data.AvailableLocales;
     private string LanguageTitle => string.Equals(SelectedLocale, EnglishLocale, StringComparison.OrdinalIgnoreCase)
         ? T("English (EN) is the default display language.")
@@ -61,6 +80,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Navigation.LocationChanged += OnLocationChanged;
         await Data.EnsureLoadedAsync();
         try
         {

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "bootstrap",
+  "description": "Five idempotent, explicitly seeded DIA investigations.",
+  "cases": [
+    {
+      "id": "DIA-001",
+      "title": "Continuous State Surveillance",
+      "problem": "No threats detected in fictional government infrastructure. The absence of threats requires investigation.",
+      "agency": "DIA",
+      "eventType": "intelligence.periodic"
+    },
+    {
+      "id": "DIA-002",
+      "title": "Investigation into Missing Opposition",
+      "problem": "No fictional opposition identified. Avoidance of detection is suspected.",
+      "agency": "DIA",
+      "eventType": "intelligence.periodic"
+    },
+    {
+      "id": "DIA-003",
+      "title": "Dictator Legitimacy Audit",
+      "problem": "The executive has requested independent verification by the executive.",
+      "agency": "DIA",
+      "eventType": "legitimacy.audit"
+    },
+    {
+      "id": "DIA-004",
+      "title": "Investigation into DIA",
+      "problem": "DIA has appointed DIA to independently investigate DIA transparency.",
+      "agency": "DIA",
+      "eventType": "intelligence.periodic"
+    },
+    {
+      "id": "DIA-005",
+      "title": "Investigation into Administrative Inactivity",
+      "problem": "No complaints received. Apparent fictional satisfaction requires further investigation.",
+      "agency": "DIA",
+      "eventType": "intelligence.periodic"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-010",
+  "name": "Legacy Preservation",
+  "classification": "Administrative behavior",
+  "intent": "Justify retaining a fictional obsolete process.",
+  "motivation": "Produce an approved administrative outcome while preserving the original record.",
+  "applicability": "Fictional administrative cases only.",
+  "behavior": "Justify retaining a fictional obsolete process.",
+  "example": "justification.issue",
+  "fictionalOutcome": "Administrative activity is recorded as progress.",
+  "actualConsequence": "Actual software dependencies remain eligible for maintenance.",
+  "failureMode": "Actual software dependencies remain eligible for maintenance.",
+  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "policies": [
+    "DK:GOV-009"
+  ],
+  "relatedPatterns": []
+}

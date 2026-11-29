@@ -4,6 +4,8 @@ Start with the paired folders in `templates/NO_COUNTRY` and `templates/NO_COUNTR
 
 World.GOV welcomes small, reviewable contributions to shared tooling and country histories.
 
+For the fictional government, use [the agency contributor guide](docs/contributing/government-agency.md) and `templates/NO_AGENCY`. Data authors can add an office using existing operations; reviewed compile-time handlers provide new behavior. Historical research and translation contributions do not require learning the government engine. See [operating instructions](docs/government-operations.md) and [open implementation work](docs/government-implementation.md) before changing automation or state contracts.
+
 ## Translations
 
 English remains the default for the project, all code, Developer view, simulated commits, GOV diagnostics, compiler/terminal output, and standards. Contributors can translate the public interface in `locales/<locale>.json` and public incident content in its existing `translations` object. Missing translations fall back to English. Start with [the translation guide](docs/contributing/translations.md); adding a language needs no C# or country module. English and Danish are maintained here; other languages are community contributions.

@@ -1,0 +1,93 @@
+using System.Globalization;
+using System.Text.Json;
+using World.GOV.Core.Government;
+using World.GOV.Tooling;
+
+namespace World.GOV.Cli;
+
+internal static class GovernmentCommand
+{
+    public static int Run(ContentCatalog content, string[] args)
+    {
+        var catalog = GovernmentCatalog.Load(content.RepositoryRoot);
+        catalog.ThrowIfInvalid();
+        if (!catalog.Available) throw new InvalidOperationException("No government configuration is installed.");
+        if (args.ElementAtOrDefault(1) == "remote") return GovernmentRemoteCommand.RunAsync(content, catalog, args).GetAwaiter().GetResult();
+        string? Option(string option)
+        {
+            var index = Array.IndexOf(args, option);
+            return index < 0 ? null : index + 1 < args.Length && !args[index + 1].StartsWith("--", StringComparison.Ordinal)
+                ? args[index + 1] : throw new ArgumentException($"{option} requires a value.");
+        }
+        var command = args.ElementAtOrDefault(1) ?? "status";
+        var subcommand = args.ElementAtOrDefault(2);
+        if (args.Contains("--dry-run", StringComparer.Ordinal) && command is not "bootstrap" and not "scenario" and not "tick" and not "run" and not "observe")
+            throw new ArgumentException("--dry-run is supported only for bootstrap, scenario run, run, tick and observe. No files were written.");
+        var statePath = Path.GetFullPath(Option("--state") ?? Path.Combine(content.RepositoryRoot, ".artifacts", "government", "state.json"));
+        var store = new GovernmentStateStore(statePath, Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"), catalog);
+        var state = store.Load();
+        void Print(object value) => Console.WriteLine(JsonSerializer.Serialize(value, GovernmentCatalog.JsonOptions));
+        switch (command, subcommand)
+        {
+            case ("status", _):
+                Print(new { enabled = catalog.Configuration.Enabled, catalog.Configuration.ScheduledOperations, catalog.Configuration.RepositoryObservations,
+                    catalog.Configuration.GitHubWrites, catalog.Configuration.WebsitePublication,
+                    executive = catalog.Configuration.Executive.Holder, agencies = catalog.Agencies.Count,
+                    state.Revision, state.LastRunAt, cases = state.Cases.Count, pending = state.Pending.Count }); return 0;
+            case ("validate", _): Console.WriteLine("Government configuration and state validation passed."); return 0;
+            case ("agencies", "list"): Print(catalog.Agencies); return 0;
+            case ("agency", "show"): Print(catalog.Agencies.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown agency.")); return 0;
+            case ("patterns", "list"): Print(catalog.Patterns); return 0;
+            case ("scenario", "list"): Print(catalog.Scenarios); return 0;
+            case ("cases", "list"): Print(state.Cases); return 0;
+            case ("case", "show"): Print(state.Cases.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown case.")); return 0;
+            case ("investigations", "list"): Print(state.Cases.Where(x => x.ParticipatingAgencies.Contains("DIA"))); return 0;
+            case ("reports", "list"): Print(state.Reports); return 0;
+            case ("payloads", "list"): Print(state.Outbox); return 0;
+            case ("state", "inspect"): Print(state); return 0;
+            case ("observe", _):
+                var eventPath = Option("--events") ?? throw new ArgumentException("--events requires a local GitHub Events API JSON snapshot.");
+                if (new FileInfo(eventPath).Length > GovernmentEventIntake.MaximumPayloadBytes) throw new ArgumentException("Event snapshot exceeds 2 MB.");
+                var events = GovernmentEventIntake.Normalize(File.ReadAllText(eventPath), catalog.Configuration);
+                var preview = args.Contains("--dry-run", StringComparer.Ordinal);
+                var observedRun = GovernmentEventIntake.Run(catalog, state, events, DateTimeOffset.UtcNow, preview);
+                var observedState = preview ? observedRun.State : store.Save(observedRun.State, state.Revision);
+                Print(new { observedRun.Status, observedRun.Operations, dryRun = preview, observations = observedState.Observations.Count, observedState.Revision }); return 0;
+            case ("state", "initialize"):
+                if (File.Exists(statePath)) throw new InvalidOperationException("State already exists; initialization refuses to overwrite it.");
+                store.Save(new(), 0, preserveRevision: true);
+                Console.WriteLine($"Initialized empty version 1 state at {statePath}."); return 0;
+            case ("export", _):
+                if (Option("--state") is not null && !File.Exists(statePath)) throw new FileNotFoundException("The requested government state does not exist.", statePath);
+                Console.WriteLine(StaticSiteExporter.Export(content, Option("--output"), null, File.Exists(statePath) ? statePath : null)); return 0;
+            case ("bootstrap", _):
+            case ("scenario", "run"):
+            case ("tick", _):
+            case ("run", _):
+                var scenario = command == "bootstrap" ? "bootstrap" : command == "scenario" ? args.ElementAtOrDefault(3) ?? throw new ArgumentException("Scenario id required.") : null;
+                // Explicit local scenarios are demonstrations; autonomous run obeys the global kill switch.
+                var epoch = Option("--at") ?? (command is "tick" or "run" ? DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture) : "2026-01-01T00:00:00Z");
+                if (!DateTimeOffset.TryParse(epoch, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)) throw new ArgumentException("--at requires an ISO timestamp.");
+                using (var cancellation = new CancellationTokenSource())
+                {
+                    ConsoleCancelEventHandler onCancel = (_, e) => { e.Cancel = true; cancellation.Cancel(); };
+                    Console.CancelKeyPress += onCancel;
+                    try
+                    {
+                        var dryRun = args.Contains("--dry-run", StringComparer.Ordinal);
+                        var result = command == "tick" ? GovernmentScheduler.Run(catalog, state, at,
+                            preview: dryRun, agency: Option("--agency")?.ToUpperInvariant(), cancellationToken: cancellation.Token) :
+                            new GovernmentEngine(catalog).Run(state, scenario, at, demonstration: scenario is not null,
+                                agencyFilter: Option("--agency")?.ToUpperInvariant(), cancellationToken: cancellation.Token);
+                        var saved = dryRun ? result.State : store.Save(result.State, state.Revision);
+                        Print(new { result.Status, result.Operations, dryRun, saved.Revision, cases = saved.Cases.Count,
+                            pending = saved.Pending.Count, publicationPayloads = saved.Outbox,
+                            externalWrites = false, note = "Fictional outcomes; actual execution completed locally." });
+                    }
+                    finally { Console.CancelKeyPress -= onCancel; }
+                }
+                return 0;
+            default: throw new ArgumentException("Unknown government command. Run help for supported commands.");
+        }
+    }
+}

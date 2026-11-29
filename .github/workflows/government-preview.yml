@@ -1,0 +1,57 @@
+name: Government simulation preview
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+
+# Preview artifacts are explicitly disposable demonstrations, never canonical state.
+permissions:
+  contents: read
+
+concurrency:
+  group: government-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || vars.GOVERNMENT_PREVIEW_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out reviewed default branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and test
+        run: |
+          dotnet build World.GOV.sln --configuration Release
+          dotnet test World.GOV.sln --configuration Release --no-build
+      - name: Validate reviewed content
+        run: dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- validate
+      - name: Generate isolated demonstration state and payloads
+        run: |
+          mkdir -p .artifacts
+          dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government bootstrap --state .artifacts/preview-state.json > .artifacts/bootstrap.json
+          dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government scenario run administrative-closure --state .artifacts/preview-state.json > .artifacts/scenario.json
+          dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government tick --dry-run --state .artifacts/preview-state.json > .artifacts/schedule-preview.json
+      - name: Export shared historical and government projection
+        run: dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- export --government-state .artifacts/preview-state.json --output .artifacts/public-data --build-status succeeded
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: government-demonstration
+          path: |
+            .artifacts/public-data/
+            .artifacts/preview-state.json
+            .artifacts/bootstrap.json
+            .artifacts/scenario.json
+            .artifacts/schedule-preview.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
