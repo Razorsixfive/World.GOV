@@ -120,7 +120,7 @@ public sealed partial class GovernmentEngineTests
         EnableObservations();
         Change("government/government.json", json => json["scheduledOperations"] = true);
         // Remove proactive schedules in this fixture to isolate registration behavior, not its budget.
-        foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id}/agency.json", json => json["schedules"] = new JsonArray());
+        foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id.ToLowerInvariant()}/agency.json", json => json["schedules"] = new JsonArray());
         var baseline = GovernmentScheduler.Run(Catalog(), new(), Epoch).State;
         Assert.Empty(baseline.Cases); Assert.Equal(new[] { "DE", "DK" }, baseline.CommunityRegistry!.Countries);
         // Test-only accepted country data. No proposed real country is added to the repository.
@@ -134,7 +134,7 @@ public sealed partial class GovernmentEngineTests
         var item = Assert.Single(accepted.State.Cases);
         Assert.Contains("Fixture territory", item.Title);
         Assert.Equal(new[] { "DIA", "BPA", "MOT" }, accepted.State.Audit.Select(x => x.Event.Recipient));
-        Assert.Single(accepted.State.Reports.Where(x => x.Agency == "MOT"));
+        Assert.Single(accepted.State.Reports, x => x.Agency == "MOT");
         Assert.Equal(0, GovernmentScheduler.Run(Catalog(), accepted.State, Epoch.AddDays(2)).Operations);
         Assert.DoesNotContain("ZZ", baseline.CommunityRegistry.Countries);
         Directory.Delete(directory, true);
@@ -147,7 +147,7 @@ public sealed partial class GovernmentEngineTests
     public void VerifiedForkRecognitionIsDeduplicatedAndDoesNotContactIndependentRepositories()
     {
         EnableObservations(); Change("government/government.json", json => json["scheduledOperations"] = true);
-        foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id}/agency.json", json => json["schedules"] = new JsonArray());
+        foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id.ToLowerInvariant()}/agency.json", json => json["schedules"] = new JsonArray());
         var baseline = GovernmentScheduler.Run(Catalog(), new() { ForksObservedAt = Epoch }, Epoch).State;
         var observed = baseline with { Revolutions = [new(42, "fixture/republic", "https://github.com/fixture/republic", Epoch, Epoch)] };
         var run = GovernmentScheduler.Run(Catalog(), observed, Epoch.AddDays(1));
