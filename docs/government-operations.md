@@ -1,6 +1,6 @@
 # Fictional government: local operation and controlled publication
 
-The implementation runs locally without credentials. Autonomous execution, GitHub writes and government website publication are disabled in the checked-in configuration. The [release guide](government-release.md) gives the exact initialization workflow and repository variables; the [implementation checklist](government-implementation.md) records verification status. Nothing in the fictional constitution changes real repository permissions or contributor rights.
+The implementation runs locally without credentials. The checked-in configuration now enables autonomous execution, observations, GitHub writes and government website publication at the maintainer's request. GitHub repository variables still independently gate live workflows. The [release guide](government-release.md) gives the exact initialization workflow and repository variables; the [implementation checklist](government-implementation.md) records verification status. Nothing in the fictional constitution changes real repository permissions or contributor rights.
 
 ## Local demonstration
 
@@ -77,7 +77,7 @@ Remote observation polls at most once per 24 hours and persists a longer `X-Poll
 
 ## Manual initialization and activation
 
-Follow [First autonomous deployment](government-release.md). Initialization is manually triggered, idempotent and independent of live activation. The checked-in runtime configuration remains disabled; the deployment profile is a candidate only and is never loaded implicitly. Do not change permissions or protections to accommodate failed jobs.
+Follow [First autonomous deployment](government-release.md). Initialization is manually triggered, idempotent and independent of live activation. The runtime configuration matches the approved enabled profile. The separate deployment profile is never loaded implicitly; repository variables remain independent gates. Do not change permissions or protections to accommodate failed jobs.
 
 Schedules are UTC: preview 06:17, live operation 06:37. DIA uses daily/ISO-weekly/monthly keys; the other six agencies each have a monthly proactive review. Excess due cases defer to the next run within the existing limits. These are periodic operations, not a daemon. GitHub schedules can be delayed or dropped and public schedules can be disabled after inactivity. See [scheduled event rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
 

@@ -1,12 +1,12 @@
 # First autonomous deployment
 
-Status: release preparation, with live activation explicitly withheld. The initializer is independent of activation. Neither workflow changes repository settings, branch protections, rulesets, App installations or permissions granted to users.
+Status: the maintainer has approved enabling the source configuration. The five runtime switches are now true; the maintainer will run initialization and configure the GitHub variables. No remote workflow or variable was changed by this source edit. The initializer is independent of activation. Neither workflow changes repository settings, branch protections, rulesets, App installations or permissions granted to users.
 
 ## 1. Review and merge source
 
-Merge this release through the repository's existing review process. The new manually triggered workflow must be on the default branch (`main`) before GitHub can offer its Run workflow button. Keep `government/government.json` disabled and all live repository variables absent or `false` during review.
+Merge this release through the repository's existing review process. The new manually triggered workflow must be on the default branch (`main`) before GitHub can offer its Run workflow button. Keep the master repository variable absent or `false` until canonical initialization succeeds.
 
-`government/deployment-profile.json` is a reviewed candidate containing enabled capabilities and the same repository, publisher, limits and executive configuration. **It is not loaded by the application.** It cannot activate anything by being present. After explicit approval for live operation, copy its reviewed values into `government/government.json` through a normal reviewed commit. On Windows the candidate can be prepared with:
+`government/deployment-profile.json` is a reviewed candidate containing enabled capabilities and the same repository, publisher, limits and executive configuration. **It is not loaded by the application.** It cannot activate anything by being present. Its enabled values have now been applied to `government/government.json` as requested. No further configuration copy is needed for this release. For future configuration preparation, use a normal reviewed commit. On Windows the candidate can be prepared with:
 
 ```powershell
 Copy-Item -LiteralPath government/deployment-profile.json -Destination government/government.json
@@ -49,7 +49,7 @@ Initialization needs **none** of these variables. Configuration independently ga
 
 ## 4. Activate only after explicit approval
 
-Do not perform this section as part of preparation. After approval and a successful dormant initialization:
+Source configuration enablement is approved. After a successful dormant initialization, the maintainer can complete activation:
 
 1. Merge the reviewed production configuration while the master variable remains false.
 2. Set the four feature variables to true. Confirm existing Pages settings use GitHub Actions; preserve existing environment protection and branch rules.

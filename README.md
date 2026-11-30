@@ -7,13 +7,13 @@ Come for the bugs. Stay for the history.
 
 World.GOV is an open-source C# project that presents sourced historical events through an enterprise software metaphor. Each record keeps its historical account, uncertainty, sources, and fictional implementation details in separate fields. Denmark is the reference module; a data-only Germany module demonstrates the shared country contract.
 
-The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. Live automation and government publication are disabled by default. See the [release checklist](docs/government-implementation.md) for verified implementation and pending authorized hosted execution.
+The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. The runtime configuration enables autonomous capabilities; GitHub repository variables independently gate live execution and publication. See the [release checklist](docs/government-implementation.md) for verified implementation and pending authorized hosted execution.
 
 Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-event introductory tour](http://localhost:5255/start). See [local setup](#build-and-run-locally) for other platforms.
 
 ![World.GOV government dashboard showing the executive office, seven agencies, initial fictional cases and reports, and administrative metrics](docs/images/government-overview.jpg)
 
-Local government preview with five initial fictional cases and reports. Autonomous operations remain disabled; this screenshot does not represent a live deployment.
+Local government preview with five initial fictional cases and reports. Operations were disabled when this local screenshot was captured; it does not represent a live deployment.
 
 ## What is implemented
 
@@ -116,4 +116,4 @@ Start a new country by copying the two folders described in [the contributor sta
 
 See [`docs/World.GOV_GDD_v0.3_EN.md`](docs/World.GOV_GDD_v0.3_EN.md) for the full design baseline.
 
-For dormant canonical initialization and the exact repository variables, see [First autonomous deployment](docs/government-release.md). `government/deployment-profile.json` is a reviewed candidate only; the runtime configuration remains disabled.
+For dormant canonical initialization and the exact repository variables, see [First autonomous deployment](docs/government-release.md). `government/government.json` now matches the enabled deployment profile. Initialize canonical state and set the repository variables before running autonomous operations.

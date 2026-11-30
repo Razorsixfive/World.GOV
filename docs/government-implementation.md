@@ -4,6 +4,8 @@ Updated 30 November 2026. This records engineering results independently of fict
 
 ## Release status
 
+Subsequent maintainer request: enabled the five runtime configuration switches. GitHub variables and workflow dispatch remain operator steps; this source change did not run or activate a remote workflow. The verification record below describes the earlier release-preparation checkpoint.
+
 Local implementation and release rehearsal are complete. Source changes remain uncommitted in this checkout. Live operations, issue publication, Pages deployment and repository permission changes have not been activated. The requested remote initialization was attempted through the connected GitHub integration, but GitHub rejected creation of the state tree with HTTP 403, `Resource not accessible by integration`. No canonical branch was created by that attempt. A validated dormant canonical snapshot with five DIA cases and five reports exists locally in `.artifacts/release-rehearsal/`.
 
 Use [First autonomous deployment](government-release.md) for the exact repository variables and manual initializer. After normal source review/merge, the initializer can use the repository's existing job-scoped GITHUB_TOKEN policy. Do not broaden repository permissions or disable protections to bypass a rejection.
@@ -47,6 +49,6 @@ Sixteen documented administrative patterns map to reviewed handlers; they are no
 - Web: existing Blazor portal, shared registries, organization chart, case/document pages and English/Danish labels.
 - Workflows: manual `government-initialize.yml`, bounded `government.yml`, existing `deploy-pages.yml`, and independent disposable simulation preview.
 - `scripts/Test-GovernmentRelease.ps1`: the reproducible local/CI release rehearsal.
-- `government/deployment-profile.json`: reviewed candidate only; never loaded implicitly. Runtime `government/government.json` remains disabled.
+- `government/deployment-profile.json`: reviewed candidate only; never loaded implicitly. Runtime `government/government.json` now has the approved enabled values.
 
 See [operations](government-operations.md), [release instructions](government-release.md) and [ADR-005](architecture/ADR-005-global-fictional-government.md).

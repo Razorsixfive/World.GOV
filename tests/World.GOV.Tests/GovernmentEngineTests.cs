@@ -27,6 +27,12 @@ public sealed partial class GovernmentEngineTests : IDisposable
                 File.Copy(file, target);
             }
         File.WriteAllText(Path.Combine(_root, "World.GOV.sln"), "");
+        // Exercise disabled gates independently of the repository's deployment configuration.
+        Change("government/government.json", json =>
+        {
+            foreach (var flag in new[] { "enabled", "scheduledOperations", "repositoryObservations", "gitHubWrites", "websitePublication" })
+                json[flag] = false;
+        });
     }
     private GovernmentCatalog Catalog() => GovernmentCatalog.Load(_root);
     private GovernmentStateStore Store(string? path = null) => new(path ?? Path.Combine(_root, "state.json"), Path.Combine(_root, "schemas", "government-state-v1.schema.json"), Catalog());

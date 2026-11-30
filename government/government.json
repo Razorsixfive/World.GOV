@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "enabled": false,
-  "scheduledOperations": false,
+  "enabled": true,
+  "scheduledOperations": true,
   "interdepartmentalOperations": true,
-  "gitHubWrites": false,
-  "websitePublication": false,
+  "gitHubWrites": true,
+  "websitePublication": true,
   "repository": "Razorsixfive/World.GOV",
   "stateBranch": "government-state",
   "publisherLogin": "github-actions[bot]",
@@ -38,6 +38,6 @@
     "reportsPerRun": 32,
     "durationSeconds": 20
   },
-  "repositoryObservations": false,
+  "repositoryObservations": true,
   "activeRetentionDays": 30
 }
