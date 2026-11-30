@@ -1,11 +1,24 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 9,
+  "revision": 10,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
-    "revision": 9,
+    "caseReferenceVersion": 1,
+    "caseReferenceCounters": {
+      "2026": 17
+    },
+    "communityRegistry": {
+      "version": 1,
+      "countries": [
+        "DE",
+        "DK"
+      ],
+      "forkBaselineEstablished": true,
+      "forks": []
+    },
+    "revision": 10,
     "canonicalRepository": "Razorsixfive/World.GOV",
     "lastRunAt": "2026-11-30T19:41:39.8426463+00:00",
     "lastPublicationAt": "2026-11-30T16:10:52.493286+00:00",
@@ -111,24 +124,24 @@
   ],
   "parts": [
     {
-      "path": "objects/9627f52f989c3318966eb103133933b17a694cf25ca30e9784c72493f989c065.gz.b64",
-      "sha256": "9627f52f989c3318966eb103133933b17a694cf25ca30e9784c72493f989c065",
-      "bytes": 3888
+      "path": "objects/764c0773b8a784337d0b91d52c80f2ef78da6892b785be03af1db5c091e02b33.gz.b64",
+      "sha256": "764c0773b8a784337d0b91d52c80f2ef78da6892b785be03af1db5c091e02b33",
+      "bytes": 3988
     },
     {
-      "path": "objects/11b4b34e8a0e41fb575f2f98c314e4a7f76d3f5096ab37dc029875a8904a27ed.gz.b64",
-      "sha256": "11b4b34e8a0e41fb575f2f98c314e4a7f76d3f5096ab37dc029875a8904a27ed",
-      "bytes": 5508
+      "path": "objects/b3b163258134b7a38810688090d3506b153fbdf4f58732817b9a329f68bd3731.gz.b64",
+      "sha256": "b3b163258134b7a38810688090d3506b153fbdf4f58732817b9a329f68bd3731",
+      "bytes": 5628
     },
     {
-      "path": "objects/9951d7d276b99abee996cb566f612058731e010ceeba7c01b6dc35dc66b523ad.gz.b64",
-      "sha256": "9951d7d276b99abee996cb566f612058731e010ceeba7c01b6dc35dc66b523ad",
-      "bytes": 4252
+      "path": "objects/a408dd726cb7962ed18b1c6c62250691b74c9bc4a9b30bddbab7917a53bdcec1.gz.b64",
+      "sha256": "a408dd726cb7962ed18b1c6c62250691b74c9bc4a9b30bddbab7917a53bdcec1",
+      "bytes": 4364
     },
     {
-      "path": "objects/754b87f78489060fccb3bc557ad22a289bd6bb49f670ce6ce8716ae2ada38aa1.gz.b64",
-      "sha256": "754b87f78489060fccb3bc557ad22a289bd6bb49f670ce6ce8716ae2ada38aa1",
-      "bytes": 5208
+      "path": "objects/edd1a561cceda6ad5a47c82b0a8afb3b63184ede0f34e5da0e48db5e10db9fa3.gz.b64",
+      "sha256": "edd1a561cceda6ad5a47c82b0a8afb3b63184ede0f34e5da0e48db5e10db9fa3",
+      "bytes": 5324
     }
   ]
 }
