@@ -163,8 +163,8 @@ public sealed partial class GovernmentEngineTests
         var portal = await Portal(state);
         var budgets = await Render(portal, new() { ["Section"] = "budgets" });
         Assert.Contains("Original overrun", budgets);
-        Assert.Contains("2500", budgets);
-        Assert.Contains("4500", budgets);
+        Assert.Contains("2,500", budgets);
+        Assert.Contains("4,500", budgets);
         Assert.Contains("2028-01-01", await Render(portal, new() { ["Section"] = "deadlines" }));
         Assert.Contains("https://github.com/citizen/republic", await Render(portal, new() { ["Section"] = "revolutions" }));
         Assert.Contains("MOT", await Render(portal, new() { ["Section"] = "news" }));

@@ -51,6 +51,7 @@ public sealed partial class GovernmentEngineTests
         Assert.Equal(7, state.Audit.Select(x => x.Event.Recipient).Distinct().Count());
         for (var i = 0; i < 105; i++) state.Cases.Add(new() { Id = $"REGISTRY-{i:D4}", Title = "Registry fixture", OriginalProblem = "Fixture",
             CreatedAt = Epoch, AssignedAgency = "DIA", ApprovedForPublicRelease = true, OriginalDeadline = Epoch.AddYears(1), CurrentDeadline = Epoch.AddYears(1) });
+        state = GovernmentCaseReferences.Assign(state);
         var files = GovernmentProjection.Create(Catalog(), state, Epoch);
         var index = Assert.IsType<PublicIndex>(files["cases/index.json"]);
         Assert.True(index.Count > 100);

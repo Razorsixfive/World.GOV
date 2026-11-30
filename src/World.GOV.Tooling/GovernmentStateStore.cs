@@ -40,7 +40,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         return updated;
     }
 
-    public static void Validate(GovernmentState state, GovernmentCatalog catalog)
+    public static void Validate(GovernmentState state, GovernmentCatalog catalog, bool allowUnassignedReferences = false)
     {
         if (state.SchemaVersion != 1 || state.Revision < 0) throw new InvalidOperationException("Unsupported government state version or revision.");
         void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException("Invalid government state: " + message); }
@@ -48,6 +48,27 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Unique(state.Cases.Select(x => x.Id)); Unique(state.Pending.Select(x => x.Id)); Unique(state.ProcessedEvents);
         Unique(state.Audit.Select(x => x.Id)); Unique(state.Reports.Select(x => x.Id)); Unique(state.Outbox.Select(x => x.Id));
         Unique(state.Observations.Select(x => x.Id));
+        Require(state.CaseReferenceVersion is 0 or 1, "unsupported public reference version");
+        if (state.CommunityRegistry is { } community)
+        {
+            Require(community.Version == 1 && community.Countries.Count == community.Countries.Distinct().Count() &&
+                community.Countries.All(x => System.Text.RegularExpressions.Regex.IsMatch(x, "^[A-Z]{2,3}$")) &&
+                community.Forks.Count == community.Forks.Distinct().Count() && community.Forks.All(x => x > 0) &&
+                (community.ForkBaselineEstablished || community.Forks.Count == 0), "invalid community baseline");
+        }
+        Unique(state.Cases.Select(x => x.PublicReference).OfType<string>());
+        Require(state.CaseReferenceCounters.All(x => System.Text.RegularExpressions.Regex.IsMatch(x.Key, "^[0-9]{4}$") && x.Value is >= 1 and <= 999999), "invalid reference counter");
+        if (state.CaseReferenceVersion == 0)
+            Require(state.CaseReferenceCounters.Count == 0 && state.Cases.All(x => x.PublicReference is null), "partial legacy reference migration");
+        foreach (var item in state.Cases)
+        {
+            if (item.PublicReference is not { } reference)
+            { Require(state.CaseReferenceVersion == 0 || allowUnassignedReferences, "unassigned reference"); continue; }
+            Require(System.Text.RegularExpressions.Regex.IsMatch(reference, "^GOV-[0-9]{4}-[0-9]{6}$"), "invalid public reference");
+            var year = item.CreatedAt.UtcDateTime.Year.ToString("D4", System.Globalization.CultureInfo.InvariantCulture);
+            Require(reference[4..8] == year && int.TryParse(reference[9..], out var sequence) && sequence > 0 &&
+                state.CaseReferenceCounters.GetValueOrDefault(year) >= sequence && state.Cases.All(c => c.Id != reference), "reference counter or canonical namespace conflict");
+        }
         var agencies = catalog.Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var cases = state.Cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         Require(state.PublicationCases.Count <= GitHubGovernmentClient.MaximumPublications && state.PublicationCases.Distinct().Count() == state.PublicationCases.Count &&
@@ -60,6 +81,23 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
             Unique(item.Funding.Select(x => x.Id)); Unique(item.Evidence.Select(x => x.Id)); Unique(item.Committees.Select(x => x.Id));
             Unique(item.Documents.Select(x => x.Id)); Unique(item.RetentionReviews.Select(x => x.Id));
             bool Source(string id) => state.Audit.Any(x => x.Id == id && x.Event.CaseId == item.Id);
+            Require(item.Patterns.All(id => catalog.Patterns.Any(p => p.Id == id)) && item.HistoricalIncidents.All(catalog.HistoricalIncidentIds.Contains), "invalid case inspiration");
+            if (item.Procurement is { } procurement)
+            {
+                ProcurementOperation.ValidatePlan(procurement.Plan);
+                Require(!procurement.Completed && !item.ProblemSolved && procurement.History.Count <= 3, "procurement replacement cannot complete a project");
+                for (var i = 0; i < procurement.History.Count; i++)
+                {
+                    var entry = procurement.History[i]; var plan = procurement.Plan;
+                    var replacement = i == 2;
+                    Require(entry.ContractorId == (replacement ? plan.ReplacementContractor : plan.OriginalContractor) &&
+                        entry.Status == (i == 1 ? "Insolvent" : "Active") && entry.WorkforceId == plan.WorkforceId &&
+                        entry.RetainedWorkers == (replacement ? plan.RetainedWorkers : plan.OriginalWorkers) &&
+                        entry.ReplacementWorkers == (replacement ? plan.OriginalWorkers - plan.RetainedWorkers : 0) &&
+                        state.Audit.Any(a => a.Id == entry.EventId && a.Event.CaseId == item.Id && a.Event.At == entry.At &&
+                            a.Operation == (i == 0 ? "project.register" : i == 1 ? "contractor.fail" : "contractor.replace")), "invalid contractor continuity history");
+                }
+            }
             Require(item.Funding.All(x => agencies.Contains(x.Agency) && (x.RequestedBy == "EXECUTIVE" || agencies.Contains(x.RequestedBy)) && x.Requested >= 0 && x.Allocated >= 0 && x.Allocated <= x.Requested && Source(x.EventId)), "invalid funding ledger");
             Require(item.Evidence.All(x => Source(x.SourceEventId)), "invalid evidence provenance");
             Require(item.Committees.All(x => agencies.Contains(x.Chair) && x.Members.All(agencies.Contains) && Source(x.EventId)), "invalid committee");

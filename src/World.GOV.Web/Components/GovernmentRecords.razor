@@ -8,6 +8,7 @@
     <label>@T("Policy")<select @bind="PolicyFilter" @bind:after="ResetPage"><option value="">@T("All policies")</option>@foreach (var value in Cases.SelectMany(x => x.Policies).Distinct().Order()) { <option lang="en">@value</option> }</select></label>
     <label>@T("From date")<input type="date" @bind="FromDate" @bind:after="ResetPage" /></label>
     <label>@T("To date")<input type="date" @bind="ToDate" @bind:after="ResetPage" /></label>
+    <button class="button-secondary" @onclick="ResetFilters">@T("Reset filters")</button>
 </div>
 @if (Mode == "activity")
 {
@@ -15,7 +16,7 @@
     @if (rows.Length == 0) { <p class="empty-state">@T("No matching administrative records.")</p> }
     @foreach (var item in rows.Skip((Page - 1) * PageSize).Take(PageSize))
     {
-        <article class="government-row"><time>@item.Event.At.ToString("u")</time><div><a href="@($"government/cases/{item.Event.CaseId}")">@item.Event.CaseId · @item.Event.Recipient</a><p>@T(item.Explanation)</p><small>@T(item.Status)</small></div></article>
+        <article class="government-row"><time>@item.Event.At.ToString("u")</time><div><a href="@($"government/cases/{item.Event.CaseId}")">@(Cases.FirstOrDefault(c => c.Id == item.Event.CaseId)?.PublicReference ?? item.Event.CaseId) · @item.Event.Recipient</a><p>@T(item.Explanation)</p><small>@T(item.Status)</small></div></article>
     }
     <GovernmentPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
 }
@@ -25,10 +26,10 @@ else
     @if (rows.Length == 0) { <p class="empty-state">@T("No matching administrative records.")</p> }
     @foreach (var item in rows.Skip((Page - 1) * PageSize).Take(PageSize))
     {
-        <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@($"government/cases/{item.Id}")">@T(item.Title)</a></h3><p>@item.Id · @item.Agency · @T(item.Status)</p><small>@T(item.Origin) · @T(item.Classification)</small>
+        <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@($"government/cases/{item.Id}")">@T(item.Title)</a></h3><p>@(item.PublicReference ?? item.Id) · @item.Agency · @T(item.Status)</p><small>@T(item.Origin) · @T(item.Classification)</small>
         @if (Mode == "budgets" && item.Budget is { } budget)
         {
-            <dl class="government-values"><dt>@T("Originally approved")</dt><dd>@budget.Approved</dd><dt>@T("Simulated expenditure")</dt><dd>@budget.Expenditure</dd><dt>@T("Reporting baseline")</dt><dd>@budget.ReportingBaseline</dd><dt>@T("Original overrun")</dt><dd>@budget.OriginalOverrun</dd><dt>@T("Reported overrun")</dt><dd>@budget.ReportedOverrun</dd><dt>@T("Money recovered")</dt><dd>@budget.RecoveredMoney</dd></dl><p>@T("Budget revisions"): @budget.Revisions</p>
+            <dl class="government-values"><dt>@T("Originally approved")</dt><dd>@N(budget.Approved)</dd><dt>@T("Simulated expenditure")</dt><dd>@N(budget.Expenditure)</dd><dt>@T("Reporting baseline")</dt><dd>@N(budget.ReportingBaseline)</dd><dt>@T("Original overrun")</dt><dd>@N(budget.OriginalOverrun)</dd><dt>@T("Reported overrun")</dt><dd>@N(budget.ReportedOverrun)</dd><dt>@T("Money recovered")</dt><dd>@N(budget.RecoveredMoney)</dd></dl><p>@T("Budget revisions"): @budget.Revisions</p>
         }
         @if (Mode == "deadlines")
         {
@@ -42,18 +43,22 @@ else
     [Parameter] public string Mode { get; set; } = "cases";
     [Parameter] public IReadOnlyList<PublicCaseSummary> Cases { get; set; } = [];
     [Parameter] public IReadOnlyList<AdministrativeDecision> Activity { get; set; } = [];
+    [Parameter] public string? Pattern { get; set; }
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string Search = "", AgencyFilter = "", StatusFilter = "", ClassificationFilter = "", EventFilter = "", PolicyFilter = "";
     private DateOnly? FromDate, ToDate;
     private int Page = 1;
     private const int PageSize = 10;
     private string T(string value) => Data.Translate(value, SelectedLocale);
+    private string N(decimal value) => value.ToString(value == decimal.Truncate(value) ? "N0" : "N2", System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale));
     private void ResetPage() => Page = 1;
+    private void ResetFilters() { Search = AgencyFilter = StatusFilter = ClassificationFilter = EventFilter = PolicyFilter = ""; FromDate = ToDate = null; ResetPage(); }
     private bool DateMatches(DateTimeOffset date) =>
         (FromDate is null || DateOnly.FromDateTime(date.UtcDateTime) >= FromDate) &&
         (ToDate is null || DateOnly.FromDateTime(date.UtcDateTime) <= ToDate);
     private bool CommonMatches(PublicCaseSummary item) =>
-        (Search.Length == 0 || $"{item.Id} {item.Title} {T(item.Title)}".Contains(Search, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(Pattern) || item.Patterns.Contains(Pattern)) &&
+        (Search.Length == 0 || $"{item.Id} {item.PublicReference} {item.Title} {T(item.Title)}".Contains(Search, StringComparison.OrdinalIgnoreCase)) &&
         (ClassificationFilter.Length == 0 || item.Classification == ClassificationFilter) &&
         (PolicyFilter.Length == 0 || item.Policies.Contains(PolicyFilter));
     private IEnumerable<PublicCaseSummary> FilteredCases => Cases.Where(x => CommonMatches(x) && DateMatches(x.CreatedAt))

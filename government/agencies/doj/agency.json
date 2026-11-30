@@ -17,6 +17,12 @@
       "operation": "justification.issue",
       "nextAgency": "DEA",
       "nextEvent": "deadline.review"
+    },
+    {
+      "eventType": "procurement.justify",
+      "operation": "justification.issue",
+      "nextAgency": "DEA",
+      "nextEvent": "procurement.deadline"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -24,6 +30,18 @@
     {
       "cadence": "monthly",
       "eventType": "justification.requested"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "justification.issue.1",
+      "operation": "justification.issue",
+      "body": "FORMAL DETERMINATION OF SUFFICIENT REASONS\n{decision}\nIn response to {previousAgency}, this office records status {status}. The continued existence of {problem} does not invalidate the existence of this justification.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "justification.issue.2",
+      "operation": "justification.issue",
+      "body": "REASONS SUPPORTING THE ISSUANCE OF REASONS\n{decision}\nCase {case} now has {documentCount} retained administrative documents. The conclusion concerns the procedure and leaves the original problem on record: {problem}\n\nIssued by {agency}. This report is fictional."
     }
   ]
 }

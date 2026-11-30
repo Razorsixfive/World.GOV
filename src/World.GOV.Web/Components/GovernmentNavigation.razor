@@ -1,19 +1,22 @@
 @inject PortalDataService Data
-<nav class="government-nav" aria-label="@T("Government navigation")">
-    @foreach (var item in Links)
+<nav class="government-nav government-nav-groups" aria-label="@T("Government navigation")">
+    @foreach (var group in Groups)
     {
+        <div class="government-nav-group"><span class="eyebrow">@T(group.Label)</span><div>
+        @foreach (var item in group.Links)
+        {
         <NavLink href="@item.Path" Match="@(item.Path == "government" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@T(item.Label)</NavLink>
+        }
+        </div></div>
     }
 </nav>
 @code {
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string T(string value) => Data.Translate(value, SelectedLocale);
-    private static readonly (string Path, string Label)[] Links =
-    [ ("government", "Government"), ("government/executive", "Executive office"),
-      ("government/agencies", "Agencies"), ("government/cases", "Cases"),
-      ("government/investigations", "Investigations"), ("government/activity", "Activity"),
-      ("government/budgets", "Financial reporting"), ("government/deadlines", "Deadline registry"),
-      ("government/news", "Official news"), ("government/transparency", "Transparency"),
-      ("government/reports", "Reports"), ("government/patterns", "Administrative patterns"),
-      ("government/revolutions", "Revolutions") ];
+    private static readonly (string Label, (string Path, string Label)[] Links)[] Groups =
+    [
+        ("Administration", [("government", "Government"), ("government/executive", "Executive office"), ("government/agencies", "Agencies"), ("government/cases", "Cases"), ("government/activity", "Activity")]),
+        ("Government services", [("government/investigations", "Investigations"), ("government/budgets", "Financial reporting"), ("government/deadlines", "Deadline registry"), ("government/reports", "Reports"), ("government/transparency", "Transparency")]),
+        ("Public affairs", [("government/news", "Official news"), ("government/revolutions", "Revolutions"), ("government/community", "Community expansion"), ("government/patterns", "Administrative patterns")])
+    ];
 }

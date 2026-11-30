@@ -16,7 +16,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         bool demonstration = false, string? agencyFilter = null, CancellationToken cancellationToken = default)
     {
         catalog.ThrowIfInvalid();
-        GovernmentStateStore.Validate(input, catalog);
+        GovernmentStateStore.Validate(input, catalog, allowUnassignedReferences: true);
         // All changes are detached; cancellation or failure cannot partially mutate caller state.
         var state = JsonSerializer.Deserialize<GovernmentState>(JsonSerializer.Serialize(input, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions)!;
         var config = catalog.Configuration;
@@ -38,11 +38,14 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 {
                     Id = seed.Id, Title = seed.Title, OriginalProblem = seed.Problem, CreatedAt = at,
                     OriginalDeadline = deadline, CurrentDeadline = deadline, AssignedAgency = seed.Agency,
+                    Patterns = seed.Patterns, HistoricalIncidents = seed.HistoricalIncidents,
+                    Procurement = seed.Procurement is null ? null : new(seed.Procurement, []),
                     ApprovedForPublicRelease = true, Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
                 });
                 state.Pending.Add(new(StableId(seed.Id, "initial"), seed.EventType, "EXECUTIVE", seed.Agency, at, seed.Id, seed.Id, null, 0));
             }
         }
+        state = GovernmentCaseReferences.Assign(state);
         var processed = state.ProcessedEvents.ToHashSet(StringComparer.Ordinal);
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var clock = Stopwatch.StartNew();
@@ -69,11 +72,17 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             var original = state.Cases[index];
             var outcome = _operations.Execute(route.Operation, new(original, message));
             // Handlers cannot change provenance, identity, publication consent or original facts.
-            if (outcome.Case.Id != original.Id || outcome.Case.Title != original.Title || outcome.Case.CreatedAt != original.CreatedAt || outcome.Case.OriginalProblem != original.OriginalProblem ||
+            if (outcome.Case.Id != original.Id || outcome.Case.PublicReference != original.PublicReference || outcome.Case.Title != original.Title || outcome.Case.CreatedAt != original.CreatedAt || outcome.Case.OriginalProblem != original.OriginalProblem ||
                 outcome.Case.ApprovedForPublicRelease != original.ApprovedForPublicRelease ||
                 outcome.Case.Origin != original.Origin || outcome.Case.Budget.Approved != original.Budget.Approved ||
                 outcome.Case.Budget.Expenditure != original.Budget.Expenditure || outcome.Case.OriginalDeadline != original.OriginalDeadline)
                 throw new InvalidOperationException("Operation attempted to rewrite protected case data.");
+            if (!outcome.Case.Patterns.SequenceEqual(original.Patterns) || !outcome.Case.HistoricalIncidents.SequenceEqual(original.HistoricalIncidents) ||
+                original.Procurement is { } project && (outcome.Case.Procurement is not { } revisedProject ||
+                    revisedProject.Plan != project.Plan || revisedProject.Completed != project.Completed ||
+                    !revisedProject.History.Take(project.History.Count).SequenceEqual(project.History)) ||
+                original.Procurement is null && outcome.Case.Procurement is not null)
+                throw new InvalidOperationException("Operation attempted to rewrite project provenance or retained contractor history.");
             if (!outcome.Case.Funding.Take(original.Funding.Count).SequenceEqual(original.Funding) ||
                 !outcome.Case.Evidence.Take(original.Evidence.Count).SequenceEqual(original.Evidence) ||
                 !outcome.Case.Committees.Take(original.Committees.Count).SequenceEqual(original.Committees) ||
@@ -88,8 +97,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             };
             state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies));
             var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
-                $"{agency.Id} — {original.Title}", agency.ReportTemplate.Replace("{decision}", outcome.Explanation, StringComparison.Ordinal)
-                    .Replace("{case}", original.Id, StringComparison.Ordinal).Replace("{agency}", agency.Id, StringComparison.Ordinal),
+                $"{agency.Id} — {original.Title}", GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
                 original.Classification, original.Origin, original.ApprovedForPublicRelease);
             state.Reports.Add(report);
             if (report.ApprovedForPublicRelease)

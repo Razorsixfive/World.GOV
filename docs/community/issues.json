@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "repository": "Razorsixfive/World.GOV",
+  "labels": [
+    {
+      "name": "good first issue",
+      "color": "7057ff",
+      "description": "Good for newcomers"
+    },
+    {
+      "name": "help wanted",
+      "color": "008672",
+      "description": "Extra attention is needed"
+    },
+    {
+      "name": "documentation",
+      "color": "0075ca",
+      "description": "Improvements or additions to documentation"
+    },
+    {
+      "name": "country-module",
+      "color": "1d76db",
+      "description": "Proposals and contributions for historical country modules"
+    },
+    {
+      "name": "data-only",
+      "color": "c5def5",
+      "description": "Structured historical data without a C# extension"
+    },
+    {
+      "name": "historical-content",
+      "color": "0e8a16",
+      "description": "Sourced historical accounts and editorial review"
+    },
+    {
+      "name": "translation",
+      "color": "bfd4f2",
+      "description": "Public interface and historical content translations"
+    },
+    {
+      "name": "cross-country",
+      "color": "5319e7",
+      "description": "Sourced relationships between country histories"
+    },
+    {
+      "name": "community-expansion",
+      "color": "006b75",
+      "description": "Voluntary contributor recruitment and country proposals"
+    }
+  ],
+  "issues": [
+    {
+      "id": "country-egypt",
+      "country": "Egypt",
+      "aliases": [
+        "Egypt"
+      ],
+      "title": "Egypt: Legacy infrastructure requires documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-egypt.md"
+    },
+    {
+      "id": "country-italy",
+      "country": "Italy",
+      "aliases": [
+        "Italy"
+      ],
+      "title": "Italy: Roman Empire migration remains incomplete",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-italy.md"
+    },
+    {
+      "id": "country-france",
+      "country": "France",
+      "aliases": [
+        "France"
+      ],
+      "title": "France: Revolution handling requires regression tests",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-france.md"
+    },
+    {
+      "id": "country-united-kingdom",
+      "country": "United Kingdom",
+      "aliases": [
+        "United Kingdom",
+        "Britain",
+        "UK"
+      ],
+      "title": "United Kingdom: Institutional dependencies require historical documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-united-kingdom.md"
+    },
+    {
+      "id": "country-greece",
+      "country": "Greece",
+      "aliases": [
+        "Greece"
+      ],
+      "title": "Greece: Investigate original implementation of democracy",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-greece.md"
+    },
+    {
+      "id": "country-united-states",
+      "country": "United States",
+      "aliases": [
+        "United States",
+        "USA",
+        "US"
+      ],
+      "title": "United States: Independent fork requires historical documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-united-states.md"
+    },
+    {
+      "id": "country-spain",
+      "country": "Spain",
+      "aliases": [
+        "Spain"
+      ],
+      "title": "Spain: Historical distributed infrastructure awaits documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-spain.md"
+    },
+    {
+      "id": "country-japan",
+      "country": "Japan",
+      "aliases": [
+        "Japan"
+      ],
+      "title": "Japan: Historical modernization requires migration documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-japan.md"
+    },
+    {
+      "id": "country-sweden",
+      "country": "Sweden",
+      "aliases": [
+        "Sweden"
+      ],
+      "title": "Sweden: Nordic compatibility module requested",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-sweden.md"
+    },
+    {
+      "id": "country-norway",
+      "country": "Norway",
+      "aliases": [
+        "Norway"
+      ],
+      "title": "Norway: Historical independence requires dependency analysis",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-norway.md"
+    },
+    {
+      "id": "country-poland",
+      "country": "Poland",
+      "aliases": [
+        "Poland"
+      ],
+      "title": "Poland: Historical state restoration requires documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-poland.md"
+    },
+    {
+      "id": "country-netherlands",
+      "country": "Netherlands",
+      "aliases": [
+        "Netherlands"
+      ],
+      "title": "Netherlands: Historical water management infrastructure needs documentation",
+      "labels": [
+        "help wanted",
+        "country-module",
+        "data-only",
+        "historical-content",
+        "community-expansion"
+      ],
+      "bodyFile": "issues/country-netherlands.md"
+    },
+    {
+      "id": "historical-achievement",
+      "country": null,
+      "aliases": [],
+      "title": "Historical research: Successful government operations require investigation",
+      "labels": [
+        "good first issue",
+        "help wanted",
+        "historical-content"
+      ],
+      "bodyFile": "issues/historical-achievement.md"
+    },
+    {
+      "id": "cross-country",
+      "country": null,
+      "aliases": [],
+      "title": "Cross-country contracts: One international relationship needs review",
+      "labels": [
+        "help wanted",
+        "cross-country",
+        "historical-content"
+      ],
+      "bodyFile": "issues/cross-country.md"
+    },
+    {
+      "id": "translation",
+      "country": null,
+      "aliases": [],
+      "title": "Translations: Expand internationally approved confusion",
+      "labels": [
+        "good first issue",
+        "help wanted",
+        "translation"
+      ],
+      "bodyFile": "issues/translation.md"
+    },
+    {
+      "id": "pattern-review",
+      "country": null,
+      "aliases": [],
+      "title": "Administrative patterns: One undocumented procedure requests recognition",
+      "labels": [
+        "help wanted",
+        "documentation"
+      ],
+      "bodyFile": "issues/pattern-review.md"
+    }
+  ]
+}

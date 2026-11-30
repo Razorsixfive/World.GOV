@@ -2,14 +2,13 @@
 
 These templates help add a country's historical data and, when needed, its small .NET module. Read the repository rules before using them: [contributor guide](../CONTRIBUTING.md), [editorial policy](../docs/editorial-policy.md), [governance](../GOVERNANCE.md), [incident schema](../schemas/incident-v1.schema.json), [country schema](../schemas/country-v1.schema.json), and [source registry schema](../schemas/source-registry-v1.schema.json). The schemas and current code are authoritative when an older example disagrees.
 
-For a manual new-country contribution, copy the paired folders:
+For a data-only new-country contribution, copy just the historical data folder:
 
 ```powershell
 Copy-Item templates/NO_COUNTRY countries/<slug> -Recurse
-Copy-Item templates/NO_COUNTRY.NET src/<CountryName>.NET -Recurse
 ```
 
-Replace the example country code, slug, names, region, source record, and incident content. Rename `src/<CountryName>.NET/NO_COUNTRY.NET.csproj` to `<CountryName>.NET.csproj`, then add it to the solution. The module is boilerplate; do not add country-specific C# behavior just to publish historical data.
+Replace the example country code, slug, names, region, source record, and incident content. Keep `extensionAssembly` null. [Germany](../countries/germany/country.json) is a working data-only example. Start with one sourced incident; additional history, translations and standards are optional. No solution or C# change is required. The separate `NO_COUNTRY.NET` template is only for an explicitly requested executable extension; see [the guide](../docs/contributing/country-module.md#optional-executable-extension).
 
 ## LLM agent prompt templates
 
@@ -158,9 +157,9 @@ If a command cannot run, report that instead of claiming it passed. Human
 maintainer review of source support and historical accuracy is still required.
 ```
 
-### Workflow A — no `<CountryName>.NET` module exists
+### Workflow A — new country data
 
-Use this in addition to the shared prompt when the country module is absent:
+Use this in addition to the shared prompt when the country data is absent:
 
 ```text
 Country: [official display name]
@@ -174,11 +173,10 @@ Known sources or research leads: [URLs, documents, or "find credible sources"]
 Inspect both countries/<slug>/ and src/<CountryName>.NET/ before editing. If the
 country data or module is partially present, preserve it and create only the
 missing pieces; never overwrite existing records. If no country data exists,
-copy templates/NO_COUNTRY to countries/<slug>. If no module project exists,
-copy templates/NO_COUNTRY.NET to src/<CountryName>.NET, rename its project file,
-and add that project to World.GOV.sln. Keep its C# boilerplate unchanged; do not
-invent a country-specific software extension. Keep extensionAssembly null unless
-the repository's actual registration contract requires an extension.
+copy templates/NO_COUNTRY to countries/<slug>. Keep extensionAssembly null.
+Do not create a C# project or edit World.GOV.sln for historical data. Only when
+the contributor explicitly requests executable fictional policies, follow the
+optional extension instructions in docs/contributing/country-module.md.
 
 Replace all template placeholders in country.json, sources.json, and the
 incident fixture. Use the correct country ID and slug, accurate locales, actual
@@ -196,7 +194,7 @@ existing country data, create missing indexes from its actual records without
 overwriting existing content.
 ```
 
-### Workflow B — `<CountryName>.NET` module already exists (incident data only)
+### Workflow B — country data already exists (incident data only)
 
 Use this in addition to the shared prompt when adding records to an existing
 country:

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "contractor-hot-swapping",
+  "description": "Local opt-in fictional procurement continuity demonstration inspired by DK-2025-001. No production schedule or bootstrap registration.",
+  "cases": [
+    {
+      "id": "PROC-001",
+      "title": "Fictional hospital: contractor replacement preserves the unfinished project",
+      "problem": "A fictional hospital remains incomplete after contractor dependency failure. Replacement of its supplier does not repair the original project.",
+      "agency": "BPA",
+      "eventType": "procurement.register",
+      "patterns": [
+        "ADP-017"
+      ],
+      "historicalIncidents": [
+        "DK-2025-001"
+      ],
+      "procurement": {
+        "projectId": "SIM-PROJECT-HOSPITAL-001",
+        "workforceId": "SIM-WORKFORCE-001",
+        "originalContractor": "SIM-CONTRACTOR-A",
+        "replacementContractor": "SIM-CONTRACTOR-B",
+        "originalWorkers": 100,
+        "retainedWorkers": 80
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Denmark incidents
 
-16 records, oldest first by event start date (then ID). Check dates and topics before adding; open a match to confirm its scope. Also check [Germany](../../germany/incidents/README.md) for shared events.
+17 records, oldest first by event start date (then ID). Check dates and topics before adding; open a match to confirm its scope. Also check [Germany](../../germany/incidents/README.md) for shared events.
 
 | Date | Record | Topic |
 | --- | --- | --- |
@@ -22,3 +22,4 @@
 | 28 September 2000 | [DK-2000-001](DK-2000-001.json) | Euro referendum rejected; krone retained |
 
 Keep one short row per record; update this index and [country.json](../country.json) when records change. Preserve approximate dates and ranges; the linked JSON holds the full account, evidence, and sources.
+| 12 December 2025 onward (reviewed through November 2026) | [DK-2025-001](DK-2025-001.json) | Nyt OUH; bankruptcies, attributed workforce continuity, oversight and ongoing delays |

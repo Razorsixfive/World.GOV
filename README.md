@@ -80,6 +80,19 @@ Each `countries/<slug>/country.json` manifest lists its supported locales and re
 
 Run the validator before exporting. Exported files are sorted and normalized; the manifest timestamp can be fixed with `SOURCE_DATE_EPOCH`. A data timestamp is included in browser requests to refresh the published JSON after each export. The project does not claim that a URL is reachable just because it is well formed; sources still need human review.
 
+## Help World.GOV Conquer the World
+
+The [registered country catalog](https://razorsixfive.github.io/World.GOV/countries) shows the histories already represented. The remaining world is awaiting administrative registration.
+
+You do not need to be a programmer. Start with one sourced historical incident using the [data-only country template](templates/NO_COUNTRY) and [country guide](docs/contributing/country-module.md). Document achievements, successful reforms, administrative failures or institutional evolution. [Germany](countries/germany/country.json) demonstrates the data-only path; [Denmark.NET](src/Denmark.NET/README.md) is the optional executable example.
+
+- [Find open country opportunities](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) or [propose your own country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml).
+- Read the [editorial guidelines](docs/editorial-policy.md) and [translation guide](docs/contributing/translations.md).
+- Contribute [administrative patterns](docs/contributing/administrative-pattern.md) or a [fictional agency](docs/contributing/government-agency.md).
+- Exercise the fictional [constitutional right to revolution](government/constitution/README.md) by forking under the real MIT license.
+
+**The Supreme Dictator encourages voluntary expansion. Participation remains voluntarily mandatory.** This is satire: actual participation is voluntary and governed by ordinary review and the Code of Conduct. Proposed countries are invitations, not implemented modules. The [prepared recruitment batch](docs/community/README.md) is awaiting publication approval.
+
 ## Contribute a translation
 
 English is the default and the complete source language. English and Danish are maintained; other languages can be contributed in small pull requests. Create a blank website language file with `dotnet run --project src/World.GOV.Cli -- translations new de-DE --name Deutsch --english-name German`, fill in any values, and run `validate`. Missing entries use English automatically. Read [the translation guide](docs/contributing/translations.md) for public incident translations, formatting slots, previews, and the English-only developer boundary. The About page shows website translation progress.
@@ -112,7 +125,7 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Release
 
 Use this **World.GOV folder as the Git repository root**, including `.github`. The Pages workflow tests and builds with read permissions; a separate deployment job receives publishing permissions. Enable Pages with GitHub Actions and protect `main` before accepting community changes. A published build report describes that publication's build, not later failed workflow attempts.
 
-Start a new country by copying the two folders described in [the contributor starter](templates/README.md). Read [editorial policy](docs/editorial-policy.md), [governance](GOVERNANCE.md), and [release notes](CHANGELOG.md). Original code and writing are licensed under [MIT](LICENSE); external sources retain their own terms. The original GDD remains a design reference; the changelog and these docs describe the implemented release.
+Start a new country by copying the data folder described in [the contributor starter](templates/README.md). Read [editorial policy](docs/editorial-policy.md), [governance](GOVERNANCE.md), and [release notes](CHANGELOG.md). Original code and writing are licensed under [MIT](LICENSE); external sources retain their own terms. The original GDD remains a design reference; the changelog and these docs describe the implemented release.
 
 See [`docs/World.GOV_GDD_v0.3_EN.md`](docs/World.GOV_GDD_v0.3_EN.md) for the full design baseline.
 

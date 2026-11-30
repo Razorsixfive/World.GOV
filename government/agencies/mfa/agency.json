@@ -29,6 +29,18 @@
       "operation": "funding.approve",
       "nextAgency": null,
       "nextEvent": null
+    },
+    {
+      "eventType": "procurement.funding",
+      "operation": "funding.approve",
+      "nextAgency": "MFA",
+      "nextEvent": "procurement.budget"
+    },
+    {
+      "eventType": "procurement.budget",
+      "operation": "budget.reclassify",
+      "nextAgency": "DOJ",
+      "nextEvent": "procurement.justify"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -36,6 +48,38 @@
     {
       "cadence": "monthly",
       "eventType": "funding.authorized"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "budget.reclassify.1",
+      "operation": "budget.reclassify",
+      "body": "REVISED FINANCIAL COMPLIANCE STATEMENT\n{decision}\nOriginal approval: {approved}; expenditure: {expenditure}; revised baseline: {baseline}. Original overrun: {originalOverrun}; reported overrun: {reportedOverrun}. All values are fictional units. Money recovered: 0.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "budget.reclassify.2",
+      "operation": "budget.reclassify",
+      "body": "EXPECTATION ADJUSTMENT MEMORANDUM\n{decision}\nExpenditure remains {expenditure} against the original {approved}. Reporting now compares it with {baseline}; the original overrun {originalOverrun} remains in the ledger. Fictional money recovered: 0.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "funding.approve.1",
+      "operation": "funding.approve",
+      "body": "ALLOCATION AUTHORIZATION\n{decision}\nRecorded requests: {fundingRequested}; recorded allocations: {fundingAllocated}, all fictional units. No real execution budget is amended.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "funding.approve.2",
+      "operation": "funding.approve",
+      "body": "APPROVED FICTIONAL EXPENDITURE FRAMEWORK\n{decision}\nCase {case} has cumulative allocations of {fundingAllocated} against requests of {fundingRequested}. The financial signature does not solve: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "funding.reject.1",
+      "operation": "funding.reject",
+      "body": "UNFUNDED MANDATE NOTICE\n{decision}\nCumulative fictional requests: {fundingRequested}; allocated: {fundingAllocated}. The requesting office may retain its ambition in the absence of an allocation.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "funding.reject.2",
+      "operation": "funding.reject",
+      "body": "FINANCIAL EXPOSURE ASSESSMENT\n{decision}\nRequested resources total {fundingRequested} fictional units against allocations of {fundingAllocated}. Rejection is an accounting outcome, not completion of the original work.\n\nIssued by {agency}. This report is fictional."
     }
   ]
 }

@@ -586,6 +586,143 @@
                     }
                   }
                 }
+              },
+              "patterns": {
+                "type": "array",
+                "maxItems": 32,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^ADP-[0-9]{3,}$"
+                }
+              },
+              "historicalIncidents": {
+                "type": "array",
+                "maxItems": 32,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+                }
+              },
+              "procurement": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "plan",
+                      "history",
+                      "completed"
+                    ],
+                    "properties": {
+                      "plan": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "projectId",
+                          "workforceId",
+                          "originalContractor",
+                          "replacementContractor",
+                          "originalWorkers",
+                          "retainedWorkers"
+                        ],
+                        "properties": {
+                          "projectId": {
+                            "type": "string",
+                            "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                          },
+                          "workforceId": {
+                            "type": "string",
+                            "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                          },
+                          "originalContractor": {
+                            "type": "string",
+                            "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                          },
+                          "replacementContractor": {
+                            "type": "string",
+                            "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                          },
+                          "originalWorkers": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                          },
+                          "retainedWorkers": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          }
+                        }
+                      },
+                      "history": {
+                        "type": "array",
+                        "maxItems": 3,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "contractorId",
+                            "status",
+                            "workforceId",
+                            "retainedWorkers",
+                            "replacementWorkers",
+                            "at",
+                            "eventId"
+                          ],
+                          "properties": {
+                            "contractorId": {
+                              "type": "string",
+                              "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                            },
+                            "status": {
+                              "enum": [
+                                "Active",
+                                "Insolvent"
+                              ]
+                            },
+                            "workforceId": {
+                              "type": "string",
+                              "pattern": "^SIM-[A-Z0-9-]{1,60}$"
+                            },
+                            "retainedWorkers": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "replacementWorkers": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "eventId": {
+                              "type": "string",
+                              "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                            }
+                          }
+                        }
+                      },
+                      "completed": {
+                        "const": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "publicReference": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^GOV-[0-9]{4}-[0-9]{6}$"
               }
             }
           }
@@ -1047,6 +1184,64 @@
             "type": "string",
             "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
           }
+        },
+        "caseReferenceVersion": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "caseReferenceCounters": {
+          "propertyNames": {
+            "pattern": "^[0-9]{4}$"
+          },
+          "additionalProperties": {
+            "maximum": 999999,
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": "object"
+        },
+        "communityRegistry": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version",
+                "countries",
+                "forkBaselineEstablished",
+                "forks"
+              ],
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "countries": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2,3}$"
+                  }
+                },
+                "forkBaselineEstablished": {
+                  "type": "boolean"
+                },
+                "forks": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          ]
         }
       }
     }

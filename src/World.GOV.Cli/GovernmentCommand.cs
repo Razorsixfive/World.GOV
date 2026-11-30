@@ -40,7 +40,8 @@ internal static class GovernmentCommand
             case ("patterns", "list"): Print(catalog.Patterns); return 0;
             case ("scenario", "list"): Print(catalog.Scenarios); return 0;
             case ("cases", "list"): Print(state.Cases); return 0;
-            case ("case", "show"): Print(state.Cases.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown case.")); return 0;
+            case ("case", "show"): Print(state.Cases.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(x.PublicReference, args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown case.")); return 0;
             case ("investigations", "list"): Print(state.Cases.Where(x => x.ParticipatingAgencies.Contains("DIA"))); return 0;
             case ("reports", "list"): Print(state.Reports); return 0;
             case ("payloads", "list"): Print(state.Outbox); return 0;

@@ -29,9 +29,13 @@ public static class GovernmentProjection
                 x.Subscriptions.Select(y => y.Operation).Distinct().Order(StringComparer.Ordinal).ToArray(), x.Policies)
                 { Cases = cases.Count(c => c.AssignedAgency == x.Id || c.ParticipatingAgencies.Contains(x.Id)),
                   Reports = reports.Count(r => r.Agency == x.Id), Decisions = activity.Count(a => a.Event.Recipient == x.Id),
-                  Allocated = cases.SelectMany(c => c.Funding).Where(f => f.Agency == x.Id).Sum(f => f.Allocated) }).ToArray(),
+                  Allocated = cases.SelectMany(c => c.Funding).Where(f => f.Agency == x.Id).Sum(f => f.Allocated),
+                  Metrics = AgencyMetrics(x.Id, cases),
+                  RelatedAgencies = cases.Where(c => c.ParticipatingAgencies.Contains(x.Id)).SelectMany(c => c.ParticipatingAgencies)
+                    .Where(id => id != x.Id).Distinct().Order(StringComparer.Ordinal).ToArray() }).ToArray(),
             ["cases/index.json"] = cases.Select(x => new PublicCaseSummary(x.Id, x.Title, x.Status, x.AssignedAgency, x.Classification, x.Origin, x.CreatedAt, x.ProblemSolved)
             {
+                PublicReference = x.PublicReference, Patterns = x.Patterns,
                 ParticipatingAgencies = x.ParticipatingAgencies, Policies = x.Policies,
                 EventTypes = activity.Where(a => a.Event.CaseId == x.Id).Select(a => a.Event.Type).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Budget = new(x.Budget.Approved, x.Budget.Expenditure, x.Budget.ReportingBaseline, x.Budget.OriginalOverrun,
@@ -48,13 +52,14 @@ public static class GovernmentProjection
             // Reconstruct only approved public fields; future internal fields are not copied.
             var record = new AdministrativeCase
             {
-                Id = item.Id, Title = item.Title, OriginalProblem = item.OriginalProblem, CreatedAt = item.CreatedAt,
+                Id = item.Id, PublicReference = item.PublicReference, Title = item.Title, OriginalProblem = item.OriginalProblem, CreatedAt = item.CreatedAt,
                 Status = item.Status, ProblemSolved = item.ProblemSolved, AssignedAgency = item.AssignedAgency,
                 ParticipatingAgencies = item.ParticipatingAgencies, Policies = item.Policies,
                 Classification = item.Classification, Origin = item.Origin, ApprovedForPublicRelease = true,
                 Budget = item.Budget, OriginalDeadline = item.OriginalDeadline, CurrentDeadline = item.CurrentDeadline,
                 DeadlineRevisions = item.DeadlineRevisions,
                 Funding = item.Funding, Evidence = item.Evidence, Committees = item.Committees,
+                Patterns = item.Patterns, HistoricalIncidents = item.HistoricalIncidents, Procurement = item.Procurement,
                 RetentionReviews = item.RetentionReviews.Where(x => item.Documents.Any(d => d.Id == x.DocumentId && d.ApprovedForPublicRelease)).ToArray()
             };
             result[$"cases/{item.Id}.json"] = new PublicCase(record,
@@ -73,6 +78,8 @@ public static class GovernmentProjection
         foreach (var report in reports) result[$"reports/{report.Id}.json"] = report;
         var documents = result.Values.OfType<PublicCase>().SelectMany(x => x.Documents).OrderByDescending(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
         foreach (var document in documents) result[$"documents/{document.Id}.json"] = document;
+        foreach (var item in cases.Where(x => x.PublicReference is not null))
+            result[$"cases/{item.PublicReference}.json"] = result[$"cases/{item.Id}.json"];
         result["documents/index.json"] = documents.Select(x => new { x.Id, x.CaseId, x.Agency, x.At, Title = x.Kind, Origin = cases.Single(c => c.Id == x.CaseId).Origin }).ToArray();
         var recentCaseIds = activity.Take(100).Select(x => x.Event.CaseId).ToHashSet(StringComparer.Ordinal);
         result["activity-cases.json"] = ((PublicCaseSummary[])result["cases/index.json"]).Where(x => recentCaseIds.Contains(x.Id)).ToArray();
@@ -91,5 +98,20 @@ public static class GovernmentProjection
             result[$"{registry}/index.json"] = new PublicIndex(1, entries.Length, pageSize, pages);
         }
         return result;
+    }
+
+    private static IReadOnlyList<GovernmentMetric> AgencyMetrics(string agency, IReadOnlyList<AdministrativeCase> cases)
+    {
+        var related = cases.Where(x => x.AssignedAgency == agency || x.ParticipatingAgencies.Contains(agency)).ToArray();
+        GovernmentMetric Metric(string name, decimal value, string unit = "records") => new(name, value, unit, "Derived from approved fictional records.");
+        return agency switch
+        {
+            "DIA" => [Metric("Active investigations", related.Count(x => x.Status == "Under Investigation")), Metric("Fictional findings", related.Sum(x => x.Evidence.Count))],
+            "MFA" => [Metric("Funding requests", related.Sum(x => x.Funding.Count)), Metric("Funding disputes", related.Sum(x => x.Funding.Count(f => f.Allocated == 0))), Metric("Original overrun", related.Sum(x => x.Budget.OriginalOverrun), "fictional units"), Metric("Reported overrun", related.Sum(x => x.Budget.ReportedOverrun), "fictional units")],
+            "BPA" => [Metric("Committees established", related.Sum(x => x.Committees.Count)), Metric("Contractor replacements", related.Sum(x => x.Procurement?.History.Count(h => h.ContractorId == x.Procurement.Plan.ReplacementContractor) ?? 0))],
+            "DEA" => [Metric("Deadline extensions", related.Sum(x => x.DeadlineRevisions.Count)), Metric("Underlying problems solved", related.Count(x => x.ProblemSolved), "cases")],
+            "DPA" => [Metric("Retention reviews", related.Sum(x => x.RetentionReviews.Count))],
+            _ => [Metric("Retained agency documents", related.Sum(x => x.Documents.Count(d => d.Agency == agency)))]
+        };
     }
 }

@@ -51,6 +51,8 @@
     }
 </section>
 
+<CommunityContribution />
+
 @code {
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";

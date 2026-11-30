@@ -36,6 +36,30 @@
       "operation": "investigation.open",
       "nextAgency": null,
       "nextEvent": null
+    },
+    {
+      "eventType": "procurement.failure",
+      "operation": "contractor.fail",
+      "nextAgency": "BPA",
+      "nextEvent": "procurement.replace"
+    },
+    {
+      "eventType": "procurement.audit",
+      "operation": "investigation.open",
+      "nextAgency": null,
+      "nextEvent": null
+    },
+    {
+      "eventType": "country.registered",
+      "operation": "territory.assess",
+      "nextAgency": "BPA",
+      "nextEvent": "country.documentation"
+    },
+    {
+      "eventType": "revolution.registered",
+      "operation": "revolution.assess",
+      "nextAgency": "MOT",
+      "nextEvent": "revolution.proclamation"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -51,6 +75,43 @@
     {
       "cadence": "monthly",
       "eventType": "legitimacy.audit"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "investigation.open.1",
+      "operation": "investigation.open",
+      "body": "INTELLIGENCE ASSESSMENT\n{decision}\nCase {case}: {problem}\nRecorded fictional findings: {evidenceCount}. The existence of a report is not evidence against a real person.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "investigation.open.2",
+      "operation": "investigation.open",
+      "body": "CONFIDENTIAL REVIEW OF PUBLICLY AVAILABLE ABSENCE\n{decision}\nFollowing {event}, the file now contains {evidenceCount} fictional findings. Confidence in the need for further paperwork remains high. Original problem: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "legitimacy.audit.1",
+      "operation": "legitimacy.audit",
+      "body": "EXECUTIVE AUTHORITY ASSESSMENT\n{decision}\nThe authority requesting this assessment has accepted the authority of this assessment. Case {case}; status: {status}.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "legitimacy.audit.2",
+      "operation": "legitimacy.audit",
+      "body": "INDEPENDENCE OF REVIEW CERTIFICATE\n{decision}\nCase {case} retains its original problem: {problem}. This certificate measures administrative legitimacy only.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "contractor.fail.1",
+      "operation": "contractor.fail",
+      "body": "PROCUREMENT CONTINUITY RECORD\n{decision}\nOriginal matter: {problem}\nCase {case}; status: {status}.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "territory.assess.1",
+      "operation": "territory.assess",
+      "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
+    },
+    {
+      "id": "revolution.assess.1",
+      "operation": "revolution.assess",
+      "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
     }
   ]
 }

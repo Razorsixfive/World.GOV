@@ -407,3 +407,20 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .government-organization > li { border-top: 2px solid var(--border, #c8d1d7); padding-top: 1rem; min-width: 0; }
 .government-organization a { display: flex; flex-direction: column; gap: .4rem; overflow-wrap: anywhere; }
 .organization-root { font-weight: 700; text-align: center; }
+
+.community-contribution { margin-top: 2rem; }
+.community-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1.25rem; }
+.community-guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem 1.5rem; }
+
+.government-filters { align-items: end; padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7fafb; }
+.government-filters label { color: #526a79; font-size: .875rem; font-weight: 700; }
+.government-filters input, .government-filters select { min-height: 44px; padding: .5rem .65rem; border: 1px solid #cfdbe1; border-radius: 7px; background: white; color: var(--ink); font: inherit; font-size: 1rem; }
+.government-filters button { min-height: 44px; }
+.government-filters :focus-visible, .government-nav a:focus-visible { outline: 3px solid #087c86; outline-offset: 3px; }
+.government-nav-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.government-nav-group > div { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.government-nav-group a { padding: .45rem .65rem; font-size: .875rem; }
+.government-row > div, .government-values dd { min-width: 0; overflow-wrap: anywhere; }
+.government-metrics .metric-value { white-space: normal; overflow-wrap: anywhere; }
+.government-timeline { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .government-nav-groups { grid-template-columns: 1fr; } }

@@ -31,6 +31,7 @@ public sealed record GovernmentConfiguration
 
 public sealed record AgencyRoute(string EventType, string Operation, string? NextAgency = null, string? NextEvent = null);
 public sealed record AgencySchedule(string Cadence, string EventType);
+public sealed record AgencyReportVariant(string Id, string Operation, string Body);
 
 public sealed record AgencyManifest
 {
@@ -47,6 +48,7 @@ public sealed record AgencyManifest
     public IReadOnlyList<AgencyRoute> Subscriptions { get; init; } = [];
     public IReadOnlyList<AgencySchedule> Schedules { get; init; } = [];
     public string ReportTemplate { get; init; } = "{decision}";
+    public IReadOnlyList<AgencyReportVariant> ReportVariants { get; init; } = [];
 }
 
 public sealed record AdministrativePattern
@@ -67,6 +69,8 @@ public sealed record AdministrativePattern
     public IReadOnlyList<string> Agencies { get; init; } = [];
     public IReadOnlyList<string> Policies { get; init; } = [];
     public IReadOnlyList<string> RelatedPatterns { get; init; } = [];
+    public IReadOnlyList<string> HistoricalIncidents { get; init; } = [];
+    public IReadOnlyList<string> Scenarios { get; init; } = [];
 }
 
 public sealed record BudgetRevision(DateTimeOffset At, decimal PreviousBaseline, decimal RevisedBaseline, string Reason);
@@ -76,6 +80,11 @@ public sealed record InvestigationEvidence(string Id, string SourceEventId, stri
 public sealed record AdministrativeCommittee(string Id, string Chair, IReadOnlyList<string> Members, DateTimeOffset EstablishedAt, string Mandate, string EventId);
 public sealed record AdministrativeDocument(string Id, string Agency, string Kind, DateTimeOffset At, string Body, string PublicBody, bool ApprovedForPublicRelease, string EventId);
 public sealed record RetentionReview(string Id, string DocumentId, DateTimeOffset At, int VisibleInkPercent, string Decision, string EventId);
+public sealed record ProcurementPlan(string ProjectId, string WorkforceId, string OriginalContractor,
+    string ReplacementContractor, int OriginalWorkers, int RetainedWorkers);
+public sealed record ContractorRecord(string ContractorId, string Status, string WorkforceId, int RetainedWorkers,
+    int ReplacementWorkers, DateTimeOffset At, string EventId);
+public sealed record ProcurementState(ProcurementPlan Plan, IReadOnlyList<ContractorRecord> History, bool Completed = false);
 
 public sealed record FictionalBudget(decimal Approved, decimal Expenditure, decimal ReportingBaseline)
 {
@@ -93,6 +102,7 @@ public static class BudgetReportingPolicy
 public sealed record AdministrativeCase
 {
     public string Id { get; init; } = "";
+    public string? PublicReference { get; init; }
     public string Title { get; init; } = "";
     public string OriginalProblem { get; init; } = "";
     public DateTimeOffset CreatedAt { get; init; }
@@ -113,6 +123,9 @@ public sealed record AdministrativeCase
     public IReadOnlyList<AdministrativeCommittee> Committees { get; init; } = [];
     public IReadOnlyList<AdministrativeDocument> Documents { get; init; } = [];
     public IReadOnlyList<RetentionReview> RetentionReviews { get; init; } = [];
+    public IReadOnlyList<string> Patterns { get; init; } = [];
+    public IReadOnlyList<string> HistoricalIncidents { get; init; } = [];
+    public ProcurementState? Procurement { get; init; }
 }
 
 public sealed record AdministrativeEvent(
@@ -129,10 +142,14 @@ public sealed record GovernmentReport(
 
 public sealed record PublicationEnvelope(string Id, string ReportId, string Title, string Body,
     string Status = "Pending", string? RemoteUrl = null);
+public sealed record CommunityRegistry(int Version, IReadOnlyList<string> Countries, bool ForkBaselineEstablished, IReadOnlyList<long> Forks);
 
 public sealed record GovernmentState
 {
     public int SchemaVersion { get; init; } = 1;
+    public int CaseReferenceVersion { get; init; }
+    public Dictionary<string, int> CaseReferenceCounters { get; init; } = new(StringComparer.Ordinal);
+    public CommunityRegistry? CommunityRegistry { get; init; }
     public long Revision { get; init; }
     public string? CanonicalRepository { get; init; }
     public DateTimeOffset? LastRunAt { get; init; }
@@ -152,7 +169,12 @@ public sealed record GovernmentState
 }
 
 public sealed record ScenarioCase(string Id, string Title, string Problem, string Agency, string EventType,
-    string Origin = "Seeded demonstration");
+    string Origin = "Seeded demonstration")
+{
+    public IReadOnlyList<string> Patterns { get; init; } = [];
+    public IReadOnlyList<string> HistoricalIncidents { get; init; } = [];
+    public ProcurementPlan? Procurement { get; init; }
+}
 public sealed record GovernmentScenario(int SchemaVersion, string Id, string Description, IReadOnlyList<ScenarioCase> Cases);
 
 public sealed record OperationContext(AdministrativeCase Case, AdministrativeEvent Event);
@@ -176,10 +198,14 @@ public sealed record PublicAgency(string Id, string Name, string Mandate, string
     public int Reports { get; init; }
     public int Decisions { get; init; }
     public decimal Allocated { get; init; }
+    public IReadOnlyList<GovernmentMetric> Metrics { get; init; } = [];
+    public IReadOnlyList<string> RelatedAgencies { get; init; } = [];
 }
 public sealed record PublicCaseSummary(string Id, string Title, string Status, string Agency,
     string Classification, string Origin, DateTimeOffset CreatedAt, bool ProblemSolved)
 {
+    public string? PublicReference { get; init; }
+    public IReadOnlyList<string> Patterns { get; init; } = [];
     public IReadOnlyList<string> ParticipatingAgencies { get; init; } = [];
     public IReadOnlyList<string> Policies { get; init; } = [];
     public IReadOnlyList<string> EventTypes { get; init; } = [];

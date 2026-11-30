@@ -20,6 +20,7 @@ public sealed class GovernmentCatalog
     public List<AdministrativePattern> Patterns { get; } = [];
     public List<GovernmentScenario> Scenarios { get; } = [];
     public List<string> Errors { get; } = [];
+    public HashSet<string> HistoricalIncidentIds { get; } = new(StringComparer.Ordinal);
 
     public static GovernmentCatalog Load(string root, OperationRegistry? operations = null)
     {
@@ -65,7 +66,9 @@ public sealed class GovernmentCatalog
         Unique(Scenarios.Select(x => x.Id), "scenario");
         Unique(Scenarios.SelectMany(x => x.Cases).Select(x => x.Id), "scenario case");
         var ids = Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
-        var policies = ContentCatalog.Load(root).Standards.Select(x => $"{x.Country}:{x.Id}").ToHashSet(StringComparer.Ordinal);
+        var content = ContentCatalog.Load(root);
+        HistoricalIncidentIds.UnionWith(content.Incidents.Select(x => x.Id));
+        var policies = content.Standards.Select(x => $"{x.Country}:{x.Id}").ToHashSet(StringComparer.Ordinal);
         foreach (var agency in Agencies)
         {
             if (agency.Parent != "EXECUTIVE" && !ids.Contains(agency.Parent)) Errors.Add($"{agency.Id}: unknown parent {agency.Parent}.");
@@ -87,20 +90,44 @@ public sealed class GovernmentCatalog
                 if (route.NextAgency is { } next && !Agencies.Any(x => x.Id == next && x.Subscriptions.Any(y => y.EventType == route.NextEvent)))
                     Errors.Add($"{agency.Id}: next event has no registered recipient route.");
             }
-            foreach (Match token in Regex.Matches(agency.ReportTemplate, "\\{([^}]+)\\}"))
-                if (token.Value is not "{decision}" and not "{case}" and not "{agency}") Errors.Add($"{agency.Id}: unsupported report token {token.Value}.");
+            if (!GovernmentNarrative.IsValidTemplate(agency.ReportTemplate)) Errors.Add($"{agency.Id}: report template needs a decision and allowlisted placeholders.");
+            Unique(agency.ReportVariants.Select(x => x.Id), $"{agency.Id} report variant");
+            foreach (var variant in agency.ReportVariants)
+            {
+                if (!agency.Subscriptions.Any(x => x.Operation == variant.Operation)) Errors.Add($"{agency.Id}: variant references an unsubscribed operation.");
+                if (!GovernmentNarrative.IsValidTemplate(variant.Body)) Errors.Add($"{agency.Id}: variant {variant.Id} needs a decision and allowlisted placeholders.");
+            }
         }
         foreach (var policy in Agencies.SelectMany(x => x.Policies).Concat(Patterns.SelectMany(x => x.Policies)))
             if (!policies.Contains(policy)) Errors.Add($"Unknown scoped policy {policy}.");
         foreach (var pattern in Patterns)
         {
+            foreach (var incident in pattern.HistoricalIncidents)
+                if (!content.Incidents.Any(x => x.Id == incident && x.Satire.AdministrativePatterns.Contains(pattern.Id)))
+                    Errors.Add($"{pattern.Id}: historical inspiration must resolve and link back: {incident}.");
+            foreach (var scenario in pattern.Scenarios)
+                if (!Scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))))
+                    Errors.Add($"{pattern.Id}: unknown or unrelated scenario {scenario}.");
             foreach (var agency in pattern.Agencies)
                 if (!ids.Contains(agency)) Errors.Add($"{pattern.Id}: unknown agency {agency}.");
             foreach (var related in pattern.RelatedPatterns)
                 if (!Patterns.Any(x => x.Id == related)) Errors.Add($"{pattern.Id}: unknown pattern {related}.");
         }
+        foreach (var incident in content.Incidents)
+            foreach (var pattern in incident.Satire.AdministrativePatterns)
+                if (!Patterns.Any(x => x.Id == pattern && x.HistoricalIncidents.Contains(incident.Id)))
+                    Errors.Add($"{incident.Id}: pattern inspiration must resolve and link back: {pattern}.");
         foreach (var item in Scenarios.SelectMany(x => x.Cases))
+        {
+            foreach (var pattern in item.Patterns)
+                if (!Patterns.Any(x => x.Id == pattern)) Errors.Add($"{item.Id}: unknown scenario pattern.");
+            foreach (var incident in item.HistoricalIncidents)
+                if (!content.Incidents.Any(x => x.Id == incident)) Errors.Add($"{item.Id}: unknown historical inspiration.");
+            if (item.Procurement is not null)
+                try { ProcurementOperation.ValidatePlan(item.Procurement); }
+                catch (InvalidOperationException ex) { Errors.Add($"{item.Id}: {ex.Message}"); }
             if (!Agencies.Any(x => x.Id == item.Agency && x.Subscriptions.Any(y => y.EventType == item.EventType)))
                 Errors.Add($"{item.Id}: scenario event has no registered recipient route.");
+        }
     }
 }

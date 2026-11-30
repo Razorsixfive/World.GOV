@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "DK-2025-001",
+  "countryIds": [
+    "DK"
+  ],
+  "regions": [
+    "Europe"
+  ],
+  "date": {
+    "startYear": 2025,
+    "month": 12,
+    "day": 12,
+    "endYear": 2026,
+    "precision": "range",
+    "calendar": "gregorian",
+    "circa": false,
+    "displayText": "12 December 2025 onward; record reviewed through 30 November 2026"
+  },
+  "category": "Infrastructure",
+  "title": "Nyt OUH: Contractor Bankruptcies, Workforce Continuity and Construction Delays",
+  "historical": {
+    "summary": "On 12 December 2025, Tekno Fire ApS’s bankruptcy reduced the Nyt OUH construction workforce by 248, mainly in technical installations. Region Syddanmark’s 6 February 2026 notice warned total contractor OHPT of contractual penalties and described staffing recovery efforts. MinByJels, citing TV 2 Fyn on 10 February, reported some former employees returning through Luma Construction and OHPT. In April, MinByOdense attributed substantial workforce and corporate continuity to estate information and reported the bankruptcy administrator’s investigation; these were not final judicial findings.\n\nIn May, a separate subcontractor, TechnoBuild, went bankrupt; the region reported 173 employees on site the preceding day. On 22 June it allocated DKK 750,000 to additional wage and working-condition oversight. On 27 August it confirmed patients would not move in during 2027; the reported schedule difficulties had multiple causes. October negotiations remained unresolved. On 30 November the region extended the mandate to pause penalty collection through January 2027: no offset would occur on 1 December, while the penalty claim remained intact. The project remained ongoing at this review.",
+    "evidenceStatus": "Documented",
+    "uncertainty": "Reported reemployment does not establish that every worker, contract, liability or management arrangement was unchanged. The two MinBy accounts derive from TV 2 Fyn; the original article was inaccessible during review and is not independently verified here. Corporate-continuity allegations and the administrator’s investigation are attributed, not findings of wrongdoing by workers or a final court judgment. The oversight allocation is not a replacement payment, recovered money or a quantified construction overrun. Contractor replacement alone does not explain the entire delay. The structured range covers the reviewed 2025–2026 events, not a completion date; no new patient relocation date is established.",
+    "sources": [
+      "SRC-DK-031",
+      "SRC-DK-032",
+      "SRC-DK-033",
+      "SRC-DK-034",
+      "SRC-DK-035",
+      "SRC-DK-036",
+      "SRC-DK-037"
+    ]
+  },
+  "satire": {
+    "publicSummary": "The contractor dependency has changed. Some workforce dependencies remain. The fictional administration certifies successful procurement continuity; completing the hospital is outside the scope of this certificate.",
+    "codeExample": "var originalProblems = project.UnresolvedProblems;\nproject.ReplaceContractor(replacement, retainWorkforce: true);\nAssert.Equal(originalProblems, project.UnresolvedProblems);\nadministration.CertifyProcurementContinuity();",
+    "commitMessage": "fix(procurement): replace failed contractor while retaining workforce dependencies",
+    "diagnosticId": "GOV006",
+    "diagnosticMessage": "Contractor dependency replaced. Workforce dependencies partially preserved. Project state retained. Outstanding obligations require independent verification. Delivery schedule remains unresolved.",
+    "severity": "WARNING",
+    "standards": [
+      "GOV-006",
+      "GOV-003",
+      "GOV-002",
+      "GOV-005"
+    ],
+    "administrativePatterns": [
+      "ADP-017"
+    ],
+    "acknowledged": true,
+    "ignoredByPolicy": true
+  },
+  "relations": [],
+  "tags": [
+    "Nyt OUH",
+    "Odense",
+    "procurement",
+    "workforce continuity",
+    "ongoing project"
+  ],
+  "translations": {
+    "da-DK": {
+      "title": "Nyt OUH: Entreprenørkonkurser, medarbejderoverførsler og forsinkelser",
+      "category": "Infrastruktur",
+      "evidenceStatus": "Dokumenteret",
+      "historicalSummary": "Den 12. december 2025 reducerede Tekno Fire ApS’ konkurs arbejdsstyrken på Nyt OUH med 248 personer, især inden for tekniske installationer. Region Syddanmarks meddelelse den 6. februar 2026 varslede totalentreprenøren OHPT om dagbøder og beskrev genopretning af bemandingen. MinByJels skrev den 10. februar med henvisning til TV 2 Fyn, at nogle tidligere medarbejdere vendte tilbage gennem Luma Construction og OHPT. I april henførte MinByOdense oplysninger om betydelig medarbejder- og virksomhedskontinuitet til konkursboet og omtalte kurators undersøgelse; der var ikke tale om endelige domstolsafgørelser.\n\nI maj gik en anden underentreprenør, TechnoBuild, konkurs; ifølge regionen havde virksomheden 173 medarbejdere på pladsen dagen før. Den 22. juni blev 750.000 kr. afsat til yderligere kontrol af løn- og arbejdsforhold. Den 27. august blev det bekræftet, at patienter ikke ville flytte ind i 2027; tidsplansproblemerne havde flere rapporterede årsager. Forhandlingerne var fortsat uafsluttede i oktober. Den 30. november forlængede regionen mandatet til at pausere opkrævningen af dagbod til udgangen af januar 2027: der ville ikke ske modregning den 1. december, mens kravet bestod. Projektet var fortsat igangværende ved denne gennemgang.",
+      "historicalUncertainty": "Rapporteret genansættelse dokumenterer ikke, at alle medarbejdere, kontrakter, forpligtelser eller ledelsesforhold var uændrede. De to MinBy-artikler bygger på TV 2 Fyn; originalartiklen kunne ikke åbnes og er ikke selvstændigt verificeret her. Oplysninger om virksomhedskontinuitet og kurators undersøgelse er tilskrevne oplysninger, ikke konstateret skyld hos medarbejdere eller en endelig dom. Kontrolbevillingen er ikke betaling for udskiftning af entreprenør, tilbagevundne penge eller en opgjort budgetoverskridelse. Entreprenørskift forklarer ikke alene hele forsinkelsen. Det strukturerede interval dækker de gennemgåede begivenheder i 2025–2026, ikke en færdiggørelsesdato; en ny dato for patientindflytning er ikke fastslået.",
+      "publicSummary": "Entreprenørafhængigheden er ændret. Nogle medarbejderafhængigheder består. Den fiktive administration attesterer vellykket udbudskontinuitet; hospitalets færdiggørelse ligger uden for attestationsområdet."
+    }
+  }
+}

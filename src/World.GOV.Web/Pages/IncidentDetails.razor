@@ -72,6 +72,10 @@ else
         </div>
 
         <aside class="detail-side">
+            @if (Incident.Satire.AdministrativePatterns.Count > 0)
+            {
+                <section class="panel"><h2>@T("Related administrative patterns")</h2><p>@T("Historical inspiration for fictional simulations. These patterns are not historical evidence.")</p><ul>@foreach (var pattern in Incident.Satire.AdministrativePatterns) { <li><a href="@($"government/patterns#{pattern}")">@pattern</a></li> }</ul></section>
+            }
             @if (DeveloperView)
             {
                 <DeveloperImplementation Incident="@Incident" />

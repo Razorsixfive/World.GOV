@@ -1,0 +1,43 @@
+@inject PortalDataService Data
+
+<section class="panel community-contribution" id="contribute">
+    <p class="eyebrow">@T("COMMUNITY EXPANSION")</p>
+    <h2>@T("Help World.GOV Conquer the World")</h2>
+    <p>@T("Registered countries: {0}. Proposed countries remain contribution opportunities until reviewed data is accepted.", Data.Countries.Count)</p>
+    <p>@T("You do not need to be a programmer. Start with one sourced historical event using structured data. Achievements, successful reforms and administrative failures are equally welcome.")</p>
+    <p class="muted">@T("Voluntarily mandatory is a fictional slogan. Real participation is voluntary and follows ordinary contributor review.")</p>
+    @if (Data.Manifest?.RepositoryUrl is string repository)
+    {
+        <div class="community-actions">
+            <a class="button-primary" href="@(repository + "/issues/new?template=country-proposal.yml")" target="_blank" rel="noopener noreferrer">@T("Propose a country")</a>
+            <a class="button-secondary" href="@(repository + "/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module")" target="_blank" rel="noopener noreferrer">@T("Find country opportunities")</a>
+        </div>
+        <ul class="plain-list community-guides">
+            @foreach (var guide in Guides)
+            {
+                <li><a href="@Data.GetSourceCodeUrl(guide.Path)" target="_blank" rel="noopener noreferrer">@T(guide.Label)</a></li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p>@T("Start with templates/NO_COUNTRY and docs/contributing/country-module.md in this checkout. Contribution links become available when a repository URL is included in the published site.")</p>
+    }
+</section>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private static readonly (string Path, string Label)[] Guides =
+    [
+        ("docs/contributing/country-module.md", "Data-only country guide"),
+        ("templates/NO_COUNTRY/README.md", "Country contribution template"),
+        ("docs/editorial-policy.md", "Historical editorial policy"),
+        ("countries/germany/country.json", "Germany: data-only example"),
+        ("src/Denmark.NET/README.md", "Denmark.NET: optional executable example"),
+        ("docs/contributing/translations.md", "Translation guide"),
+        ("docs/contributing/administrative-pattern.md", "Contribute an administrative pattern"),
+        ("docs/contributing/government-agency.md", "Contribute a fictional agency"),
+        ("government/constitution/README.md", "Constitutional right to revolution")
+    ];
+}

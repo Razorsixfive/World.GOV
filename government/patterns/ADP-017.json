@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-017",
+  "name": "Contractor Hot Swapping",
+  "classification": "Procurement & Fault Tolerance",
+  "intent": "Maintain fictional administrative continuity by replacing a failed contractor dependency while retaining personnel, project state and unresolved problems.",
+  "motivation": "Replace the contractor without replacing the underlying problem. Documented inspiration: DK-2025-001; this simulation is not a reconstruction of any real business.",
+  "applicability": "Fictional infrastructure scenarios in which contractor identity differs from workforce identity. Not advice on procurement or insolvency law.",
+  "behavior": "Register a fictional project; record dependency failure; replace the contractor, preserve a workforce identity with explicit partial retention, revise reporting and deadlines, retain records and announce procedural success.",
+  "example": "ReplaceContractor(SIM-CONTRACTOR-B); // Preserve workforce identity and unresolved project state.",
+  "fictionalOutcome": "Procurement continuity declared administratively successful. All amounts and workforce counts in the scenario are fictional.",
+  "actualConsequence": "Within the simulation, original spending and delay history remain; no money is recovered and the underlying project is not completed.",
+  "failureMode": "Responsibility becomes difficult to assign, obligations remain unresolved, overhead grows, and the administration may run out of contractor names.",
+  "verification": "Tests preserve original contractor, project/workforce identities, partial retention, original budgets/deadlines, unresolved problems and bounded execution.",
+  "agencies": [
+    "BPA",
+    "MFA",
+    "DOJ",
+    "DEA",
+    "DPA",
+    "MOT",
+    "DIA"
+  ],
+  "policies": [
+    "DK:GOV-006",
+    "DK:GOV-003",
+    "DK:GOV-002",
+    "DK:GOV-005"
+  ],
+  "relatedPatterns": [
+    "ADP-001",
+    "ADP-002",
+    "ADP-004",
+    "ADP-010",
+    "ADP-011",
+    "ADP-012",
+    "ADP-016"
+  ],
+  "historicalIncidents": [
+    "DK-2025-001"
+  ],
+  "scenarios": [
+    "contractor-hot-swapping"
+  ]
+}

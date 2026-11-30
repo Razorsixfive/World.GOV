@@ -17,6 +17,12 @@
       "operation": "deadline.extend",
       "nextAgency": "DPA",
       "nextEvent": "retention.requested"
+    },
+    {
+      "eventType": "procurement.deadline",
+      "operation": "deadline.extend",
+      "nextAgency": "DPA",
+      "nextEvent": "procurement.retention"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -24,6 +30,18 @@
     {
       "cadence": "monthly",
       "eventType": "deadline.review"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "deadline.extend.1",
+      "operation": "deadline.extend",
+      "body": "NOTICE OF DEADLINE RELOCATION\n{decision}\nThe revised fictional deadline is {deadline}. The original remains in history, and the original problem remains: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "deadline.extend.2",
+      "operation": "deadline.extend",
+      "body": "SCHEDULE COMPATIBILITY CERTIFICATE\n{decision}\nCase {case} is {status}; the current deadline is {deadline}. Moving the date has not moved the project to completion.\n\nIssued by {agency}. This report is fictional."
     }
   ]
 }

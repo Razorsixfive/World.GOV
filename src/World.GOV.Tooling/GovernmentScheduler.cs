@@ -18,6 +18,13 @@ public static class GovernmentScheduler
         var utc = at.UtcDateTime;
         var seeds = new List<ScenarioCase>();
         if (includeBootstrap) seeds.AddRange(catalog.Scenarios.Single(x => x.Id == "bootstrap").Cases);
+        GovernmentCommunity.Plan? community = null;
+        if (catalog.Configuration.RepositoryObservations && agency is null)
+        {
+            GovernmentStateStore.Validate(state, catalog);
+            community = GovernmentCommunity.Prepare(catalog, state, preview);
+            seeds.AddRange(community.Cases);
+        }
         foreach (var item in catalog.Agencies.Where(x => x.Enabled && (agency is null || x.Id == agency)))
             foreach (var schedule in item.Schedules)
             {
@@ -29,7 +36,7 @@ public static class GovernmentScheduler
                     _ => throw new InvalidOperationException("Unsupported schedule cadence.")
                 };
                 var id = GovernmentEngine.StableId(item.Id, schedule.Cadence, period, schedule.EventType);
-                seeds.Add(new(id, $"{item.Id} {schedule.Cadence} administrative review — {period}",
+                seeds.Add(new(id, GovernmentNarrative.ScheduledTitle(item, period),
                     "Scheduled fictional review. No observation about real individuals is implied.", item.Id, schedule.EventType,
                     preview ? "Seeded demonstration" : "Fictional simulation"));
             }
@@ -42,8 +49,11 @@ public static class GovernmentScheduler
         catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", due));
         try
         {
-            return new GovernmentEngine(catalog).Run(state, scenarioId, at, demonstration: preview,
+            var run = new GovernmentEngine(catalog).Run(state, scenarioId, at, demonstration: preview,
                 agencyFilter: agency, cancellationToken: cancellationToken);
+            if (community is not null) run = run with { State = run.State with { CommunityRegistry = GovernmentCommunity.Complete(community, run.State) } };
+            GovernmentStateStore.Validate(run.State, catalog);
+            return run;
         }
         finally { catalog.Scenarios.RemoveAll(x => x.Id == scenarioId); }
     }

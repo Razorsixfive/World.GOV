@@ -47,12 +47,12 @@ public sealed partial class GovernmentEngineTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void SevenAgenciesAndSixteenPatternsValidateWithoutCountryExecutableDependency()
+    public void SevenAgenciesAndSeventeenPatternsValidateWithoutCountryExecutableDependency()
     {
         var catalog = Catalog();
         Assert.Empty(catalog.Errors);
         Assert.Equal(7, catalog.Agencies.Count);
-        Assert.Equal(16, catalog.Patterns.Count);
+        Assert.Equal(17, catalog.Patterns.Count);
         Assert.DoesNotContain(typeof(GovernmentEngine).Assembly.GetReferencedAssemblies(), x => x.Name == "Denmark.NET");
     }
 
@@ -383,7 +383,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         Assert.Contains("Reopened", html);
         Assert.Contains("&lt;script&gt;", html);
         Assert.DoesNotContain("<script>", html);
-        Assert.Equal(20, portal.Incidents.Count);
+        Assert.Equal(21, portal.Incidents.Count);
     }
 
     [Fact]
@@ -403,7 +403,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "published", "government", "cases", "CASE-00001.json"), "{\"record\":null}");
         var html = await Render(portal, new() { ["CaseId"] = "CASE-00001" });
         Assert.Contains("The selected government dataset could not be loaded.", html);
-        Assert.Equal(20, portal.Incidents.Count);
+        Assert.Equal(21, portal.Incidents.Count);
         Assert.Null(portal.LoadError);
     }
 

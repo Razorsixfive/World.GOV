@@ -10,7 +10,8 @@
   "operationsPerRun": 12,
   "policies": [
     "DK:GOV-002",
-    "DK:GOV-005"
+    "DK:GOV-005",
+    "DK:GOV-006"
   ],
   "subscriptions": [
     {
@@ -42,6 +43,30 @@
       "operation": "responsibility.refer",
       "nextAgency": null,
       "nextEvent": null
+    },
+    {
+      "eventType": "procurement.register",
+      "operation": "project.register",
+      "nextAgency": "DIA",
+      "nextEvent": "procurement.failure"
+    },
+    {
+      "eventType": "procurement.replace",
+      "operation": "contractor.replace",
+      "nextAgency": "MFA",
+      "nextEvent": "procurement.funding"
+    },
+    {
+      "eventType": "procurement.close",
+      "operation": "case.close",
+      "nextAgency": "DIA",
+      "nextEvent": "procurement.audit"
+    },
+    {
+      "eventType": "country.documentation",
+      "operation": "territory.register",
+      "nextAgency": "MOT",
+      "nextEvent": "country.proclamation"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -49,6 +74,73 @@
     {
       "cadence": "monthly",
       "eventType": "referral.requested"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "case.close.1",
+      "operation": "case.close",
+      "body": "ADMINISTRATIVE CLOSURE CERTIFICATE\n{decision}\nCase {case}: {status}. Completion of this procedure must not be used as evidence that the underlying work was completed.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "case.close.2",
+      "operation": "case.close",
+      "body": "PROCEDURE TERMINATION NOTICE\n{decision}\nThe registry may close a file while retaining its contents. Original problem retained: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "case.reopen.1",
+      "operation": "case.reopen",
+      "body": "REINSTATEMENT OF PREVIOUSLY COMPLETED PAPERWORK\n{decision}\nCase {case}: {status}. Earlier closure remains part of the record and has not been erased.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "case.reopen.2",
+      "operation": "case.reopen",
+      "body": "RECEIPT OF CONTINUED PROBLEM\n{decision}\nThe registry acknowledges {problem}. The earlier administrative success is preserved for historical comparison.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "committee.establish.1",
+      "operation": "committee.establish",
+      "body": "COMMITTEE ESTABLISHMENT CERTIFICATE\n{decision}\nCommittees now recorded: {committeeCount}. Their existence is certified; resolution of {problem} is not.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "committee.establish.2",
+      "operation": "committee.establish",
+      "body": "TERMS OF REFERENCE FOR FURTHER REFERENCE\n{decision}\nCase {case} has {committeeCount} committees available to review the need for further review. Status: {status}.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "documentation.request.1",
+      "operation": "documentation.request",
+      "body": "DOCUMENTATION RECEIPT REQUIREMENTS\n{decision}\nCase {case} is {status}. Retained documents: {documentCount}. Receipt of a request does not constitute receipt of the requested answer.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "documentation.request.2",
+      "operation": "documentation.request",
+      "body": "PROCEDURAL COMPLETENESS NOTICE\n{decision}\nThe file contains {documentCount} administrative documents. Additional paperwork concerns the original matter: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "responsibility.refer.1",
+      "operation": "responsibility.refer",
+      "body": "RESPONSIBILITY TRANSFER RECEIPT\n{decision}\nPrevious responsible office: {previousAgency}. Case {case} remains {status}. The paperwork has moved further than the original problem.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "responsibility.refer.2",
+      "operation": "responsibility.refer",
+      "body": "PROCEDURAL ROUTING CONFIRMATION\n{decision}\nThe recipient is now accountable for acknowledging receipt. The unresolved matter remains on file: {problem}\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "project.register.1",
+      "operation": "project.register",
+      "body": "PROCUREMENT CONTINUITY RECORD\n{decision}\nOriginal matter: {problem}\nCase {case}; status: {status}.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "contractor.replace.1",
+      "operation": "contractor.replace",
+      "body": "PROCUREMENT CONTINUITY RECORD\n{decision}\nOriginal matter: {problem}\nCase {case}; status: {status}.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "territory.register.1",
+      "operation": "territory.register",
+      "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
     }
   ]
 }

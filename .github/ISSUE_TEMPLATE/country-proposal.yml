@@ -1,0 +1,62 @@
+name: Propose a country module
+description: Start with one sourced historical event; no programming required.
+title: "[Country proposal]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a genuine contribution proposal. Fictional administrative authorization does not replace ordinary review.
+        Search open and closed issues and the [country registry](https://razorsixfive.github.io/World.GOV/countries) first.
+        See the [data-only starter](https://github.com/Razorsixfive/World.GOV/tree/main/templates/NO_COUNTRY) and [editorial policy](https://github.com/Razorsixfive/World.GOV/blob/main/docs/editorial-policy.md).
+        One sourced incident is enough to start. Achievements, reforms and working institutions are welcome alongside failures.
+  - type: input
+    id: country
+    attributes:
+      label: Proposed country
+      description: Include the country name in the issue title so others can find it.
+    validations:
+      required: true
+  - type: textarea
+    id: topics
+    attributes:
+      label: Preferred topics and initial incident
+      description: What would you like to research? An idea is enough; a completed module is not required.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Proposed sources
+      description: Link sources or describe research leads. Identify uncertainty; do not invent evidence.
+    validations:
+      required: true
+  - type: dropdown
+    id: implementation
+    attributes:
+      label: Contribution path
+      options:
+        - Data-only historical records (no C# project)
+        - Optional executable fictional policies alongside data
+        - Research proposal; implementation undecided
+    validations:
+      required: true
+  - type: textarea
+    id: relationships
+    attributes:
+      label: Potential cross-country relationships
+      description: Optional existing incident IDs and the context connecting them.
+  - type: textarea
+    id: policies
+    attributes:
+      label: Optional fictional policies
+      description: Keep software metaphors separate from factual claims.
+  - type: textarea
+    id: translations
+    attributes:
+      label: Optional translation plans
+      description: English is the source language; other languages can be added later.
+  - type: textarea
+    id: ideas
+    attributes:
+      label: Additional ideas
+      description: Choose your own historical focus; recruitment titles are invitations, not required conclusions.

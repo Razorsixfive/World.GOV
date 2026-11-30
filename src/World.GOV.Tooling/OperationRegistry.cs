@@ -22,6 +22,12 @@ public sealed class OperationRegistry
         Register(new DecisionOperation("case.reopen", "Reopened", "Previous administrative success is challenged by the continued existence of the original problem."));
         Register(new BudgetOperation());
         Register(new DeadlineOperation());
+        foreach (var id in new[] { "project.register", "contractor.fail", "contractor.replace" }) Register(new ProcurementOperation(id));
+        Register(new DecisionOperation("territory.assess", "Under Review", "The reviewed country catalog contains a new module. No historical discoveries are inferred from its registration."));
+        Register(new DecisionOperation("territory.register", "Registered", "Documentation receipt recorded for the accepted country module. Real contributions remain subject to normal repository governance."));
+        Register(new DecisionOperation("territory.announce", "Administratively Resolved", "Official fictional expansion proclamation: the country module is administratively recognized. Historical credit belongs to the reviewed contribution; fictional executive credit remains ceremonial."));
+        Register(new DecisionOperation("revolution.assess", "Under Review", "A public independent repository has been observed. Its constitutional right to independence is recognized; no actual threat is asserted."));
+        Register(new DecisionOperation("revolution.announce", "Administratively Resolved", "Official fictional proclamation: territorial fragmentation has been successfully decentralized. No message is sent to the independent repository."));
         foreach (var extension in extensions ?? []) Register(extension);
     }
 

@@ -113,7 +113,7 @@ public static class GovernmentEventIntake
                 if (state.Cases.Any(x => x.Id == caseId)) throw new InvalidOperationException("Observed case exists without its delivery receipt.");
                 record = new AdministrativeCase
                 {
-                    Id = caseId, Title = "Review of public repository activity", OriginalProblem = "A public repository event was observed. This fictional review makes no claim about the actor or the merits of the contribution.",
+                    Id = caseId, Title = GovernmentNarrative.RepositoryTitle(item), OriginalProblem = "A public repository event was observed. This fictional review makes no claim about the actor or the merits of the contribution.",
                     CreatedAt = at, AssignedAgency = agency, ApprovedForPublicRelease = true,
                     Origin = preview && state.CanonicalRepository is null ? "Seeded demonstration" : "Fictional response to repository metadata",
                     OriginalDeadline = at.AddYears(1), CurrentDeadline = at.AddYears(1)

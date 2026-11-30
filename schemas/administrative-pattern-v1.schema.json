@@ -111,6 +111,24 @@
         "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
       },
       "uniqueItems": true
+    },
+    "historicalIncidents": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+      }
     }
   }
 }

@@ -1,8 +1,8 @@
 # Contributing
 
-Start with the paired folders in `templates/NO_COUNTRY` and `templates/NO_COUNTRY.NET`. The copy-and-fill steps are below. Read [editorial policy](docs/editorial-policy.md) for evidence labels and corrections, and [governance](GOVERNANCE.md) for review and licensing. Run content validation and a solution build before submitting.
+Start with `templates/NO_COUNTRY` for a data-only contribution. No C# project or government automation knowledge is required. The copy-and-fill steps are below. Read [editorial policy](docs/editorial-policy.md) for evidence labels and corrections, and [governance](GOVERNANCE.md) for review and licensing. Run content validation and a solution build before submitting.
 
-World.GOV welcomes small, reviewable contributions to shared tooling and country histories.
+World.GOV welcomes researchers, students, translators, writers and developers. Historical achievements, successful reforms and functioning institutions are as welcome as administrative failures. One sourced incident is a useful first contribution; a complete national timeline and translations into every language are not required. Check [open country opportunities](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) or [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml). Participation is voluntary; fictional authority does not decide real contributor rights.
 
 For the fictional government, use [the agency contributor guide](docs/contributing/government-agency.md) and `templates/NO_AGENCY`. Data authors can add an office using existing operations; reviewed compile-time handlers provide new behavior. Historical research and translation contributions do not require learning the government engine. See [operating instructions](docs/government-operations.md) and [open implementation work](docs/government-implementation.md) before changing automation or state contracts.
 
@@ -23,13 +23,15 @@ English remains the default for the project, all code, Developer view, simulated
 Before adding content, check the country's `incidents/README.md` and `standards/README.md` indexes and open possible matches. Check other countries for shared events and overlapping rules. Reuse or correct an existing record when it covers the same event and perspective. Keep one short linked row per file: incidents by event start date (then ID), standards by adoption date when known, otherwise ID with the missing chronology stated. Update indexes alongside the records and manifest; keep index READMEs out of `incidentFiles` and `standardFiles`.
 
 1. Copy `templates/NO_COUNTRY` to `countries/<slug>`.
-2. Copy `templates/NO_COUNTRY.NET` to `src/<CountryName>.NET`, then rename `NO_COUNTRY.NET.csproj` to `<CountryName>.NET.csproj`. This is ready-to-build boilerplate; contributors can leave its C# code unchanged while filling in the JSON data.
+2. Leave `extensionAssembly` null. Use [Germany](countries/germany/country.json) as the data-only example; there is no need to change the solution or application code.
 3. In `country.json`, replace `XX`, `new-country`, names, locales, and coverage. Add credible sources to `sources.json` with stable `SRC-CC-NNN` identifiers. Fill in `incidents/incident.json` with a stable ID, `countryIds`, correct `regions`, source IDs, and the factual and satirical text. Represent dates with explicit year/month/day fields, precision, calendar, and display text; set `circa` for approximate dates. For additional incidents, use `CC-YYYY-NNN.json` filenames and add each path to `incidentFiles`.
-4. Add the starter project with `dotnet sln add src/<CountryName>.NET/<CountryName>.NET.csproj`. Its folder name supplies the assembly name and the lowercase country slug automatically for names such as `Brazil.NET`. For other slug formats, edit `CountrySlug` in the project file. Keep `extensionAssembly` null for data-only content, or set it to `<CountryName>.NET` when registering the extension.
+4. Keep coverage limited to the records actually contributed. English is the source language; native-language translations are welcome but optional. Update the incident and standard indexes alongside the manifest.
 5. Add a GOV standard only when an incident needs one; list it in `standardFiles`. Use typed relations with clear labels; relation targets may belong to another country.
 6. Run `dotnet run --project src/World.GOV.Cli -- validate` and `dotnet build World.GOV.sln`.
 
 The CLI validator checks local data structure and URL shape. Maintainers still review source quality and factual accuracy; the validator does not certify that a source is credible or reachable.
+
+Only if you want reviewed executable fictional policies, follow [the optional extension guide](docs/contributing/country-module.md#optional-executable-extension). [Denmark.NET](src/Denmark.NET/README.md) is that reference path, not a prerequisite for historical research.
 
 ## Code and data
 

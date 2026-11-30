@@ -18,6 +18,24 @@
       "operation": "success.announce",
       "nextAgency": "BPA",
       "nextEvent": "closure.requested"
+    },
+    {
+      "eventType": "procurement.success",
+      "operation": "success.announce",
+      "nextAgency": "BPA",
+      "nextEvent": "procurement.close"
+    },
+    {
+      "eventType": "country.proclamation",
+      "operation": "territory.announce",
+      "nextAgency": null,
+      "nextEvent": null
+    },
+    {
+      "eventType": "revolution.proclamation",
+      "operation": "revolution.announce",
+      "nextAgency": null,
+      "nextEvent": null
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -25,6 +43,28 @@
     {
       "cadence": "monthly",
       "eventType": "success.requested"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "success.announce.1",
+      "operation": "success.announce",
+      "body": "OFFICIAL ADMINISTRATIVE SUCCESS BULLETIN\n{decision}\nThe government celebrates status {status} in case {case}. Underlying matter retained: {problem}. This bulletin reports fictional procedure, not engineering build health.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "success.announce.2",
+      "operation": "success.announce",
+      "body": "PUBLIC PROCLAMATION OF PROCEDURAL PROGRESS\n{decision}\nThe administration confirms that a report has been successfully issued. Case {case} retains its original problem: {problem}. Historical facts remain outside this proclamation.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "territory.announce.1",
+      "operation": "territory.announce",
+      "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
+    },
+    {
+      "id": "revolution.announce.1",
+      "operation": "revolution.announce",
+      "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
     }
   ]
 }

@@ -152,6 +152,34 @@
           }
         }
       }
+    },
+    "reportVariants": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "operation",
+          "body"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "operation": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      }
     }
   }
 }

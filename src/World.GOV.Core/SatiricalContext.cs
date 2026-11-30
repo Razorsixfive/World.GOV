@@ -13,6 +13,7 @@ public sealed record SatiricalContext
     public required string DiagnosticMessage { get; init; }
     public string Severity { get; init; } = "CRITICAL";
     public IReadOnlyList<string> Standards { get; init; } = [];
+    public IReadOnlyList<string> AdministrativePatterns { get; init; } = [];
     public bool Acknowledged { get; init; }
     public bool IgnoredByPolicy { get; init; } = true;
 }

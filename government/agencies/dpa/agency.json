@@ -17,6 +17,12 @@
       "operation": "retention.review",
       "nextAgency": "BPA",
       "nextEvent": "committee.requested"
+    },
+    {
+      "eventType": "procurement.retention",
+      "operation": "retention.review",
+      "nextAgency": "MOT",
+      "nextEvent": "procurement.success"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -24,6 +30,18 @@
     {
       "cadence": "monthly",
       "eventType": "retention.requested"
+    }
+  ],
+  "reportVariants": [
+    {
+      "id": "retention.review.1",
+      "operation": "retention.review",
+      "body": "FICTIONAL RETENTION COMPLIANCE REVIEW\n{decision}\n{documentCount} documents and {retentionCount} retention reviews remain recorded. Ink degradation is simulated; actual storage is intact.\n\nIssued by {agency}. This report is fictional."
+    },
+    {
+      "id": "retention.review.2",
+      "operation": "retention.review",
+      "body": "CERTIFICATE OF ADMINISTRATIVE INK MANAGEMENT\n{decision}\nCase {case} retains {documentCount} documents. This office has recorded {retentionCount} reviews without deleting the original record.\n\nIssued by {agency}. This report is fictional."
     }
   ]
 }
