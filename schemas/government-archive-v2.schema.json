@@ -1,0 +1,1054 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "repository",
+    "revision",
+    "activeRetentionDays",
+    "metadata",
+    "cases",
+    "parts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "activeRetentionDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
+    },
+    "metadata": {
+      "$ref": "#/$defs/state"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "partition",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "partition": {
+            "type": "string",
+            "pattern": "^(current|archive)-[0-3]$"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^objects/[a-f0-9]{64}\\.gz\\.b64$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900000
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV canonical archive storage v2",
+  "$defs": {
+    "state": {
+      "title": "World.GOV government-state v1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "revision",
+        "lastRunAt",
+        "cases",
+        "pending",
+        "processedEvents",
+        "audit",
+        "reports",
+        "outbox"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lastRunAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "originalProblem",
+              "createdAt",
+              "status",
+              "problemSolved",
+              "assignedAgency",
+              "participatingAgencies",
+              "policies",
+              "classification",
+              "approvedForPublicRelease",
+              "origin",
+              "budget",
+              "originalDeadline",
+              "currentDeadline",
+              "deadlineRevisions"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "originalProblem": {
+                "type": "string",
+                "minLength": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "status": {
+                "enum": [
+                  "Registered",
+                  "Awaiting Documentation",
+                  "Under Investigation",
+                  "Administratively Resolved",
+                  "Funding Rejected",
+                  "Pending Authorization",
+                  "Under Review",
+                  "Referred to Department",
+                  "Closed",
+                  "Reopened",
+                  "Deadline Extended"
+                ]
+              },
+              "problemSolved": {
+                "type": "boolean"
+              },
+              "assignedAgency": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "participatingAgencies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+                },
+                "uniqueItems": true
+              },
+              "policies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+                },
+                "uniqueItems": true
+              },
+              "classification": {
+                "enum": [
+                  "Public",
+                  "Restricted",
+                  "Confidential",
+                  "Secret",
+                  "Top Secret",
+                  "Publicly Available Top Secret",
+                  "Declassified Due to Administrative Error",
+                  "Classified Pending Classification"
+                ]
+              },
+              "approvedForPublicRelease": {
+                "type": "boolean"
+              },
+              "origin": {
+                "enum": [
+                  "Seeded demonstration",
+                  "Fictional simulation",
+                  "Fictional response to repository metadata"
+                ]
+              },
+              "budget": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "approved",
+                  "expenditure",
+                  "reportingBaseline",
+                  "originalOverrun",
+                  "reportedOverrun",
+                  "recoveredMoney",
+                  "revisions"
+                ],
+                "properties": {
+                  "approved": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "expenditure": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "reportingBaseline": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "originalOverrun": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "reportedOverrun": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "recoveredMoney": {
+                    "const": 0
+                  },
+                  "revisions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "previousBaseline",
+                        "revisedBaseline",
+                        "reason"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "minLength": 1,
+                          "format": "date-time"
+                        },
+                        "previousBaseline": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "revisedBaseline": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "originalDeadline": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "currentDeadline": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "deadlineRevisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "at",
+                    "previousDeadline",
+                    "revisedDeadline",
+                    "reason"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "minLength": 1,
+                      "format": "date-time"
+                    },
+                    "previousDeadline": {
+                      "type": "string",
+                      "minLength": 1,
+                      "format": "date-time"
+                    },
+                    "revisedDeadline": {
+                      "type": "string",
+                      "minLength": 1,
+                      "format": "date-time"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "funding": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "agency",
+                    "requestedBy",
+                    "at",
+                    "requested",
+                    "allocated",
+                    "outcome",
+                    "eventId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "agency": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "requestedBy": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "requested": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "allocated": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    }
+                  }
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "sourceEventId",
+                    "sourceType",
+                    "at",
+                    "finding",
+                    "threatAssessment",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "sourceEventId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "sourceType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "finding": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "threatAssessment": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "provenance": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    }
+                  }
+                }
+              },
+              "committees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "chair",
+                    "members",
+                    "establishedAt",
+                    "mandate",
+                    "eventId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "chair": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "members": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                      }
+                    },
+                    "establishedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "mandate": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    }
+                  }
+                }
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "agency",
+                    "kind",
+                    "at",
+                    "body",
+                    "publicBody",
+                    "approvedForPublicRelease",
+                    "eventId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "agency": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "body": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "publicBody": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "approvedForPublicRelease": {
+                      "type": "boolean"
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    }
+                  }
+                }
+              },
+              "retentionReviews": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "documentId",
+                    "at",
+                    "visibleInkPercent",
+                    "decision",
+                    "eventId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "documentId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "visibleInkPercent": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "decision": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "sender",
+              "recipient",
+              "at",
+              "caseId",
+              "correlationId",
+              "causationId",
+              "depth"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+              },
+              "sender": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "recipient": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "at": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "causationId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            }
+          },
+          "maxItems": 256
+        },
+        "processedEvents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          },
+          "uniqueItems": true
+        },
+        "audit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "event",
+              "operation",
+              "explanation",
+              "previousStatus",
+              "status",
+              "policies"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "event": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "type",
+                  "sender",
+                  "recipient",
+                  "at",
+                  "caseId",
+                  "correlationId",
+                  "causationId",
+                  "depth"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+                  },
+                  "sender": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+                  },
+                  "at": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "date-time"
+                  },
+                  "caseId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  },
+                  "correlationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  },
+                  "causationId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "depth": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
+              },
+              "operation": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "previousStatus": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "policies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "caseId",
+              "agency",
+              "at",
+              "title",
+              "body",
+              "classification",
+              "origin",
+              "approvedForPublicRelease"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "agency": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,15}$"
+              },
+              "at": {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1
+              },
+              "classification": {
+                "type": "string",
+                "minLength": 1
+              },
+              "origin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "approvedForPublicRelease": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "outbox": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "reportId",
+              "title",
+              "body",
+              "status",
+              "remoteUrl"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "reportId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "Pending",
+                  "Published"
+                ]
+              },
+              "remoteUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "lastPublicationAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "forksObservedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revolutions": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repositoryId",
+              "name",
+              "url",
+              "createdAt",
+              "updatedAt",
+              "classification"
+            ],
+            "properties": {
+              "repositoryId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "classification": {
+                "const": "Independent Administrative Territory"
+              }
+            }
+          }
+        },
+        "lastObservationAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "action",
+              "at",
+              "url",
+              "caseId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ADM-[A-F0-9]{24}$"
+              },
+              "type": {
+                "enum": [
+                  "IssuesEvent",
+                  "PullRequestEvent",
+                  "PushEvent",
+                  "ForkEvent"
+                ]
+              },
+              "action": {
+                "enum": [
+                  "opened",
+                  "reopened",
+                  "closed",
+                  "observed"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://github\\.com/"
+              },
+              "caseId": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+              }
+            }
+          }
+        },
+        "nextObservationAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "canonicalRepository": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+            }
+          ]
+        },
+        "publicationCases": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+          }
+        }
+      }
+    }
+  }
+}

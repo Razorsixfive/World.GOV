@@ -36,7 +36,10 @@ public static class GovernmentScheduler
         // Use the same engine and limits, without persisting generated configuration.
         const string scenarioId = "scheduled-review";
         if (catalog.Scenarios.Any(x => x.Id == scenarioId)) throw new InvalidOperationException("Reserved scheduler scenario id.");
-        catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", seeds));
+        // Excess due periods stay eligible on the next run; they never overflow the real case/queue budgets.
+        var capacity = Math.Max(0, Math.Min(catalog.Configuration.Limits.CasesPerRun, catalog.Configuration.Limits.PendingMessages - state.Pending.Count));
+        var due = seeds.Where(x => state.Cases.All(c => c.Id != x.Id)).Take(capacity).ToArray();
+        catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", due));
         try
         {
             return new GovernmentEngine(catalog).Run(state, scenarioId, at, demonstration: preview,

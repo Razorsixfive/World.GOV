@@ -38,5 +38,6 @@
     "reportsPerRun": 32,
     "durationSeconds": 20
   },
-  "repositoryObservations": false
+  "repositoryObservations": false,
+  "activeRetentionDays": 30
 }

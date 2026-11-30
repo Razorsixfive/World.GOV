@@ -39,7 +39,7 @@ public static class WorldGovCommand
             };
             return Task.FromResult(exitCode);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException or OperationCanceledException or HttpRequestException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException or OperationCanceledException or HttpRequestException)
         {
             Console.Error.WriteLine($"worldgov: {exception.Message}");
             return Task.FromResult(1);
@@ -318,9 +318,12 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government scenario list|run ID [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government run [--agency ID|--all] [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government tick [--dry-run] [--at ISO_TIMESTAMP] [--agency ID] [--state PATH]");
-        Console.WriteLine("  worldgov government remote pull|run|publish|forks|observe [--state PATH] [--allow-write]");
+        Console.WriteLine("  worldgov government remote initialize|migrate|pull|run|publish|forks|observe [--state PATH] [--allow-write]");
         Console.WriteLine("  worldgov government observe --events PATH [--dry-run] [--state PATH]");
-        Console.WriteLine("  worldgov government state initialize --state PATH (creates an empty version 1 snapshot)");
+        Console.WriteLine("  worldgov government state initialize|initialize-canonical --state PATH");
+        Console.WriteLine("  worldgov government state backup --state PATH --output DIRECTORY");
+        Console.WriteLine("  worldgov government state restore --archive DIRECTORY --state NEW_PATH");
+        Console.WriteLine("  worldgov government verify-publication --state PATH --data DIRECTORY [--demonstration]");
         Console.WriteLine("  worldgov government cases list|case show ID|reports list|investigations list|state inspect|payloads list [--state PATH]");
         Console.WriteLine("  worldgov export --government-state PATH --output PATH");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");

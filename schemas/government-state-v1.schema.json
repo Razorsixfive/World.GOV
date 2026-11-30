@@ -253,6 +253,250 @@
                 }
               }
             }
+          },
+          "funding": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "agency",
+                "requestedBy",
+                "at",
+                "requested",
+                "allocated",
+                "outcome",
+                "eventId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "agency": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "requestedBy": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "requested": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "allocated": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "outcome": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "eventId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                }
+              }
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "sourceEventId",
+                "sourceType",
+                "at",
+                "finding",
+                "threatAssessment",
+                "provenance"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "sourceEventId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "sourceType": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "finding": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "threatAssessment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "provenance": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                }
+              }
+            }
+          },
+          "committees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "chair",
+                "members",
+                "establishedAt",
+                "mandate",
+                "eventId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "chair": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "members": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                  }
+                },
+                "establishedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "mandate": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "eventId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                }
+              }
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "agency",
+                "kind",
+                "at",
+                "body",
+                "publicBody",
+                "approvedForPublicRelease",
+                "eventId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "agency": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "publicBody": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "approvedForPublicRelease": {
+                  "type": "boolean"
+                },
+                "eventId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                }
+              }
+            }
+          },
+          "retentionReviews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "documentId",
+                "at",
+                "visibleInkPercent",
+                "decision",
+                "eventId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "documentId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "visibleInkPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "decision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "eventId": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+                }
+              }
+            }
           }
         }
       }
@@ -694,6 +938,26 @@
         "null"
       ],
       "format": "date-time"
+    },
+    "canonicalRepository": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        }
+      ]
+    },
+    "publicationCases": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9-]{1,79}$"
+      }
     }
   }
 }

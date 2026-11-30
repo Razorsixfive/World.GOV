@@ -17,6 +17,8 @@ jobs:
     if: vars.GOVERNMENT_AUTOMATION_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      canonical_commit: ${{ steps.snapshot.outputs.canonical_commit }}
     permissions:
       contents: write
     steps:
@@ -50,12 +52,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government remote observe --allow-write
+      - name: Record the completed canonical snapshot
+        id: snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government remote pull --workflow-output
 
   publish-reports:
     needs: operate
     if: vars.GOVERNMENT_GITHUB_WRITES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      canonical_commit: ${{ steps.publish.outputs.canonical_commit }}
     permissions:
       contents: write
       issues: write
@@ -68,10 +78,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Publish at most two aggregated fictional cases and persist receipts
+        id: publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: dotnet run --project src/World.GOV.Cli --configuration Release -- government remote publish --allow-write
+        run: dotnet run --project src/World.GOV.Cli --configuration Release -- government remote publish --allow-write --workflow-output
 
   publish-website:
     needs: [operate, publish-reports]
@@ -79,6 +90,7 @@ jobs:
     uses: ./.github/workflows/deploy-pages.yml
     with:
       include_government_state: true
+      government_revision: ${{ needs.publish-reports.outputs.canonical_commit || needs.operate.outputs.canonical_commit }}
     permissions:
       contents: read
       pages: write

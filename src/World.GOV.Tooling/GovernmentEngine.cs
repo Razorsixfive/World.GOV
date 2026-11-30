@@ -38,7 +38,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 {
                     Id = seed.Id, Title = seed.Title, OriginalProblem = seed.Problem, CreatedAt = at,
                     OriginalDeadline = deadline, CurrentDeadline = deadline, AssignedAgency = seed.Agency,
-                    ApprovedForPublicRelease = true, Origin = seed.Origin
+                    ApprovedForPublicRelease = true, Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
                 });
                 state.Pending.Add(new(StableId(seed.Id, "initial"), seed.EventType, "EXECUTIVE", seed.Agency, at, seed.Id, seed.Id, null, 0));
             }
@@ -74,6 +74,12 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 outcome.Case.Origin != original.Origin || outcome.Case.Budget.Approved != original.Budget.Approved ||
                 outcome.Case.Budget.Expenditure != original.Budget.Expenditure || outcome.Case.OriginalDeadline != original.OriginalDeadline)
                 throw new InvalidOperationException("Operation attempted to rewrite protected case data.");
+            if (!outcome.Case.Funding.Take(original.Funding.Count).SequenceEqual(original.Funding) ||
+                !outcome.Case.Evidence.Take(original.Evidence.Count).SequenceEqual(original.Evidence) ||
+                !outcome.Case.Committees.Take(original.Committees.Count).SequenceEqual(original.Committees) ||
+                !outcome.Case.Documents.Take(original.Documents.Count).SequenceEqual(original.Documents) ||
+                !outcome.Case.RetentionReviews.Take(original.RetentionReviews.Count).SequenceEqual(original.RetentionReviews))
+                throw new InvalidOperationException("Operation attempted to rewrite retained agency records.");
             state.Cases[index] = outcome.Case with
             {
                 AssignedAgency = agency.Id,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Prepared idempotent dormant canonical initialization, versioned checksummed archival, backup/restore and legacy canonical migration; added a manual initialization workflow and an exact activation runbook without enabling live operations.
+- Added durable two-case publication reservations and per-case receipt checkpoints, pinned website snapshots, complete final-artifact verification and protection against empty website rebuilds.
+- Added funding/evidence/committee/document records, retained ink-decay history, monthly proactive agency reviews, organization chart, agency metrics and partitioned public registries.
+
 - Added opt-in daily public repository event sampling, typed metadata normalization, durable deduplication, local event-file previews and guarded reopening of previously published fictional cases. Titles, bodies, labels, branch names and actor profiles are discarded; bot/private events are ignored.
 
 - Added the fictional global constitution, executive, seven data-first agencies, sixteen documented administrative patterns and shared scoped GOV policies without changing historical country records.

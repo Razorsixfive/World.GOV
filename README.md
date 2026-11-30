@@ -7,11 +7,13 @@ Come for the bugs. Stay for the history.
 
 World.GOV is an open-source C# project that presents sourced historical events through an enterprise software metaphor. Each record keeps its historical account, uncertainty, sources, and fictional implementation details in separate fields. Denmark is the reference module; a data-only Germany module demonstrates the shared country contract.
 
-The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. Live automation and government publication are disabled by default. This expansion is still in progress; see the [implementation checklist](docs/government-implementation.md) for tested behavior and remaining specification work.
+The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. Live automation and government publication are disabled by default. See the [release checklist](docs/government-implementation.md) for verified implementation and pending authorized hosted execution.
 
 Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-event introductory tour](http://localhost:5255/start). See [local setup](#build-and-run-locally) for other platforms.
 
-![World.GOV portal overview showing the historical register, country modules, and separate technical build status](docs/images/portal-overview.jpg)
+![World.GOV government dashboard showing the executive office, seven agencies, initial fictional cases and reports, and administrative metrics](docs/images/government-overview.jpg)
+
+Local government preview with five initial fictional cases and reports. Autonomous operations remain disabled; this screenshot does not represent a live deployment.
 
 ## What is implemented
 
@@ -102,7 +104,7 @@ The deployment workflow runs on pushes to `main`. In the repository settings, se
 
 Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, available translations, and rendered timeline ordering. A Roslyn analyzer, country maps, and additional translations are optional future extensions.
 
-The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Long-term state archival and broader specialized agency behavior remain open; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
+The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Versioned state archival and specialized agency records are implemented; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
 
 ## Release and contributions
 
@@ -113,3 +115,5 @@ Use this **World.GOV folder as the Git repository root**, including `.github`. T
 Start a new country by copying the two folders described in [the contributor starter](templates/README.md). Read [editorial policy](docs/editorial-policy.md), [governance](GOVERNANCE.md), and [release notes](CHANGELOG.md). Original code and writing are licensed under [MIT](LICENSE); external sources retain their own terms. The original GDD remains a design reference; the changelog and these docs describe the implemented release.
 
 See [`docs/World.GOV_GDD_v0.3_EN.md`](docs/World.GOV_GDD_v0.3_EN.md) for the full design baseline.
+
+For dormant canonical initialization and the exact repository variables, see [First autonomous deployment](docs/government-release.md). `government/deployment-profile.json` is a reviewed candidate only; the runtime configuration remains disabled.

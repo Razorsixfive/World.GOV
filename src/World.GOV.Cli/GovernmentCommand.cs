@@ -57,14 +57,41 @@ internal static class GovernmentCommand
                 if (File.Exists(statePath)) throw new InvalidOperationException("State already exists; initialization refuses to overwrite it.");
                 store.Save(new(), 0, preserveRevision: true);
                 Console.WriteLine($"Initialized empty version 1 state at {statePath}."); return 0;
+            case ("state", "initialize-canonical"):
+                if (File.Exists(statePath))
+                {
+                    if (state.CanonicalRepository != catalog.Configuration.Repository) throw new InvalidOperationException("Existing state is not canonical for this repository; refusing replacement.");
+                    Print(new { status = "Already initialized", state.Revision }); return 0;
+                }
+                var initialized = GovernmentInitialization.Create(catalog, DateTimeOffset.UtcNow);
+                store.Save(initialized, 0, preserveRevision: true);
+                Print(new { status = "Initialized dormant canonical state", initialized.Revision, cases = initialized.Cases.Count }); return 0;
+            case ("state", "backup"):
+                if (!File.Exists(statePath)) throw new FileNotFoundException("State does not exist.", statePath);
+                GovernmentArchiveStore.Write(Option("--output") ?? throw new ArgumentException("--output requires a backup directory."), state, catalog,
+                    Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"));
+                Print(new { status = "Verified archive backup", state.Revision }); return 0;
+            case ("state", "restore"):
+                if (File.Exists(statePath)) throw new InvalidOperationException("Restore requires a new destination; existing state is never overwritten.");
+                var restored = GovernmentArchiveStore.Read(Option("--archive") ?? throw new ArgumentException("--archive requires a backup directory."), catalog,
+                    Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"));
+                store.Save(restored, 0, preserveRevision: true);
+                Print(new { status = "Verified archive restored", restored.Revision }); return 0;
             case ("export", _):
                 if (Option("--state") is not null && !File.Exists(statePath)) throw new FileNotFoundException("The requested government state does not exist.", statePath);
                 Console.WriteLine(StaticSiteExporter.Export(content, Option("--output"), null, File.Exists(statePath) ? statePath : null)); return 0;
+            case ("verify-publication", _):
+                if (!File.Exists(statePath)) throw new FileNotFoundException("Verification requires explicit saved state.", statePath);
+                GovernmentPublicationVerifier.Verify(Option("--data") ?? throw new ArgumentException("--data requires a public data directory."), catalog, state,
+                    requireCanonical: !args.Contains("--demonstration", StringComparer.Ordinal));
+                Print(new { status = "Verified complete public projection", state.Revision, cases = state.Cases.Count, reports = state.Reports.Count }); return 0;
             case ("bootstrap", _):
             case ("scenario", "run"):
             case ("tick", _):
             case ("run", _):
                 var scenario = command == "bootstrap" ? "bootstrap" : command == "scenario" ? args.ElementAtOrDefault(3) ?? throw new ArgumentException("Scenario id required.") : null;
+                if (scenario is not null && state.CanonicalRepository is not null)
+                    throw new InvalidOperationException("Demonstration commands require a separate demonstration state file. Canonical bootstrap belongs to the initializer.");
                 // Explicit local scenarios are demonstrations; autonomous run obeys the global kill switch.
                 var epoch = Option("--at") ?? (command is "tick" or "run" ? DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture) : "2026-01-01T00:00:00Z");
                 if (!DateTimeOffset.TryParse(epoch, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)) throw new ArgumentException("--at requires an ISO timestamp.");

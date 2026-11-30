@@ -249,11 +249,11 @@ public sealed partial class GovernmentEngineTests : IDisposable
     {
         Assert.Empty(GovernmentScheduler.Run(Catalog(), new(), Epoch).State.Cases);
         Change("government/government.json", json => { json["enabled"] = true; json["scheduledOperations"] = true; });
-        var first = GovernmentScheduler.Run(Catalog(), new(), Epoch);
+        var first = GovernmentScheduler.Run(Catalog(), new(), Epoch, agency: "DIA");
         Assert.Equal(3, first.State.Cases.Count);
         Assert.All(first.State.Reports, x => Assert.Equal("Fictional simulation", x.Origin));
-        Assert.Equal(0, GovernmentScheduler.Run(Catalog(), first.State, Epoch.AddHours(1)).Operations);
-        var next = GovernmentScheduler.Run(Catalog(), first.State, Epoch.AddDays(1));
+        Assert.Equal(0, GovernmentScheduler.Run(Catalog(), first.State, Epoch.AddHours(1), agency: "DIA").Operations);
+        var next = GovernmentScheduler.Run(Catalog(), first.State, Epoch.AddDays(1), agency: "DIA");
         Assert.Equal(1, next.Operations);
         Assert.Equal(4, next.State.Cases.Count);
     }

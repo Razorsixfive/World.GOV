@@ -1,0 +1,14 @@
+@inject PortalDataService Data
+<ul class="government-organization">
+    @foreach (var agency in Data.Agencies.Where(x => x.Parent == Parent))
+    {
+        <li><a href="@($"government/agencies/{agency.Id}")"><strong>@agency.Id</strong><span>@Data.Translate(agency.Name, SelectedLocale)</span></a>
+        @if (Depth < Data.Agencies.Count && Data.Agencies.Any(x => x.Parent == agency.Id)) { <GovernmentOrganization Parent="@agency.Id" Depth="@(Depth + 1)" /> }
+        </li>
+    }
+</ul>
+@code {
+    [Parameter] public string Parent { get; set; } = "EXECUTIVE";
+    [Parameter] public int Depth { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+}

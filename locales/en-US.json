@@ -407,6 +407,17 @@
     "Review of public repository activity": "Review of public repository activity",
     "A public repository event was observed. This fictional review makes no claim about the actor or the merits of the contribution.": "A public repository event was observed. This fictional review makes no claim about the actor or the merits of the contribution.",
     "Observed repository events": "Observed repository events",
-    "These links describe observed public metadata. The administrative response is fictional.": "These links describe observed public metadata. The administrative response is fictional."
+    "These links describe observed public metadata. The administrative response is fictional.": "These links describe observed public metadata. The administrative response is fictional.",
+    "Agency activity": "Agency activity",
+    "Administrative decisions": "Administrative decisions",
+    "Fictional allocations": "Fictional allocations",
+    "Derived from approved fictional records.": "Derived from approved fictional records.",
+    "Agency records": "Agency records",
+    "Fictional ink remaining": "Fictional ink remaining",
+    "Related policy cases": "Related policy cases",
+    "Ink fading and redactions are fictional. Original records are retained.": "Ink fading and redactions are fictional. Original records are retained.",
+    "Administrative organization": "Administrative organization",
+    "Filters apply to loaded records.": "Filters apply to loaded records.",
+    "Load next records": "Load next records"
   }
 }

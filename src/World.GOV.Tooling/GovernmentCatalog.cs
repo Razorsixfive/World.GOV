@@ -14,6 +14,7 @@ public sealed class GovernmentCatalog
     };
 
     public bool Available { get; private set; }
+    public string RepositoryRoot { get; private set; } = "";
     public GovernmentConfiguration Configuration { get; private set; } = new();
     public List<AgencyManifest> Agencies { get; } = [];
     public List<AdministrativePattern> Patterns { get; } = [];
@@ -22,7 +23,7 @@ public sealed class GovernmentCatalog
 
     public static GovernmentCatalog Load(string root, OperationRegistry? operations = null)
     {
-        var catalog = new GovernmentCatalog();
+        var catalog = new GovernmentCatalog { RepositoryRoot = Path.GetFullPath(root) };
         var directory = Path.Combine(root, "government");
         if (!Directory.Exists(directory)) return catalog; // Historical-only repositories remain supported.
         catalog.Available = true;

@@ -50,9 +50,21 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Unique(state.Observations.Select(x => x.Id));
         var agencies = catalog.Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var cases = state.Cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        Require(state.PublicationCases.Count <= GitHubGovernmentClient.MaximumPublications && state.PublicationCases.Distinct().Count() == state.PublicationCases.Count &&
+            state.PublicationCases.All(cases.Contains) && (state.PublicationCases.Count == 0 || state.LastPublicationAt is not null), "invalid publication reservation");
         Require(state.Pending.Count <= catalog.Configuration.Limits.PendingMessages, "pending queue exceeds limit");
+        Require(state.CanonicalRepository is null || state.CanonicalRepository == catalog.Configuration.Repository, "canonical state belongs to a different repository");
+        Require(state.CanonicalRepository is null || (state.Cases.All(x => x.Origin != "Seeded demonstration") && state.Reports.All(x => x.Origin != "Seeded demonstration")), "demonstrations are not canonical state");
         foreach (var item in state.Cases)
         {
+            Unique(item.Funding.Select(x => x.Id)); Unique(item.Evidence.Select(x => x.Id)); Unique(item.Committees.Select(x => x.Id));
+            Unique(item.Documents.Select(x => x.Id)); Unique(item.RetentionReviews.Select(x => x.Id));
+            bool Source(string id) => state.Audit.Any(x => x.Id == id && x.Event.CaseId == item.Id);
+            Require(item.Funding.All(x => agencies.Contains(x.Agency) && (x.RequestedBy == "EXECUTIVE" || agencies.Contains(x.RequestedBy)) && x.Requested >= 0 && x.Allocated >= 0 && x.Allocated <= x.Requested && Source(x.EventId)), "invalid funding ledger");
+            Require(item.Evidence.All(x => Source(x.SourceEventId)), "invalid evidence provenance");
+            Require(item.Committees.All(x => agencies.Contains(x.Chair) && x.Members.All(agencies.Contains) && Source(x.EventId)), "invalid committee");
+            Require(item.Documents.All(x => agencies.Contains(x.Agency) && Source(x.EventId)), "invalid document provenance");
+            Require(item.RetentionReviews.All(x => item.Documents.Any(d => d.Id == x.DocumentId) && x.VisibleInkPercent is >= 0 and <= 100 && Source(x.EventId)), "invalid retention review");
             Require(System.Text.RegularExpressions.Regex.IsMatch(item.Id, "^[A-Z][A-Z0-9-]{1,79}$"), "unsafe case id");
             Require(agencies.Contains(item.AssignedAgency) && item.ParticipatingAgencies.All(agencies.Contains), "unknown case agency");
             Require(item.Budget.Approved >= 0 && item.Budget.Expenditure >= 0 && item.Budget.ReportingBaseline >= item.Budget.Approved, "invalid budget");

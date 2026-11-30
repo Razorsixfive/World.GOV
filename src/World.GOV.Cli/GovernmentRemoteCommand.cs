@@ -9,10 +9,10 @@ internal static class GovernmentRemoteCommand
 {
     public static async Task<int> RunAsync(ContentCatalog content, GovernmentCatalog catalog, string[] args)
     {
-        var action = args.ElementAtOrDefault(2) ?? throw new ArgumentException("Expected remote pull|run|publish|forks|observe.");
+        var action = args.ElementAtOrDefault(2) ?? throw new ArgumentException("Expected remote initialize|migrate|pull|run|publish|forks|observe.");
         if (args.Contains("--dry-run", StringComparer.Ordinal))
             throw new ArgumentException("Remote commands do not accept --dry-run. Use government run/tick --dry-run with a local snapshot; no remote request was made.");
-        if (action is not "pull" and not "run" and not "publish" and not "forks" and not "observe") throw new ArgumentException("Unknown remote operation.");
+        if (action is not "initialize" and not "migrate" and not "pull" and not "run" and not "publish" and not "forks" and not "observe") throw new ArgumentException("Unknown remote operation.");
         string? Option(string key)
         {
             var index = Array.IndexOf(args, key);
@@ -20,18 +20,37 @@ internal static class GovernmentRemoteCommand
                 ? args[index + 1] : throw new ArgumentException($"{key} requires a value.");
         }
         var write = args.Contains("--allow-write", StringComparer.Ordinal);
-        if (args.Contains("--for-website", StringComparer.Ordinal) && !catalog.Configuration.WebsitePublication)
-            throw new InvalidOperationException("Government website publication is disabled in reviewed configuration.");
-        if (action is "run" or "publish" or "observe" && (!write || !catalog.Configuration.Enabled))
+        if (action is "initialize" or "migrate" && !write) throw new InvalidOperationException("Initialization/migration requires --allow-write.");
+        var forWebsite = args.Contains("--for-website", StringComparer.Ordinal);
+        if (action is "run" or "publish" or "observe" or "forks" && (!write || !catalog.Configuration.Enabled))
             throw new InvalidOperationException("Remote mutations require enabled government and --allow-write.");
         if (action == "observe" && !catalog.Configuration.RepositoryObservations) throw new InvalidOperationException("Repository observation is disabled.");
         var credential = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
         if (string.IsNullOrWhiteSpace(credential)) throw new InvalidOperationException("GITHUB_TOKEN is required for remote government state access. Never put it in command arguments.");
-        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri("https://api.github.com/"), Timeout = TimeSpan.FromSeconds(30) };
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri("https://api.github.com/"), Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", credential);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         var client = new GitHubGovernmentClient(http, catalog, Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"));
-        var remote = await client.ReadStateAsync(cancellation.Token);
+        RemoteGovernmentState remote;
+        try
+        {
+            remote = action == "initialize" ? await client.InitializeAsync(DateTimeOffset.UtcNow, write, cancellation.Token) :
+                Option("--revision") is { } pinned ? await client.ReadStateAtRevisionAsync(pinned, cancellation.Token) : await client.ReadStateAsync(cancellation.Token);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && action == "pull" && forWebsite &&
+            args.Contains("--allow-uninitialized", StringComparer.Ordinal) && !catalog.Configuration.Enabled && !catalog.Configuration.WebsitePublication &&
+            Environment.GetEnvironmentVariable("GOVERNMENT_WEBSITE_PUBLICATION") != "true")
+        {
+            if (await client.StateBranchExistsAsync(cancellation.Token)) throw new InvalidOperationException("Canonical branch exists but its snapshot is incomplete. Refusing historical-only replacement.");
+            if (Option("--state") is { } existing && File.Exists(existing)) throw new InvalidOperationException("Stale local government snapshot would contaminate publication.");
+            Console.WriteLine("No canonical state is initialized. Historical-only publication is permitted."); return 0;
+        }
+        client.RequireCanonical(remote.State);
+        if (forWebsite && (!catalog.Configuration.WebsitePublication ||
+            (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
+                (Environment.GetEnvironmentVariable("GOVERNMENT_WEBSITE_PUBLICATION") != "true" || Environment.GetEnvironmentVariable("GOVERNMENT_AUTOMATION_ENABLED") != "true"))))
+            throw new InvalidOperationException("Canonical state exists but publication is paused. Refusing a website rebuild that would erase government records.");
+        if (action == "migrate") remote = await client.MigrateAsync(remote, write, cancellation.Token);
         var state = remote.State;
         if (action == "run")
         {
@@ -42,8 +61,10 @@ internal static class GovernmentRemoteCommand
         }
         else if (action == "publish")
         {
-            state = await client.PublishAsync(state, DateTimeOffset.UtcNow, write, cancellation.Token);
-            remote = await client.SaveStateAsync(remote, state, write, cancellation.Token);
+            state = await client.PublishAsync(state, DateTimeOffset.UtcNow, write, cancellation.Token,
+                async checkpoint => remote = await client.SaveStateAsync(remote, checkpoint with { Revision = remote.State.Revision }, write, cancellation.Token));
+            // Checkpoint callbacks advance the durable revision; returned domain records retain their input revision.
+            remote = await client.SaveStateAsync(remote, state with { Revision = remote.State.Revision }, write, cancellation.Token);
             state = remote.State;
         }
         else if (action == "forks")
@@ -69,6 +90,11 @@ internal static class GovernmentRemoteCommand
             var localStore = new GovernmentStateStore(path, Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"), catalog);
             var local = localStore.Load();
             localStore.Save(state, local.Revision, preserveRevision: true);
+        }
+        if (args.Contains("--workflow-output", StringComparer.Ordinal) && remote.Head is { } head)
+        {
+            var output = Environment.GetEnvironmentVariable("GITHUB_OUTPUT") ?? throw new InvalidOperationException("GITHUB_OUTPUT is unavailable.");
+            File.AppendAllText(output, $"canonical_commit={head}\n");
         }
         Console.WriteLine(JsonSerializer.Serialize(new { action, remoteRevision = remote.State.Revision, cases = state.Cases.Count,
             reports = state.Reports.Count, pendingPublications = state.Outbox.Count(x => x.Status == "Pending"), localSnapshot = path }, GovernmentCatalog.JsonOptions));

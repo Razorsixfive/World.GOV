@@ -36,7 +36,7 @@ public sealed class OperationRegistry
     private sealed class DecisionOperation(string id, string status, string explanation) : IAdministrativeOperation
     {
         public string Id => id;
-        public OperationOutcome Execute(OperationContext context) => new(context.Case with { Status = status }, explanation);
+        public OperationOutcome Execute(OperationContext context) => new(GovernmentCaseRecords.Apply(id, context) with { Status = status }, explanation);
     }
 
     private sealed class BudgetOperation : IAdministrativeOperation

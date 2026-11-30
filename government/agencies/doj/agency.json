@@ -19,5 +19,11 @@
       "nextEvent": "deadline.review"
     }
   ],
-  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional."
+  "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
+  "schedules": [
+    {
+      "cadence": "monthly",
+      "eventType": "justification.requested"
+    }
+  ]
 }

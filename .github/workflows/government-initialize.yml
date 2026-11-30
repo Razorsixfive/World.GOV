@@ -1,0 +1,65 @@
+name: Initialize dormant government state
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_repository:
+        description: 'Type owner/repository to create canonical state; leave empty for read-only rehearsal'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: government-administration
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Rehearse canonical initialization, restore and complete static publication
+        shell: pwsh
+        run: ./scripts/Test-GovernmentRelease.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dormant-government-release-rehearsal
+          path: .artifacts/release-rehearsal/web/wwwroot/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  initialize:
+    needs: verify
+    if: inputs.confirm_repository == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Initialize or validate canonical state without activating operations
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          dotnet run --project src/World.GOV.Cli --configuration Release -- government remote initialize --allow-write --state .artifacts/initialized-state.json
+          dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government remote pull --state .artifacts/verified-state.json
+          echo 'Canonical state verified. No schedules, issues or website publication were activated. Re-running initialization validates the existing state without resetting it.' >> "$GITHUB_STEP_SUMMARY"

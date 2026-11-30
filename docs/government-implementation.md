@@ -1,86 +1,52 @@
-# Autonomous government implementation tracker
+# Autonomous government release checklist
 
-Specification: user-supplied Master Implementation Specification revision 3.0, 29 November 2026.
+Updated 30 November 2026. This records engineering results independently of fictional administrative success.
 
-This checklist records engineering status, independently of fictional administrative success. No push, deployment, GitHub App installation, repository permission change, or live automation activation is authorized in this implementation session.
+## Release status
 
-## Repository-specific plan
+Local implementation and release rehearsal are complete. Source changes remain uncommitted in this checkout. Live operations, issue publication, Pages deployment and repository permission changes have not been activated. The requested remote initialization was attempted through the connected GitHub integration, but GitHub rejected creation of the state tree with HTTP 403, `Resource not accessible by integration`. No canonical branch was created by that attempt. A validated dormant canonical snapshot with five DIA cases and five reports exists locally in `.artifacts/release-rehearsal/`.
 
-1. Preserve the clean baseline, country contracts, historical records, Denmark.NET, and data-only Germany. Reuse Core for contracts, Tooling for validation/execution/export, the existing CLI and Blazor portal. No new project or runtime plugin loader.
-2. Add the fictional constitution and configurable executive, seven agency manifests, scoped policy references, and a validated administrative pattern catalog.
-3. Implement deterministic, idempotent bootstrap and interdepartmental scenarios using registered typed handlers. Preserve original problems, money, deadlines and decisions. Enforce real limits independently of fictional budgets.
-4. Persist versioned state with exclusive access, optimistic revision checks and atomic replacement. Separate publication payloads from domain execution and explicitly project public data through StaticSiteExporter.
-5. Add CLI inspection, validation, dry runs, demonstrations and export; integrate the optional dataset into the existing portal, with dynamic agency routes, case timelines, reports and provenance.
-6. Extend English/Danish catalogs, group navigation, repair mobile date layout, and verify builds, tests, export and representative browser views.
-7. Prepare disabled automation and document durable branch integration, publication recovery and optional GitHub Apps accurately. Track any unimplemented requirements below rather than claiming deployment readiness.
+Use [First autonomous deployment](government-release.md) for the exact repository variables and manual initializer. After normal source review/merge, the initializer can use the repository's existing job-scoped GITHUB_TOKEN policy. Do not broaden repository permissions or disable protections to bypass a rejection.
 
-## Phase status
+## Release-blocking engineering requirements
 
-| Phase | Status | Evidence / continuation |
-| --- | --- | --- |
-| 0 Discovery | Implemented | Clean main working tree; no applicable AGENTS.md found. README, governance, changelog, GDD, ADRs, country/tooling/CLI/web/tests/workflows inspected. .NET 10.0.403 installed. |
-| 1 Constitution | Implemented | Configurable executive, approved titles, ten articles, executive page and rights boundary. Graphical organization chart remains open; parent/appointment lists exist. |
-| 2 Agency contracts | Implemented and tested | Seven discovered agencies; schemas, hierarchy, routes, schedules, templates and scoped policies validated. Data-only ARC fixture appears through shared export/UI; compile-time executable fixture uses the same interface. |
-| 3 Policies and patterns | Partial | Shared GOV-003 arithmetic preserves Denmark's API. Sixteen complete metadata records; some reuse generic handlers rather than full specialized behavioral models. |
-| 4 Administrative core | Implemented, growth partial | Deterministic IDs, bounded routing, audits, cancellation, persistent queues, atomic local state, SHA-checked remote state, public projection and CLI. Partitioned archives/migration tooling remain open. |
-| 5 DIA | Partial | Five idempotent bootstrap cases, investigation/legitimacy reports and daily/ISO-weekly/monthly schedules. Public repository event sampling and guarded reopening are implemented; richer evidence/threat fields remain open. |
-| 6 Portal foundation | Implemented, polish partial | Dynamic agencies/cases, financial/deadline registries, filtered/paginated activity/cases/reports, news, transparency, forks, patterns and locales. Further specialized documents and organization chart remain open. |
-| 7 Specialized agencies | Partial | All seven agencies produce audited operations and canonical reports. MFA preserves budget revisions; DEA preserves deadline revisions. Full funding ledgers, committee/document objects and retention simulation remain open. |
-| 8 Interdepartmental scenario | Implemented and tested | Twelve operations through seven agencies, closure and reopening. Original problem, budget and deadline remain visible. |
-| 9 Automation/publication | Implemented opt-in, live unverified | Disabled preview/live workflows, durable state branch, bounded publisher with lost-receipt recovery, public fork collection and explicit reusable Pages call. No event triggers or live activation. |
-| 10 Quality assurance | Passing checkpoint, ongoing | 101 tests pass, content validation and actionlint pass, deterministic exports and static publish succeed. Published deep links, route pagination reset, Danish mobile registries and an error-free browser console verified. |
-| 11 Bot federation | Boundary documented | Single workflow identity with agency attribution, injected HTTP boundary and optional installation-token instructions. No separate Apps installed or federated services implemented. |
-
-## Verification log
-
-- Initial sandbox compiler attempt was canceled; later authorized builds succeeded.
-- `dotnet test World.GOV.sln --configuration Release --no-restore`: **101 passed, 0 failed, 0 skipped**, latest completed run 38 seconds. Covers country compatibility, data-only/executable agencies, schemas, deterministic scenarios, limits, cycles, disabled gates, cancellation, corrupt/unknown state, CAS, locks, dry runs, public projection/revocation, HTML encoding, locale completeness, dynamic pages, schedule deduplication and fake-HTTP publication recovery/security.
-- `validate`: **2 countries, 20 incidents, 36 sources**, plus valid government configuration/references. `git diff -- countries` is empty. Denmark.NET remains compatible; Germany remains data-only.
-- `git diff --check`: passed; Git reports only Windows line-ending normalization on CSS.
-- Official checksum-verified **actionlint 1.7.12**: all workflows pass. ShellCheck and Pyflakes integration disabled because they are not installed; hosted workflow execution remains untested.
-- Static `dotnet publish` to `.artifacts/government-web`: succeeded. The SDK notes that optional `wasm-tools` native optimization is absent; normal trimmed Blazor output was generated.
-- Demo bootstrap plus complaint: **6 cases, 17 reports, 0 pending messages, revision 2**. Repeating both commands leaves the state byte-identical.
-- Two exports with `SOURCE_DATE_EPOCH=1767225600`: **57 files byte-identical**.
-- Browser: dropdown closes on page links, outside content clicks and Escape. Historical date rows stack on mobile; government notice has no horizontal overflow at 390 pixels. Published `/World.GOV/government/cases/CASE-00001` loads through a Pages-style 404 fallback with all twelve decisions. Desktop MFA filter includes its participating case even though DIA currently owns it. Tablet Reports pagination reaches the remaining seven of seventeen reports.
-- HTTP integration uses a stub only. No real GitHub writes, App installation, workflow dispatch, Pages deployment or live enablement has occurred.
-
-## Remaining requirements
-
-The full specification is **not complete**. Source changes are local and uncommitted. Continue in this order:
-
-1. Completed browser regression: Reports page 2 now resets to News page 1. English/Danish, 390-pixel financial/deadline registries, 768-pixel report pagination and 1280-pixel case filtering verified. Viewports restored; no browser console errors.
-2. Implemented bounded issue/PR/push/fork sampling and reopened **bot-owned fictional** case intake, durable event deduplication, local dry runs, hostile payload tests and bot filtering. The daily sample covers at most the latest 100 API events and is explicitly incomplete. A comprehensive delivery queue/webhook service remains optional future work; current workflow triggers remain manual/scheduled, preventing contributor-triggered job storms.
-3. Implement versioned partitioned archival, indexed current state, retained deduplication/case tombstones, checksum verification, crash recovery, migrations and restore tests. The existing 900 KB remote state cap stops growth safely; it is not an archive solution. Configurable operational retention remains open.
-4. Expand substantive agency behavior: per-agency funding ledgers/disputes, evidence/threat fields with provenance, committee/document objects, ink-fading/retention semantics and further proactive scenarios. Do not claim every documented pattern is an independently implemented subsystem.
-5. Finish portal breadth: metadata-derived organization chart, richer related-case/investigation links, agency-specific metrics/allocations/activity and specialized public documents/redaction. Current news is the MOT report subset; transparency is the approved-report registry. Report bodies are explicitly English. Case/report summary indexes still download as whole arrays despite UI pagination; partition them for long-term growth.
-6. Broaden integration tests for multi-case partial publication failures, malformed remote responses, archived-state resumption and federation boundaries, plus representative accessibility/keyboard testing. Validate future event workflows with actionlint and security review.
-7. Only after engineering completion and separate authorization, perform controlled live state-branch, issue and Pages verification. Live activation remains outside this session's authorization.
-
-## Agency implementation status
-
-| Agency | Current behavior |
+| Requirement | Status and evidence |
 | --- | --- |
-| DIA | Investigation opening, legitimacy audit, fictional reports, seeded and periodic cases. |
-| MFA | Funding approval/refusal status; GOV-003 baseline reclassification with immutable original expenditure and revision history. |
-| DOJ | Circular justification with audited review status. |
-| BPA | Documentation requests, committee formation, responsibility referral, closure and reopening. |
-| MOT | Success proclamation derived from canonical administrative outcomes and exposed as fictional news. |
-| DPA | Fictional retention/ink-decay review; actual records remain retained. |
-| DEA | Append-only deadline extensions with reasons, original/current dates and unresolved-task status. |
+| Safe initialization | Implemented. Manual workflow has a read-only rehearsal and exact repository-name confirmation for its separate write job. Existing canonical state is a no-op; partial, corrupt, foreign or demonstration state is rejected. Bootstrap seeds five fictional canonical cases while runtime switches remain false. |
+| Durable archival | Implemented. Storage schema v2 indexes up to eight immutable compressed partitions with SHA-256 checksums, byte/expansion limits, configurable active retention and atomic Git reference publication. Case identifiers, full histories, deduplication and receipts are retained. |
+| Migration and recovery | Implemented. Explicit canonical v1 migration, verified portable backup/restore, new-destination-only local restore, pinned old-commit reads, interrupted-write recovery and non-forced concurrent update rejection. Demonstrations cannot be promoted. |
+| Publication recovery | Implemented. Reserve at most two case IDs per 24-hour window before issue writes; checkpoint each acknowledged receipt. Retry only the reserved cases. Only bot-owned fictional issues can be updated. No comments, closures, labels, merges or permission changes. |
+| Agency records | Implemented. Funding decisions/disputes, investigation evidence and threat provenance, committees, approved public document copies and append-only fictional ink-retention reviews. Original money, deadlines, problems and documents remain retained. All seven agencies have bounded proactive schedules. |
+| Portal breadth and growth | Implemented. Metadata organization chart, agency totals/activity, related policy cases, dedicated document routes and public redaction, 100-record registry partitions and incremental loading. Filters explicitly cover loaded records; full-snapshot agency totals remain available. |
+| Existing website publication | Implemented. Shared exporter and existing Pages workflow, pinned canonical commit, final-artifact verification including gzip/Brotli companions, base path and 404 fallback. A paused or incomplete canonical state stops deployment rather than replacing it with empty government data. |
+| Security and limits | Preserved. Fixed repository/API boundaries, no runtime executable loading, metadata-only event sampling, bot filtering, separate demonstration provenance, existing engine/API limits, agency/routing switches and all live config gates. No protections or account permissions changed. |
+| Initial remote state | Pending external authorization capability: GitHub integration returned 403 on tree creation. Use the manual initializer after source merge; it is already implemented and rehearsed. |
+| Hosted publication acceptance | Pending explicit live activation approval. Local and fake-HTTP checks cannot establish actual hosted token policy, Pages environment approval or a deployed public URL. |
 
-## Architectural decisions and changed files
+## Verification
 
-Existing Core, Tooling, CLI, Blazor, locale catalogs and Pages pipeline are reused. No project per ministry, runtime assembly loader or country-specific engine dependency was added. `country:standard` references make fictional adoption explicit. Authored configuration, internal state and public projections are separate. Real governance, contributor rights and the MIT license are retained.
+- Full solution: **111 passed, 0 failed, 0 skipped**. Final full run took 70 seconds. Tests cover archive/checksum/schema corruption, migration, restore, concurrent/ambiguous writes, partial publication reservations, demonstration/federation boundaries, agency records and partition loading, alongside the existing historical/content/translation regressions.
+- The exact initializer rehearsal script built, tested, validated, initialized twice without a byte change, backed up/restored, published Blazor, and verified the final artifact including compressed dataset copies. Five canonical cases and five reports were visible in the artifact.
+- After the final missing-archive safeguard, all **57 government regression tests passed** again. Missing objects cannot be treated as an absent canonical branch.
+- Content validation: **2 countries, 20 incidents, 36 sources**. No historical country files changed.
+- All workflows passed actionlint 1.7.12. Hosted execution of the new initializer/publication changes remains pending source merge and authorized execution.
+- Browser: published repository-prefixed deep links, organization chart, DIA totals, investigation registry, canonical case/evidence/document navigation, English/Danish rendering and keyboard Enter/Escape verified. At 390 pixels the case and organization views had no horizontal overflow. No console errors. Temporary viewport restored.
+- Dropdown dismissal on navigation/outside clicks remains implemented; Enter/Escape behavior was rechecked.
 
-- `government/`: configuration, constitution, seven agency manifests, two scenarios and sixteen patterns.
-- `schemas/`: government, agency, pattern, scenario and state v1 contracts, including nested event/case/report/receipt schemas.
-- `src/World.GOV.Core/GovernmentContracts.cs`: shared contracts and GOV-003 arithmetic; Denmark.NET's existing service delegates without changing its API.
-- `src/World.GOV.Tooling/`: catalog, operation registry, engine, scheduler, event intake, local state store, public projection and GitHub client; existing schema/export integration extended.
-- `src/World.GOV.Cli/`: local/remote government modules and command/help/validate/export integration.
-- `src/World.GOV.Web/`: government data service, shared page, emblems, navigation, filters/pager, dropdown dismissal and responsive CSS. Both maintained locale files extended.
-- `tests/World.GOV.Tests/GovernmentEngineTests.cs` and `GovernmentPublicationTests.cs` and `GovernmentEventTests.cs`: domain, persistence, public rendering and fake-HTTP integration coverage.
-- `.github/workflows/`: disabled preview/live government workflows and optional canonical state input on the existing Pages pipeline.
-- `scripts/Start-Portal.ps1`: explicit `-GovernmentDemo` and `-GovernmentState` options; ordinary startup remains empty and disabled.
-- README, CHANGELOG, CONTRIBUTING, GOVERNANCE, ADR-005, agency/operations guides and `templates/NO_AGENCY`: behavior, extension paths and boundaries.
+## Deliberate bounded scope
 
-Generated demos, exports, static build and verification helpers remain in ignored `.artifacts/` or ignored `wwwroot/data/`. See [the operating guide](government-operations.md) for local demonstration/preview, state strategy, public contracts, actual limits, activation and future GitHub App instructions. Do not rerun initial generation helpers over reviewed manifests or schemas.
+The Events API adapter samples at most the latest 100 events daily; it is not a comprehensive webhook delivery service. Archive objects/history are retained, with hard size limits that stop operations safely when reached; no automatic destructive pruning is performed. Registry filters apply to loaded batches, as labeled. Technical payloads and authored report/document bodies remain English.
+
+Sixteen documented administrative patterns map to reviewed handlers; they are not claimed to be sixteen independent runtime subsystems. Independently authenticated agency Apps and cross-repository federation remain optional future architecture, not installed services. The fictional constitution grants no actual authority or permissions.
+
+## Source map
+
+- Core: shared configuration, case, agency, publication and public-data contracts.
+- Tooling: GovernmentArchive/ArchiveStore/Initialization, GitHubGovernmentArchive/Client, engine/scheduler/event intake, substantive case records, projection and final publication verifier.
+- CLI: dormant initialization, migration, backup/restore, pinned pulls, local simulation and verification commands.
+- Web: existing Blazor portal, shared registries, organization chart, case/document pages and English/Danish labels.
+- Workflows: manual `government-initialize.yml`, bounded `government.yml`, existing `deploy-pages.yml`, and independent disposable simulation preview.
+- `scripts/Test-GovernmentRelease.ps1`: the reproducible local/CI release rehearsal.
+- `government/deployment-profile.json`: reviewed candidate only; never loaded implicitly. Runtime `government/government.json` remains disabled.
+
+See [operations](government-operations.md), [release instructions](government-release.md) and [ADR-005](architecture/ADR-005-global-fictional-government.md).

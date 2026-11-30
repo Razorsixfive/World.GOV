@@ -37,7 +37,7 @@ public sealed partial class PortalDataService
     public async Task<T?> GetGovernmentDataAsync<T>(string dataset)
     {
         // Callers use fixed dataset names or validated record identifiers, never supplied URLs.
-        if (!Regex.IsMatch(dataset, "^(cases/(index|[A-Z][A-Z0-9-]{1,79})|reports/(index|[A-Z][A-Z0-9-]{1,79})|activity|patterns|revolutions)\\.json$"))
+        if (!Regex.IsMatch(dataset, "^((cases|reports|documents)/(index|pages/[0-9]{6}|[A-Z][A-Z0-9-]{1,79})|activity|activity-cases|patterns|revolutions)\\.json$"))
             throw new ArgumentException("Invalid government dataset path.");
         try
         {
@@ -45,6 +45,8 @@ public sealed partial class PortalDataService
             var valid = value switch
             {
                 PublicCase detail => detail.Record is { Budget: not null, DeadlineRevisions: not null, ParticipatingAgencies: not null, Policies: not null }
+                    && detail.Documents is not null && detail.RelatedCases is not null && detail.RelatedCases.All(SafeId)
+                    && detail.Documents.All(x => SafeId(x.Id) && SafeId(x.CaseId) && x.Body is not null)
                     && detail.Record.Budget.Revisions is not null && detail.Timeline is not null && detail.Reports is not null
                     && detail.Timeline.All(x => x?.Event is not null && x.Policies is not null)
                     && detail.Record.Budget.Revisions.All(x => x is not null) && detail.Record.DeadlineRevisions.All(x => x is not null)
@@ -57,6 +59,11 @@ public sealed partial class PortalDataService
                 PublicReportIndex[] entries => entries.All(x => x is not null && SafeId(x.Id) && SafeId(x.CaseId)),
                 AdministrativePattern[] entries => entries.All(x => x is not null && SafeId(x.Id) && x.Agencies is not null && x.Policies is not null),
                 GovernmentReport report => SafeId(report.Id) && SafeId(report.CaseId) && report.Body is not null,
+                PublicDocument document => SafeId(document.Id) && SafeId(document.CaseId) && document.Body is not null,
+                PublicIndex index => index.SchemaVersion == 1 && index.PageSize == 100 && index.Count >= 0 && index.Pages is not null &&
+                    index.Pages.Count <= 10_000 && index.Pages.Sum(x => x.Count) == index.Count && index.Pages.Select(x => x.Path).Distinct().Count() == index.Pages.Count &&
+                    index.Pages.All(x => x is not null && x.Count is >= 1 and <= 100 && x.Agencies is not null &&
+                        Regex.IsMatch(x.Path, "^(cases|reports|documents)/pages/[0-9]{6}\\.json$")),
                 RevolutionRegistry registry => registry.Entries is not null && registry.Entries.All(x => x is not null
                     && Regex.IsMatch(x.Name, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") && x.Url == "https://github.com/" + x.Name),
                 _ => false
@@ -67,6 +74,18 @@ public sealed partial class PortalDataService
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound) { return default; }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or NotSupportedException)
         { throw new InvalidDataException("The selected government dataset could not be loaded.", ex); }
+    }
+
+    public async Task<(IReadOnlyList<T> Items, PublicIndex Index)> GetGovernmentBatchAsync<T>(string registry, int batch)
+    {
+        if (registry is not "cases" and not "reports" and not "documents" || batch < 0) throw new ArgumentException("Invalid registry batch.");
+        var index = await GetGovernmentDataAsync<PublicIndex>($"{registry}/index.json") ?? throw new InvalidDataException("Missing registry index.");
+        if (batch >= index.Pages.Count) return (Array.Empty<T>(), index);
+        var page = index.Pages[batch];
+        if (!page.Path.StartsWith(registry + "/pages/", StringComparison.Ordinal)) throw new InvalidDataException("Registry partition mismatch.");
+        var values = await GetGovernmentDataAsync<T[]>(page.Path) ?? throw new InvalidDataException("Missing registry partition.");
+        if (values.Length != page.Count) throw new InvalidDataException("Registry partition count mismatch.");
+        return (values, index);
     }
 
     public static bool SafeId(string? id) => id is not null && Regex.IsMatch(id, "^[A-Z][A-Z0-9-]{1,79}$");

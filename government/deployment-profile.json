@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "scheduledOperations": true,
+  "interdepartmentalOperations": true,
+  "gitHubWrites": true,
+  "websitePublication": true,
+  "repository": "Razorsixfive/World.GOV",
+  "stateBranch": "government-state",
+  "publisherLogin": "github-actions[bot]",
+  "executive": {
+    "holder": "Razorsixfive",
+    "titles": [
+      "Supreme Dictator",
+      "Supreme Maintainer",
+      "Head of Government",
+      "Commander-in-Chief of Administrative Affairs",
+      "Final Authority on Administrative Success"
+    ],
+    "articles": [
+      "The Dictator is always right.",
+      "If the Dictator is wrong, refer to Article I.",
+      "Citizens have freedom of speech, but not freedom of merge.",
+      "Democratic procedures shall be respected unless they threaten the authority of the Dictator.",
+      "Citizens dissatisfied with the administration have the constitutional right to establish an independent state by forking the repository.",
+      "All citizens are equal, but some have write access to main.",
+      "Appeals against decisions made by the Dictator shall be reviewed by the Dictator or an authority appointed by the Dictator.",
+      "Administrative authority shall remain operational until the administration determines that it is no longer necessary.",
+      "The absence of opposition shall not be interpreted as evidence that opposition does not exist.",
+      "Administrative success shall be measured according to administratively approved criteria."
+    ]
+  },
+  "limits": {
+    "operationsPerRun": 32,
+    "messageDepth": 16,
+    "casesPerRun": 8,
+    "pendingMessages": 64,
+    "reportsPerRun": 32,
+    "durationSeconds": 20
+  },
+  "repositoryObservations": true,
+  "activeRetentionDays": 30
+}

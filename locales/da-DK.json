@@ -407,6 +407,17 @@
     "Review of public repository activity": "Gennemgang af offentlig repositoryaktivitet",
     "A public repository event was observed. This fictional review makes no claim about the actor or the merits of the contribution.": "En offentlig repositoryhændelse blev observeret. Denne fiktive gennemgang fremsætter ingen påstand om personen eller bidragets kvalitet.",
     "Observed repository events": "Observerede repositoryhændelser",
-    "These links describe observed public metadata. The administrative response is fictional.": "Disse links beskriver observerede offentlige metadata. Den administrative reaktion er fiktiv."
+    "These links describe observed public metadata. The administrative response is fictional.": "Disse links beskriver observerede offentlige metadata. Den administrative reaktion er fiktiv.",
+    "Agency activity": "Myndighedsaktivitet",
+    "Administrative decisions": "Administrative beslutninger",
+    "Fictional allocations": "Fiktive bevillinger",
+    "Derived from approved fictional records.": "Beregnet ud fra godkendte fiktive sager.",
+    "Agency records": "Myndighedsdokumenter",
+    "Fictional ink remaining": "Fiktivt blæk tilbage",
+    "Related policy cases": "Relaterede regelsager",
+    "Ink fading and redactions are fictional. Original records are retained.": "Falmet blæk og overstregninger er fiktive. Originaldokumenterne bevares.",
+    "Administrative organization": "Administrativ organisation",
+    "Filters apply to loaded records.": "Filtre gælder de indlæste poster.",
+    "Load next records": "Indlæs flere poster"
   }
 }

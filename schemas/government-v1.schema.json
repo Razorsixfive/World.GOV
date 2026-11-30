@@ -125,6 +125,11 @@
     },
     "repositoryObservations": {
       "type": "boolean"
+    },
+    "activeRetentionDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
     }
   }
 }

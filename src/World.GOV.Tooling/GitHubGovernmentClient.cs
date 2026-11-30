@@ -7,11 +7,11 @@ using World.GOV.Core.Government;
 
 namespace World.GOV.Tooling;
 
-public sealed record RemoteGovernmentState(string Sha, GovernmentState State);
+public sealed record RemoteGovernmentState(string Sha, GovernmentState State, string? Head = null, IReadOnlyList<string>? Objects = null);
 public sealed record GitHubGovernmentIssue(int Number, string Title, string Body, string Author, string Url);
 
 /// <summary>Fixed GitHub API boundary. No shell, arbitrary endpoints, code checkout or fork writes.</summary>
-public sealed class GitHubGovernmentClient
+public sealed partial class GitHubGovernmentClient
 {
     private readonly HttpClient _http;
     private readonly GovernmentCatalog _catalog;
@@ -29,6 +29,9 @@ public sealed class GitHubGovernmentClient
         if (http.BaseAddress != new Uri("https://api.github.com/")) throw new ArgumentException("Only the fixed GitHub API host is supported.");
         _http = http; _catalog = catalog; _schemaPath = schemaPath;
         _repository = catalog.Configuration.Repository;
+        var workflowRepository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
+        if (workflowRepository is not null && !string.Equals(workflowRepository, _repository, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Reviewed repository identity differs from the executing repository. Forks must review their own configuration.");
         if (!Regex.IsMatch(_repository, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) throw new ArgumentException("Invalid repository identity.");
         if (catalog.Configuration.StateBranch is "main" or "master" ||
             string.Equals(catalog.Configuration.StateBranch, Environment.GetEnvironmentVariable("GITHUB_DEFAULT_BRANCH"), StringComparison.OrdinalIgnoreCase))
@@ -42,8 +45,12 @@ public sealed class GitHubGovernmentClient
         var data = await response.Content.ReadFromJsonAsync<JsonElement>(token);
         if (data.GetProperty("type").GetString() != "file" || data.GetProperty("encoding").GetString() != "base64")
             throw new InvalidOperationException("Canonical government state must be a regular base64-encoded file.");
-        var bytes = Convert.FromBase64String(data.GetProperty("content").GetString()!);
+        var encoded = data.GetProperty("content").GetString()!;
+        if (encoded.Length > MaximumStateBytes * 2) throw new InvalidDataException("Canonical state exceeds the encoded byte limit.");
+        var bytes = Convert.FromBase64String(encoded);
         if (bytes.Length > MaximumStateBytes) throw new InvalidOperationException("Government state needs archival before another run (900 KB limit).");
+        using var document = JsonDocument.Parse(bytes);
+        if (document.RootElement.GetProperty("schemaVersion").GetInt32() == 2) return await ReadArchiveAsync(token);
         var state = new ContentSchema(_schemaPath).ReadJson<GovernmentState>(Encoding.UTF8.GetString(bytes), GovernmentCatalog.JsonOptions);
         GovernmentStateStore.Validate(state, _catalog);
         return new(data.GetProperty("sha").GetString()!, state);
@@ -54,6 +61,7 @@ public sealed class GitHubGovernmentClient
     {
         if (!explicitlyAuthorized || !_catalog.Configuration.Enabled) throw new InvalidOperationException("Remote state writes are disabled.");
         GovernmentStateStore.Validate(state, _catalog);
+        if (previous.Head is not null) return await SaveArchiveAsync(previous, state, token);
         if (JsonSerializer.Serialize(previous.State, GovernmentCatalog.JsonOptions) == JsonSerializer.Serialize(state, GovernmentCatalog.JsonOptions)) return previous;
         var updated = state with { Revision = checked(previous.State.Revision + 1) };
         var json = JsonSerializer.Serialize(updated, GovernmentCatalog.JsonOptions);
@@ -66,22 +74,30 @@ public sealed class GitHubGovernmentClient
             content = Convert.ToBase64String(bytes), sha = previous.Sha, branch = _catalog.Configuration.StateBranch
         }, token);
         var receipt = await response.Content.ReadFromJsonAsync<JsonElement>(token);
-        return new(receipt.GetProperty("content").GetProperty("sha").GetString()!, updated);
+        return new(receipt.GetProperty("content").GetProperty("sha").GetString()!, JsonSerializer.Deserialize<GovernmentState>(json, GovernmentCatalog.JsonOptions)!);
     }
 
     public async Task<GovernmentState> PublishAsync(GovernmentState input, DateTimeOffset at,
-        bool explicitlyAuthorized, CancellationToken token = default)
+        bool explicitlyAuthorized, CancellationToken token = default, Func<GovernmentState, Task>? checkpoint = null)
     {
         if (!explicitlyAuthorized || !_catalog.Configuration.Enabled || !_catalog.Configuration.GitHubWrites)
             throw new InvalidOperationException("GitHub publication requires enabled government, gitHubWrites and explicit write authorization.");
         GovernmentStateStore.Validate(input, _catalog);
         var state = JsonSerializer.Deserialize<GovernmentState>(JsonSerializer.Serialize(input, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions)!;
-        if (state.LastPublicationAt is { } previous && at - previous < TimeSpan.FromHours(24)) return state;
+        var currentWindow = state.LastPublicationAt is { } previous && at - previous < TimeSpan.FromHours(24);
+        if (currentWindow && state.PublicationCases.Count == 0) return state;
         var eligible = state.Cases.Where(x => x.ApprovedForPublicRelease &&
             state.Reports.Any(r => r.CaseId == x.Id && r.ApprovedForPublicRelease &&
                 _catalog.Agencies.Any(a => a.Id == r.Agency && a.Enabled) &&
-                state.Outbox.Any(o => o.ReportId == r.Id && o.Status == "Pending"))).OrderBy(x => x.Id, StringComparer.Ordinal).Take(MaximumPublications).ToArray();
-        if (eligible.Length == 0) return state;
+                state.Outbox.Any(o => o.ReportId == r.Id && o.Status == "Pending")))
+            .Where(x => !currentWindow || state.PublicationCases.Contains(x.Id))
+            .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id, StringComparer.Ordinal).Take(MaximumPublications).ToArray();
+        if (eligible.Length == 0) return state with { PublicationCases = [] };
+        if (!currentWindow)
+        {
+            state = state with { LastPublicationAt = at, PublicationCases = eligible.Select(x => x.Id).ToList() };
+            if (checkpoint is not null) await checkpoint(state); // Reserve the bounded window before the first external write.
+        }
         // Read every page within a strict cap. An incomplete lookup must never lead to duplicate creation.
         var issues = await ReadIssuesAsync(token);
         foreach (var item in eligible)
@@ -118,7 +134,8 @@ public sealed class GitHubGovernmentClient
             var reportIds = batch.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
             for (var i = 0; i < state.Outbox.Count; i++)
                 if (reportIds.Contains(state.Outbox[i].ReportId)) state.Outbox[i] = state.Outbox[i] with { Status = "Published", RemoteUrl = url };
-            state = state with { LastPublicationAt = at };
+            state.PublicationCases.Remove(item.Id);
+            if (checkpoint is not null) await checkpoint(state); // Persist each acknowledged case before progressing.
         }
         return state;
     }

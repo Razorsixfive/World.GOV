@@ -179,6 +179,8 @@ public sealed partial class GovernmentEngineTests
         public string PollInterval { get; set; } = "60";
         public GovernmentState State { get; private set; } = new();
         public bool LoseNextWriteResponse { get; set; }
+        public int FailWriteNumber { get; set; }
+        private int IssueWrites;
         private int Revision;
         public static JsonObject Issue(int number, string title, string body, string author) => new()
         {
@@ -215,6 +217,7 @@ public sealed partial class GovernmentEngineTests
                 new { id = 2, full_name = "citizen/private-republic", html_url = "https://github.com/citizen/private-republic", created_at = Epoch, updated_at = Epoch, @private = true, fork = true, email = "private-email" }
             });
             if (request.Method == HttpMethod.Get) return Json(Issues);
+            if (++IssueWrites == FailWriteNumber) return new(HttpStatusCode.ServiceUnavailable);
             var payload = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
             JsonObject issue;
             if (request.Method == HttpMethod.Post)

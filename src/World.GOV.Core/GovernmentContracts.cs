@@ -26,6 +26,7 @@ public sealed record GovernmentConfiguration
     public string PublisherLogin { get; init; } = "github-actions[bot]";
     public ExecutiveProfile Executive { get; init; } = new("Razorsixfive", [], []);
     public ExecutionLimits Limits { get; init; } = new();
+    public int ActiveRetentionDays { get; init; } = 30;
 }
 
 public sealed record AgencyRoute(string EventType, string Operation, string? NextAgency = null, string? NextEvent = null);
@@ -70,6 +71,11 @@ public sealed record AdministrativePattern
 
 public sealed record BudgetRevision(DateTimeOffset At, decimal PreviousBaseline, decimal RevisedBaseline, string Reason);
 public sealed record DeadlineRevision(DateTimeOffset At, DateTimeOffset PreviousDeadline, DateTimeOffset RevisedDeadline, string Reason);
+public sealed record FundingDecision(string Id, string Agency, string RequestedBy, DateTimeOffset At, decimal Requested, decimal Allocated, string Outcome, string EventId);
+public sealed record InvestigationEvidence(string Id, string SourceEventId, string SourceType, DateTimeOffset At, string Finding, string ThreatAssessment, string Provenance);
+public sealed record AdministrativeCommittee(string Id, string Chair, IReadOnlyList<string> Members, DateTimeOffset EstablishedAt, string Mandate, string EventId);
+public sealed record AdministrativeDocument(string Id, string Agency, string Kind, DateTimeOffset At, string Body, string PublicBody, bool ApprovedForPublicRelease, string EventId);
+public sealed record RetentionReview(string Id, string DocumentId, DateTimeOffset At, int VisibleInkPercent, string Decision, string EventId);
 
 public sealed record FictionalBudget(decimal Approved, decimal Expenditure, decimal ReportingBaseline)
 {
@@ -102,6 +108,11 @@ public sealed record AdministrativeCase
     public DateTimeOffset OriginalDeadline { get; init; }
     public DateTimeOffset CurrentDeadline { get; init; }
     public IReadOnlyList<DeadlineRevision> DeadlineRevisions { get; init; } = [];
+    public IReadOnlyList<FundingDecision> Funding { get; init; } = [];
+    public IReadOnlyList<InvestigationEvidence> Evidence { get; init; } = [];
+    public IReadOnlyList<AdministrativeCommittee> Committees { get; init; } = [];
+    public IReadOnlyList<AdministrativeDocument> Documents { get; init; } = [];
+    public IReadOnlyList<RetentionReview> RetentionReviews { get; init; } = [];
 }
 
 public sealed record AdministrativeEvent(
@@ -123,8 +134,10 @@ public sealed record GovernmentState
 {
     public int SchemaVersion { get; init; } = 1;
     public long Revision { get; init; }
+    public string? CanonicalRepository { get; init; }
     public DateTimeOffset? LastRunAt { get; init; }
     public DateTimeOffset? LastPublicationAt { get; init; }
+    public List<string> PublicationCases { get; init; } = [];
     public DateTimeOffset? ForksObservedAt { get; init; }
     public DateTimeOffset? LastObservationAt { get; init; }
     public DateTimeOffset? NextObservationAt { get; init; }
@@ -157,7 +170,13 @@ public sealed record GovernmentManifest(int SchemaVersion, DateTimeOffset Genera
     long StateRevision, string OperationStatus, string Repository, ExecutiveProfile Executive,
     int Cases, int Reports, IReadOnlyList<GovernmentMetric> Metrics);
 public sealed record PublicAgency(string Id, string Name, string Mandate, string Motto, string Parent, string Emblem,
-    bool Enabled, IReadOnlyList<string> Operations, IReadOnlyList<string> Policies);
+    bool Enabled, IReadOnlyList<string> Operations, IReadOnlyList<string> Policies)
+{
+    public int Cases { get; init; }
+    public int Reports { get; init; }
+    public int Decisions { get; init; }
+    public decimal Allocated { get; init; }
+}
 public sealed record PublicCaseSummary(string Id, string Title, string Status, string Agency,
     string Classification, string Origin, DateTimeOffset CreatedAt, bool ProblemSolved)
 {
@@ -173,7 +192,14 @@ public sealed record PublicBudgetSummary(decimal Approved, decimal Expenditure, 
     decimal OriginalOverrun, decimal ReportedOverrun, decimal RecoveredMoney, int Revisions);
 public sealed record PublicCase(AdministrativeCase Record, IReadOnlyList<AdministrativeDecision> Timeline,
     IReadOnlyList<GovernmentReport> Reports, IReadOnlyList<string>? GitHubReferences = null,
-    IReadOnlyList<RepositoryObservation>? RepositoryEvents = null);
+    IReadOnlyList<RepositoryObservation>? RepositoryEvents = null)
+{
+    public IReadOnlyList<PublicDocument> Documents { get; init; } = [];
+    public IReadOnlyList<string> RelatedCases { get; init; } = [];
+}
+public sealed record PublicDocument(string Id, string CaseId, string Agency, string Kind, DateTimeOffset At, string Body, int VisibleInkPercent);
+public sealed record PublicIndexPage(string Path, int Count, IReadOnlyList<string> Agencies);
+public sealed record PublicIndex(int SchemaVersion, int Count, int PageSize, IReadOnlyList<PublicIndexPage> Pages);
 public sealed record RepositoryObservation(string Id, string Type, string Action, DateTimeOffset At, string Url, string CaseId);
 public sealed record PublicFork(long RepositoryId, string Name, string Url, DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt, string Classification = "Independent Administrative Territory");

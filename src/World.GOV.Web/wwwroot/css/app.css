@@ -403,3 +403,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .government-status { display: block; }
 .government-status strong, .government-status span { display: block; min-width: 0; overflow-wrap: anywhere; }
 .site-shell { min-height: 100vh; }
+.government-organization { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; padding: 1rem 0; list-style: none; }
+.government-organization > li { border-top: 2px solid var(--border, #c8d1d7); padding-top: 1rem; min-width: 0; }
+.government-organization a { display: flex; flex-direction: column; gap: .4rem; overflow-wrap: anywhere; }
+.organization-root { font-weight: 700; text-align: center; }
