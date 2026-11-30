@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 1,
+  "revision": 2,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
-    "revision": 1,
+    "revision": 2,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-11-30T16:03:57.8106737+00:00",
+    "lastRunAt": "2026-11-30T16:10:15.0289459+00:00",
     "lastPublicationAt": null,
     "publicationCases": [],
     "forksObservedAt": null,
@@ -23,6 +23,46 @@
     "outbox": []
   },
   "cases": [
+    {
+      "id": "ADM-79F5F3AC2639D7EB2A412A1E",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "ADM-A286F224C39E8974367D048D",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
+      "id": "ADM-AED5FDA465C1DE575DBAF47A",
+      "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "ADM-B3A5549682583C88527D69DC",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
+      "id": "ADM-D37EE1AD5A3DA7803E3B9ADA",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "ADM-F5CBED97F1AFEFBEE104815A",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
+      "id": "ADM-F94EC3EF9519DB976086EE19",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
+      "id": "ADM-FBE71C070FB87C146AC9FB54",
+      "partition": "current-1",
+      "archived": false
+    },
     {
       "id": "DIA-001",
       "partition": "current-1",
@@ -51,19 +91,24 @@
   ],
   "parts": [
     {
-      "path": "objects/922c4d28e1df44a6d08a99b11f2205ce4d31283d1cd8f3de1678acdc1212e399.gz.b64",
-      "sha256": "922c4d28e1df44a6d08a99b11f2205ce4d31283d1cd8f3de1678acdc1212e399",
-      "bytes": 2096
+      "path": "objects/e803c1afd972268546906f8013ed0034a11264a29d43bf93205610570822a489.gz.b64",
+      "sha256": "e803c1afd972268546906f8013ed0034a11264a29d43bf93205610570822a489",
+      "bytes": 3264
     },
     {
-      "path": "objects/3ff5415244545a9071ac394b8001284f074d1f394ab64926f21aa70e192818a1.gz.b64",
-      "sha256": "3ff5415244545a9071ac394b8001284f074d1f394ab64926f21aa70e192818a1",
-      "bytes": 1684
+      "path": "objects/1ed9a88c6ee5bfce3e4deda3303d5d55e30c3d0606f9a1e073f8cfddb06400f0.gz.b64",
+      "sha256": "1ed9a88c6ee5bfce3e4deda3303d5d55e30c3d0606f9a1e073f8cfddb06400f0",
+      "bytes": 5436
     },
     {
-      "path": "objects/a859a222fa9f133315f0e561871f25a06485b42fd825471670a5d4f3a570a512.gz.b64",
-      "sha256": "a859a222fa9f133315f0e561871f25a06485b42fd825471670a5d4f3a570a512",
-      "bytes": 1936
+      "path": "objects/26152d02c5bb529dd9a605983c1650968ddd3ada076a4f2ef695883a60bf109d.gz.b64",
+      "sha256": "26152d02c5bb529dd9a605983c1650968ddd3ada076a4f2ef695883a60bf109d",
+      "bytes": 2080
+    },
+    {
+      "path": "objects/46b990c77280ea062a43b34ef77895080dccfebf64ca2ba8533465dd61722b0e.gz.b64",
+      "sha256": "46b990c77280ea062a43b34ef77895080dccfebf64ca2ba8533465dd61722b0e",
+      "bytes": 5144
     }
   ]
 }
