@@ -125,7 +125,24 @@ public sealed partial class GovernmentEngineTests
         Assert.Empty(baseline.Cases); Assert.Equal(new[] { "DE", "DK" }, baseline.CommunityRegistry!.Countries);
         // Test-only accepted country data. No proposed real country is added to the repository.
         var directory = Path.Combine(_root, "countries/fixture"); Directory.CreateDirectory(directory);
-        var manifest = new JsonObject { ["schemaVersion"] = 1, ["id"] = "ZZ", ["slug"] = "fixture", ["displayName"] = "Fixture territory", ["nativeName"] = "Fixture territory", ["defaultLocale"] = "en-US", ["supportedLocales"] = new JsonArray("en-US"), ["historicalCoverage"] = new JsonObject(), ["incidentFiles"] = new JsonArray(), ["standardFiles"] = new JsonArray(), ["extensionAssembly"] = null };
+        var manifest = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["id"] = "ZZ",
+            ["slug"] = "fixture",
+            ["displayName"] = "Fixture territory",
+            ["nativeName"] = "Fixture territory",
+            ["defaultLocale"] = "en-US",
+            ["supportedLocales"] = new JsonArray("en-US"),
+            ["historicalCoverage"] = new JsonObject
+            {
+                ["startYear"] = 1849,
+                ["endYear"] = 1849
+            },
+            ["incidentFiles"] = new JsonArray(),
+            ["standardFiles"] = new JsonArray(),
+            ["extensionAssembly"] = null
+        };
         File.WriteAllText(Path.Combine(directory, "country.json"), manifest.ToJsonString());
         File.WriteAllText(Path.Combine(directory, "sources.json"), "{\"schemaVersion\":1,\"countryId\":\"ZZ\",\"sources\":[]}");
         Change("countries/denmark/incidents/DK-1849-001.json", json => json["countryIds"]!.AsArray().Add("ZZ"));
@@ -167,7 +184,7 @@ public sealed partial class GovernmentEngineTests
         Assert.Contains(first.Reports, x => x.Agency == "DEA" && x.Body.Contains("2028-01-01"));
         Assert.Contains(first.Reports, x => x.Agency == "DPA" && x.Body.Contains("retained", StringComparison.OrdinalIgnoreCase));
         Assert.All(first.Reports, report => Assert.Contains(first.Audit.Single(x => GovernmentEngine.StableId(x.Id, "report") == report.Id).Explanation, report.Body));
-        Change("government/agencies/DIA/agency.json", json =>
+        Change("government/agencies/dia/agency.json", json =>
         {
             foreach (var variant in json["reportVariants"]!.AsArray()) variant!["body"] = "Changed introduction: {decision}";
         });
@@ -183,7 +200,7 @@ public sealed partial class GovernmentEngineTests
     [InlineData("{decision} unmatched }")]
     public void UnsupportedOrOutcomeFreeTemplatesFailValidation(string body)
     {
-        Change("government/agencies/DIA/agency.json", json => json["reportVariants"]![0]!["body"] = body);
+        Change("government/agencies/dia/agency.json", json => json["reportVariants"]![0]!["body"] = body);
         Assert.NotEmpty(Catalog().Errors);
     }
 
