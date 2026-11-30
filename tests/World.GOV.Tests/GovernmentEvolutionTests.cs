@@ -144,12 +144,12 @@ public sealed partial class GovernmentEngineTests
             ["extensionAssembly"] = null
         };
         File.WriteAllText(Path.Combine(directory, "country.json"), manifest.ToJsonString());
-        File.WriteAllText(Path.Combine(directory, "sources.json"), "{\"schemaVersion\":1,\"countryId\":\"ZZ\",\"sources\":[]}");
+        File.WriteAllText(Path.Combine(directory, "sources.json"), "{\"schemaVersion\":1,\"sources\":[]}");
         Change("countries/denmark/incidents/DK-1849-001.json", json => json["countryIds"]!.AsArray().Add("ZZ"));
+        Assert.DoesNotContain(ContentValidator.Validate(ContentCatalog.Load(_root)), x => x.Severity == "ERROR");
         var accepted = GovernmentScheduler.Run(Catalog(), baseline, Epoch.AddDays(1));
         Assert.Equal(3, accepted.Operations);
-        var item = Assert.Single(accepted.State.Cases);
-        Assert.Contains("Fixture territory", item.Title);
+        Assert.Contains("Fixture territory", Assert.Single(accepted.State.Cases).Title);
         Assert.Equal(new[] { "DIA", "BPA", "MOT" }, accepted.State.Audit.Select(x => x.Event.Recipient));
         Assert.Single(accepted.State.Reports, x => x.Agency == "MOT");
         Assert.Equal(0, GovernmentScheduler.Run(Catalog(), accepted.State, Epoch.AddDays(2)).Operations);
