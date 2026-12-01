@@ -1,5 +1,7 @@
 # Autonomous government release checklist
 
+> Historical preactivation checklist from 30 November 2026. The initializer, automated operations, issue publication and Pages deployment subsequently succeeded. See the [stabilization and release report](stabilization.md) for verified production status.
+
 Updated 30 November 2026. This records engineering results independently of fictional administrative success.
 
 ## Release status

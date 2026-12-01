@@ -5,34 +5,21 @@ Come for the bugs. Stay for the history.
 
 **Engineering excellence. Administrative incompetence. Both by design.**
 
-World.GOV is an open-source C# project that presents sourced historical events through an enterprise software metaphor. Each record keeps its historical account, uncertainty, sources, and fictional implementation details in separate fields. Denmark is the reference module; a data-only Germany module demonstrates the shared country contract.
+World.GOV is a history site and a fictional government written in C#. Read what happened, check the sources, then switch to Developer view to see how the event might look as a broken software system.
 
-The fictional global administration has a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are fictional. GitHub repository variables govern live execution and publication. The [operating guide](docs/government-operations.md) describes the schedule, canonical state and publication limits.
+[Live portal](https://razorsixfive.github.io/World.GOV/) · [Four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Fictional government](https://razorsixfive.github.io/World.GOV/government)
 
-Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-event introductory tour](http://localhost:5255/start). See [local setup](#build-and-run-locally) for other platforms.
+![World.GOV government dashboard showing the executive office, seven agencies and a four-case fictional demonstration](docs/images/government-overview.jpg)
 
-![World.GOV government dashboard showing the executive office, seven agencies, initial fictional cases and reports, and administrative metrics](docs/images/government-overview.jpg)
+The government dashboard running locally with four demo cases.
 
-Local government preview with five initial fictional cases and reports. Operations were disabled when this local screenshot was captured; it does not represent a live deployment.
+## What's inside
 
-## What is implemented
+**The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. Germany covers the occupation of Denmark, the Basic Law, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish. Developer text and GOV standards are in English.
 
-- Versioned country manifests and JSON incident records.
-- A content validator for schema version, country and incident identifiers, structured date precision, source IDs and HTTPS citations, GOV standards, and local or cross-country relationships.
-- A shared source registry and static exporter for country data, timelines, diagnostics, standards, and an honest build report.
-- A CLI for validation, export, country and incident lookup, virtual history, trace/blame, domain diagnostics, and authentic local Git history.
-- A Blazor WebAssembly portal with dashboard, country index, searchable incident explorer, incident detail, Public/Developer views, history, standards, build console, and project guidance.
-- A site-wide language chooser, English and Danish public-interface catalogs, Danish translations for Denmark's and Germany's incident records, and English fallback for missing text. Developer view, code, simulated commits, diagnostics, build output, and GOV standards stay English.
-- Fictional archive memos with reversible redactions, starting with REGAN Vest: reveal the full text or restore the black bars while the historical account and sources remain visible.
-- GitHub Actions for build, content validation, static export, web publish, and GitHub Pages deployment from `main`.
-- Forty registered administrative patterns, five DIA bootstrap cases and a twelve-operation complaint scenario with persistent audits and preserved original budgets and deadlines.
-- Four monthly reviews follow a citizen application, a committee reduction mandate, a legislative reform and a synthetic intelligence assessment across UTC dates. The [implementation report](docs/institutional-dysfunction.md) maps all thirty proposals to their registry entries and shows what each agency records.
-- Government pages for the executive, agency directory, filtered cases/activity, financial reporting, deadlines, reports, news, transparency and observed public forks. Public English/Danish text uses the existing locale system.
-- A credential-free local simulation CLI, atomic local state, opt-in SHA-checked state-branch persistence and a bounded, recoverable issue publisher. Disabled workflows prepare simulation previews and explicitly coordinated Pages publication.
+**The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry has 40 administrative patterns. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
-Follow the [government operating guide](docs/government-operations.md#local-demonstration) to generate six clearly labeled demonstration cases and preview them locally. On Windows, use `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo` for that preview. The ordinary portal export starts with an empty government; it never invents live activity. Adding an office can be [data-only](docs/contributing/government-agency.md), with no new project or page.
-
-Selected Danish records now include the Jelling stones with their uncertain dating, constitutional milestones, the 1920 reunification, the disputed legacy of the 1933 Kanslergade Agreement, occupation and liberation history, and the later formation of postwar memory. Cold War entries cover Denmark's NATO founding treaty, the 1962 civil-defence leaflet, the REGAN Vest government bunker, and the 1982–1988 footnote policy. The collection also covers Denmark's European integration and euro referenda. A four-event introductory tour remains curated separately from the expanding timeline. Germany covers the occupation of Denmark, the 1949 Basic Law, 1990 reunification, and the 2020 opening of Berlin Brandenburg Airport, with local standards for provisional configuration and project scheduling. This is a growing historical collection, not an exhaustive national archive.
+**The code.** A .NET CLI validates the JSON, resolves references and exports the data for the Blazor WebAssembly site. GitHub Actions builds and deploys the site to Pages, runs the simulation, and publishes approved fictional cases in limited batches. The CLI can also run the simulation locally without credentials. A normal local export starts with an empty government. To seed six demo cases on Windows, run `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo`. [Local demo, state storage and publishing limits](docs/government-operations.md#local-demonstration)
 
 ## Requirements
 
@@ -41,11 +28,11 @@ Selected Danish records now include the Jelling stones with their uncertain dati
 
 ## Build and run locally
 
-On Windows, double-click **Start World.GOV.cmd**. It builds, validates and exports the content, then serves the portal at http://localhost:5255. Keep the terminal open while browsing. Start with the introductory tour; Public view includes a fictional administrative memo, and Developer view reveals the diagnostics and code.
+On Windows, double-click **Start World.GOV.cmd** and leave the terminal open while you browse. The launcher builds the app, validates and exports the data, and serves the site on port 5255. [Open the local tour](http://localhost:5255/start)
 
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
 
-From the repository root:
+Run these commands from the repository root.
 
     dotnet restore World.GOV.sln
     dotnet build World.GOV.sln --configuration Release
@@ -79,7 +66,7 @@ Virtual history IDs use the `SIM-` prefix and are explicitly fictional. `history
 
 Each `countries/<slug>/country.json` manifest lists its supported locales and relative incident and standard files. Each country also has a `sources.json` registry. Incidents store one or more `countryIds`, a structured date with calendar, precision, optional range, and display text, plus stable source IDs. Every published incident needs a factual summary, evidence status, and at least one registered HTTPS source. Related records use a typed link with an incident ID and a short label. The validator resolves source, standard, and cross-country incident references. It validates URL structure, but a maintainer must still review source reachability and historical accuracy.
 
-Run the validator before exporting. Exported files are sorted and normalized; the manifest timestamp can be fixed with `SOURCE_DATE_EPOCH`. A data timestamp is included in browser requests to refresh the published JSON after each export. The project does not claim that a URL is reachable just because it is well formed; sources still need human review.
+Run the validator before exporting. Exports use a consistent file order. Set `SOURCE_DATE_EPOCH` to fix the manifest timestamp for a reproducible build. The browser uses that timestamp to fetch fresh JSON after publication.
 
 ## Help World.GOV Conquer the World
 
@@ -92,7 +79,7 @@ You do not need to be a programmer. Start with one sourced historical incident u
 - Contribute [administrative patterns](docs/contributing/administrative-pattern.md) or a [fictional agency](docs/contributing/government-agency.md).
 - Exercise the fictional [constitutional right to revolution](government/constitution/README.md) by forking under the real MIT license.
 
-**The Supreme Dictator encourages voluntary expansion. Participation remains voluntarily mandatory.** This is satire: actual participation is voluntary and governed by ordinary review and the Code of Conduct. Proposed countries are invitations, not implemented modules. The [prepared recruitment batch](docs/community/README.md) is awaiting publication approval.
+**Participation remains voluntarily mandatory.** If one incident sounds like enough bureaucracy for now, that’s a perfectly good first pull request. [Published contribution issues](docs/community/README.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Contribute a translation
 
@@ -120,14 +107,10 @@ Technical build failures remain real. GOV diagnostics are satire and are exporte
 
 The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Versioned state archival and specialized agency records are implemented; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
 
-## Release and contributions
+## Release
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Release.ps1` to restore, build, test, validate, export, and package a static site under `.artifacts/releases`. The execution-policy option applies to that process only. Each failure stops the release. The ZIP is for an HTTP static host; opening its HTML directly from disk does not run WebAssembly correctly.
 
-Use this **World.GOV folder as the Git repository root**, including `.github`. The Pages workflow tests and builds with read permissions; a separate deployment job receives publishing permissions. Enable Pages with GitHub Actions and protect `main` before accepting community changes. A published build report describes that publication's build, not later failed workflow attempts.
+The stabilization report records what passed locally, what’s running in production and what remains before tagging v1.0.0. For a fresh installation, the deployment guide lists the repository variables and state initialization steps. [Stabilization report](docs/stabilization.md) · [Changelog](CHANGELOG.md) · [First deployment](docs/government-release.md)
 
-Start a new country by copying the data folder described in [the contributor starter](templates/README.md). Read [editorial policy](docs/editorial-policy.md), [governance](GOVERNANCE.md), and [release notes](CHANGELOG.md). Original code and writing are licensed under [MIT](LICENSE); external sources retain their own terms. The original GDD remains a design reference; the changelog and these docs describe the implemented release.
-
-See [`docs/World.GOV_GDD_v0.3_EN.md`](docs/World.GOV_GDD_v0.3_EN.md) for the full design baseline.
-
-For dormant canonical initialization and the exact repository variables, see [First autonomous deployment](docs/government-release.md). `government/government.json` now matches the enabled deployment profile. Initialize canonical state and set the repository variables before running autonomous operations.
+The original design document is available for context. Project code and writing use the MIT license. External sources retain their own terms. [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Governance](GOVERNANCE.md) · [License](LICENSE)

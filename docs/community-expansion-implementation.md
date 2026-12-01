@@ -1,5 +1,7 @@
 # Community expansion and administrative evolution
 
+> Revision 2.1 discovery checkpoint. The unchecked boxes record the plan at that checkpoint. Subsequent implementation landed in the default branch and the sixteen issues were published. See the [stabilization and release report](stabilization.md) for verified production status.
+
 Tracking specification revision 2.1, supplied 30 November 2026. This is an incremental update to the existing production architecture, not a replacement government. Completion means implemented and verified; unchecked items remain work to do.
 
 ## Plan and progress

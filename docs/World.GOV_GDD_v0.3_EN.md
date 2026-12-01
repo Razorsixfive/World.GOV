@@ -1,4 +1,6 @@
 # WORLD.GOV / DENMARK.NET
+
+> Historical design document for v0.3. Current implementation status and future proposals are tracked separately. See the [stabilization and release report](stabilization.md) for verified production status.
 ## Game & Experience Design Document (GDD)
 
 > **Clean Code. Broken Politics.**  

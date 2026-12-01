@@ -1,5 +1,11 @@
 @inject PortalDataService Data
-<nav class="government-nav government-nav-groups" aria-label="@T("Government navigation")">
+@inject NavigationManager Navigation
+@implements IDisposable
+<button type="button" class="button-secondary government-menu-toggle" @ref="Toggle"
+        aria-controls="government-sections" aria-expanded="@(Expanded ? "true" : "false")" @onclick="() => Expanded = !Expanded">
+    @T("Government sections")
+</button>
+<nav id="government-sections" class="government-nav government-nav-groups @(Expanded ? "nav-visible" : "")" @onkeydown="HandleKey" aria-label="@T("Government navigation")">
     @foreach (var group in Groups)
     {
         <div class="government-nav-group"><span class="eyebrow">@T(group.Label)</span><div>
@@ -12,6 +18,22 @@
 </nav>
 @code {
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private bool Expanded;
+    private ElementReference Toggle;
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (!Expanded) return;
+        Expanded = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+    private async Task HandleKey(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape" || !Expanded) return;
+        Expanded = false;
+        await Toggle.FocusAsync();
+    }
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
     private string T(string value) => Data.Translate(value, SelectedLocale);
     private static readonly (string Label, (string Path, string Label)[] Links)[] Groups =
     [

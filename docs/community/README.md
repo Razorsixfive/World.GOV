@@ -1,37 +1,37 @@
-# Community recruitment batch — awaiting approval
+# Community contribution opportunities
 
-Prepared 30 November 2026. **No issues or labels have been published by this change.** These are real voluntary contribution opportunities, separate from bot-owned fictional cases. Proposed countries are not registered country modules.
+Pick a country to research, or start with a smaller task such as translating a few labels. The 16 issues below were open on 1 December 2026. Check the issue before you start. [Open country issues](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) · [Good first issues](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [All issues](https://github.com/Razorsixfive/World.GOV/issues)
 
-The repository's all-state issue listing was reviewed: open fictional cases [#3](https://github.com/Razorsixfive/World.GOV/issues/3) and [#4](https://github.com/Razorsixfive/World.GOV/issues/4), plus two closed dependency pull requests. No matching recruitment issues were present at that checkpoint. The publisher checks again, including closed issues, before writes.
+Start with one sourced historical event, the [data-only guide](../contributing/country-module.md) and the [Germany example](../../countries/germany/country.json). Denmark.NET demonstrates optional executable extensions.
 
-## Review the exact issues
+## Pick an issue
 
-Every title, label set and body is stored in [issues.json](issues.json) and the linked Markdown below. Countries use `help wanted`, `country-module`, `data-only`, `historical-content`, `community-expansion`. Full country introductions are not labeled `good first issue`; the two smaller research/translation tasks are.
+The links in the first column open GitHub. The second column has the original Markdown for each issue. Country proposals use `help wanted`, `country-module`, `data-only`, `historical-content` and `community-expansion`. Look for `good first issue` on the smaller research and translation tasks. [Issue manifest](issues.json)
 
 | Title | Complete body |
 | --- | --- |
-| Egypt: Legacy infrastructure requires documentation | [Review](issues/country-egypt.md) |
-| Italy: Roman Empire migration remains incomplete | [Review](issues/country-italy.md) |
-| France: Revolution handling requires regression tests | [Review](issues/country-france.md) |
-| United Kingdom: Institutional dependencies require historical documentation | [Review](issues/country-united-kingdom.md) |
-| Greece: Investigate original implementation of democracy | [Review](issues/country-greece.md) |
-| United States: Independent fork requires historical documentation | [Review](issues/country-united-states.md) |
-| Spain: Historical distributed infrastructure awaits documentation | [Review](issues/country-spain.md) |
-| Japan: Historical modernization requires migration documentation | [Review](issues/country-japan.md) |
-| Sweden: Nordic compatibility module requested | [Review](issues/country-sweden.md) |
-| Norway: Historical independence requires dependency analysis | [Review](issues/country-norway.md) |
-| Poland: Historical state restoration requires documentation | [Review](issues/country-poland.md) |
-| Netherlands: Historical water management infrastructure needs documentation | [Review](issues/country-netherlands.md) |
-| Historical research: Successful government operations require investigation | [Review](issues/historical-achievement.md) |
-| Cross-country contracts: One international relationship needs review | [Review](issues/cross-country.md) |
-| Translations: Expand internationally approved confusion | [Review](issues/translation.md) |
-| Administrative patterns: One undocumented procedure requests recognition | [Review](issues/pattern-review.md) |
+| [Egypt: Legacy infrastructure requires documentation](https://github.com/Razorsixfive/World.GOV/issues/5) | [Review](issues/country-egypt.md) |
+| [Italy: Roman Empire migration remains incomplete](https://github.com/Razorsixfive/World.GOV/issues/6) | [Review](issues/country-italy.md) |
+| [France: Revolution handling requires regression tests](https://github.com/Razorsixfive/World.GOV/issues/7) | [Review](issues/country-france.md) |
+| [United Kingdom: Institutional dependencies require historical documentation](https://github.com/Razorsixfive/World.GOV/issues/8) | [Review](issues/country-united-kingdom.md) |
+| [Greece: Investigate original implementation of democracy](https://github.com/Razorsixfive/World.GOV/issues/9) | [Review](issues/country-greece.md) |
+| [United States: Independent fork requires historical documentation](https://github.com/Razorsixfive/World.GOV/issues/10) | [Review](issues/country-united-states.md) |
+| [Spain: Historical distributed infrastructure awaits documentation](https://github.com/Razorsixfive/World.GOV/issues/11) | [Review](issues/country-spain.md) |
+| [Japan: Historical modernization requires migration documentation](https://github.com/Razorsixfive/World.GOV/issues/12) | [Review](issues/country-japan.md) |
+| [Sweden: Nordic compatibility module requested](https://github.com/Razorsixfive/World.GOV/issues/13) | [Review](issues/country-sweden.md) |
+| [Norway: Historical independence requires dependency analysis](https://github.com/Razorsixfive/World.GOV/issues/14) | [Review](issues/country-norway.md) |
+| [Poland: Historical state restoration requires documentation](https://github.com/Razorsixfive/World.GOV/issues/15) | [Review](issues/country-poland.md) |
+| [Netherlands: Historical water management infrastructure needs documentation](https://github.com/Razorsixfive/World.GOV/issues/16) | [Review](issues/country-netherlands.md) |
+| [Historical research: Successful government operations require investigation](https://github.com/Razorsixfive/World.GOV/issues/17) | [Review](issues/historical-achievement.md) |
+| [Cross-country contracts: One international relationship needs review](https://github.com/Razorsixfive/World.GOV/issues/18) | [Review](issues/cross-country.md) |
+| [Translations: Expand internationally approved confusion](https://github.com/Razorsixfive/World.GOV/issues/19) | [Review](issues/translation.md) |
+| [Administrative patterns: One undocumented procedure requests recognition](https://github.com/Razorsixfive/World.GOV/issues/20) | [Review](issues/pattern-review.md) |
 
-## Labels
+## Label conventions
 
 Read-only inspection confirmed `good first issue` (`7057ff`), `help wanted` (`008672`) and `documentation` (`0075ca`). Existing descriptions/colors are retained. The other existing labels (`.NET`, accessibility, bug, dependencies, duplicate, enhancement, invalid, question, wontfix) are untouched.
 
-Proposed new labels and exact descriptions/colors are in `issues.json`:
+The registered label descriptions and colors are in `issues.json`:
 
 | Label | Color | Meaning |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Proposed new labels and exact descriptions/colors are in `issues.json`:
 
 The existing historical-incident form already names `historical-content`; the new country proposal form does not depend on newly created labels to work.
 
-## Preview and approved publication
+## Publishing a future batch
 
 From the repository root, validate the entire batch locally without authentication:
 
@@ -64,10 +64,10 @@ After explicit approval of the titles, bodies and labels, run the following with
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-CommunityIssues.ps1 -Publish -ConfirmRepository Razorsixfive/World.GOV -ApprovedDigest <approved-sha256>
 ```
 
-Run only one publisher at a time. GitHub does not provide an atomic uniqueness constraint for issue creation, so simultaneous publishers can race. Repeated sequential runs skip open or closed matches by stable community marker, exact title, or conservative country-name aliases in titles. Inspect skipped URLs; an unrelated title match can require manual review. Unrelated issues, existing labels and issue state are never modified. The script does not add labels to preexisting issues.
+Run one publisher at a time. Two runs can both check for an issue before either creates it. A later run skips open or closed issues that match the community marker, exact title or a recognized country name in the title. Check the skipped links in case a title matched an unrelated issue. The script only writes new issues and any missing labels.
 
 Writes are never automatically retried. After a lost response, inspect GitHub and rerun: the next complete read can recover a created issue via its marker. Authentication/read/creation/verification failures stop the batch. A partial batch is safe to resume sequentially. Results print created and skipped URLs. No new token, App, workflow, repository variable or permission setting is introduced; use an already authorized account. Commit/merge the linked documentation and template before publishing the invitations.
 
-## Acceptance scope
+## Before opening a pull request
 
-The issue criteria were checked against current country/incident/source schemas and ContentValidator. Requiring at least one sourced incident is the recruitment minimum; it does not pretend the schema alone certifies source quality or forbids every empty manifest. Source review remains human editorial work. No proposed country is implemented by this batch.
+Include at least one sourced incident. CI checks the files against the country, incident and source schemas. A reviewer still needs to read the sources and check that they support the account.

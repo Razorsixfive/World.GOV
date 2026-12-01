@@ -8,8 +8,8 @@
     <p class="archive-reference"><code>@Document.Id</code></p>
     <p class="archive-caption">@T("An invented administrative memo based on public sources.")</p>
     <div class="view-switch archive-controls" role="group" aria-label="@T("Archive presentation")">
-        <button type="button" class="@(!Unredacted ? "selected" : "")" aria-pressed="@(!Unredacted)" @onclick="() => UnredactedChanged.InvokeAsync(false)">@T("Redacted")</button>
-        <button type="button" class="@(Unredacted ? "selected" : "")" aria-pressed="@Unredacted" @onclick="() => UnredactedChanged.InvokeAsync(true)">@T("Unredacted")</button>
+        <button type="button" class="@(!Unredacted ? "selected" : "")" aria-pressed="@(!Unredacted ? "true" : "false")" @onclick="() => UnredactedChanged.InvokeAsync(false)">@T("Redacted")</button>
+        <button type="button" class="@(Unredacted ? "selected" : "")" aria-pressed="@(Unredacted ? "true" : "false")" @onclick="() => UnredactedChanged.InvokeAsync(true)">@T("Unredacted")</button>
     </div>
     <dl class="archive-lines" lang="@DocumentLocale">
         @foreach (var line in Document.Lines)

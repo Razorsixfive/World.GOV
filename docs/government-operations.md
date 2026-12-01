@@ -1,6 +1,6 @@
 # Fictional government: local operation and controlled publication
 
-The implementation runs locally without credentials. The checked-in configuration now enables autonomous execution, observations, GitHub writes and government website publication at the maintainer's request. GitHub repository variables still independently gate live workflows. The [release guide](government-release.md) gives the exact initialization workflow and repository variables; the [implementation checklist](government-implementation.md) records verification status. Nothing in the fictional constitution changes real repository permissions or contributor rights.
+You can run the simulation locally without credentials. On GitHub, repository variables control whether the scheduled workflow runs and whether it reads public activity, publishes issues or updates Pages. Repository permissions and contributor rights follow the project's regular rules. [First deployment](government-release.md) · [Production status](stabilization.md) · [Governance](../GOVERNANCE.md)
 
 ## Local demonstration
 
@@ -65,7 +65,7 @@ Engine limits are schema-bounded configuration. HTTP/publication bounds are revi
 
 The publisher reads bot-authored issues and excludes pull requests. It only updates the title/body of an issue with the configured bot author, exact case marker and fictional title prefix. It does not close issues, label them, comment, merge, change permissions or modify contributor discussions. No repository webhook intake is installed. Canonical reports supply the issue digest; only reports actually included in a batch receive receipts. Older digests remain available in GitHub edit history and the complete public case record.
 
-The publisher durably reserves at most two case IDs before the first write and checkpoints each receipt. Retries within 24 hours resume only that reserved window; they cannot select extra cases. Oldest pending cases are selected first. If a write succeeds but its response or state save is lost, the next run searches for the existing case marker and compares the canonical body before creating/updating. Writes are never blindly retried. Reads retry once for 429/502/503 only, respecting a retry delay up to five seconds. Duplicate case markers, incomplete lookups, conflicting state SHAs and malformed responses fail for review. Mock HTTP tests exercise lost responses and conflicts; live publication has not been exercised.
+The publisher durably reserves at most two case IDs before the first write and checkpoints each receipt. Retries within 24 hours resume only that reserved window; they cannot select extra cases. Oldest pending cases are selected first. If a write succeeds but its response or state save is lost, the next run searches for the existing case marker and compares the canonical body before creating/updating. Writes are never blindly retried. Reads retry once for 429/502/503 only, respecting a retry delay up to five seconds. Duplicate case markers, incomplete lookups, conflicting state SHAs and malformed responses fail for review. Mock HTTP tests exercise lost responses and conflicts; hosted publication evidence is recorded in the [stabilization report](stabilization.md).
 
 ## Public repository event intake
 
@@ -79,7 +79,7 @@ Remote observation polls at most once per 24 hours and persists a longer `X-Poll
 
 Follow [First autonomous deployment](government-release.md). Initialization is manually triggered, idempotent and independent of live activation. The runtime configuration matches the approved enabled profile. The separate deployment profile is never loaded implicitly; repository variables remain independent gates. Do not change permissions or protections to accommodate failed jobs.
 
-Schedules are UTC: preview 06:17, live operation 06:37. DIA uses daily/ISO-weekly/monthly keys; the other six agencies each have a monthly proactive review. Excess due cases defer to the next run within the existing limits. These are periodic operations, not a daemon. GitHub schedules can be delayed or dropped and public schedules can be disabled after inactivity. See [scheduled event rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+Schedules are UTC: preview 06:17, live operation 06:37. DIA uses daily, ISO-weekly and monthly keys. The other six agencies each have a monthly proactive review. Four additional monthly reviews use scenario templates and can continue across UTC dates. Excess due cases defer to the next run within the existing limits. These are periodic operations, not a daemon. GitHub schedules can be delayed or dropped and public schedules can be disabled after inactivity. See [scheduled event rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
 
 ## Future independently authenticated agency apps
 

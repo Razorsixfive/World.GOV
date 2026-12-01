@@ -12,19 +12,29 @@
         <span class="brand-seal" aria-hidden="true">WG</span>
         <span class="brand-copy"><strong>WORLD.GOV</strong><small>@T("PUBLIC SERVICE STATUS")</small></span>
     </a>
-    <nav class="primary-nav" aria-label="@T("Main navigation")">
+    <button type="button" class="site-menu-toggle" @ref="MenuToggle" aria-expanded="@(MobileNavigation ? "true" : "false")"
+        aria-controls="primary-navigation" @onclick="ToggleMobileNavigation" @onclick:stopPropagation>@T("Menu")</button>
+    <nav id="primary-navigation" class="primary-nav @(MobileNavigation ? "nav-visible" : "")" aria-label="@T("Main navigation")">
         <NavLink href="" Match="NavLinkMatch.All">@T("Overview")</NavLink>
-        <details class="nav-group" open="@(OpenNavigation == "history")"><summary @onclick='() => ToggleNavigation("history")' @onclick:preventDefault @onclick:stopPropagation>@T("Historical records")</summary><div>
-            <NavLink href="incidents">@T("Incidents")</NavLink>
-            <NavLink href="history">@T("History")</NavLink>
-            <NavLink href="countries">@T("Countries")</NavLink>
-        </div></details>
+        <div class="nav-group">
+            <button type="button" class="nav-disclosure" @ref="HistoryToggle" aria-expanded='@(OpenNavigation == "history" ? "true" : "false")'
+                    aria-controls="nav-history" @onclick='() => ToggleNavigation("history")' @onclick:stopPropagation>@T("Historical records")</button>
+            <div id="nav-history" hidden='@(OpenNavigation != "history")'>
+                <NavLink href="incidents">@T("Incidents")</NavLink>
+                <NavLink href="history">@T("History")</NavLink>
+                <NavLink href="countries">@T("Countries")</NavLink>
+            </div>
+        </div>
         <NavLink href="government">@T("Government")</NavLink>
-        <details class="nav-group" lang="en" dir="ltr" open="@(OpenNavigation == "developer")"><summary @onclick='() => ToggleNavigation("developer")' @onclick:preventDefault @onclick:stopPropagation>Developer</summary><div>
-            <NavLink href="standards">Standards</NavLink>
-            <NavLink href="government/patterns">Administrative patterns</NavLink>
-            <NavLink href="build">Build console</NavLink>
-        </div></details>
+        <div class="nav-group" lang="en" dir="ltr">
+            <button type="button" class="nav-disclosure" @ref="DeveloperToggle" aria-expanded='@(OpenNavigation == "developer" ? "true" : "false")'
+                    aria-controls="nav-developer" @onclick='() => ToggleNavigation("developer")' @onclick:stopPropagation>Developer</button>
+            <div id="nav-developer" hidden='@(OpenNavigation != "developer")'>
+                <NavLink href="standards">Standards</NavLink>
+                <NavLink href="government/patterns">Administrative patterns</NavLink>
+                <NavLink href="build">Build console</NavLink>
+            </div>
+        </div>
         <NavLink href="about">@T("About")</NavLink>
     </nav>
     <div class="header-tools">
@@ -54,7 +64,7 @@
 
 <footer class="site-footer" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
     <span>@T("World.GOV · Denmark.NET reference module")</span>
-    <span>@T("Independent historical satire") · <a href="about">@T("About & corrections")</a> · v0.4.0</span>
+    <span>@T("Independent historical satire") · <a href="about">@T("About & corrections")</a></span>
 </footer>
 </div>
 
@@ -64,9 +74,37 @@
     private const string LanguageStorageKey = "worldgov.selected-language";
     private string SelectedLocale { get; set; } = EnglishLocale;
     private string? OpenNavigation;
+    private bool MobileNavigation;
+    private ElementReference MenuToggle, HistoryToggle, DeveloperToggle;
+
+    private void ToggleMobileNavigation()
+    {
+        MobileNavigation = !MobileNavigation;
+        OpenNavigation = null;
+    }
+
     private void ToggleNavigation(string menu) => OpenNavigation = OpenNavigation == menu ? null : menu;
-    private void CloseNavigation() => OpenNavigation = null;
-    private void OnNavigationKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseNavigation(); }
+    private void CloseNavigation()
+    {
+        OpenNavigation = null;
+        MobileNavigation = false;
+    }
+
+    private async Task OnNavigationKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape") return;
+        if (OpenNavigation is { } menu)
+        {
+            OpenNavigation = null;
+            await (menu == "history" ? HistoryToggle : DeveloperToggle).FocusAsync();
+        }
+        else if (MobileNavigation)
+        {
+            CloseNavigation();
+            await MenuToggle.FocusAsync();
+        }
+    }
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         CloseNavigation();

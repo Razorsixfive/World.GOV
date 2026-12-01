@@ -1,5 +1,7 @@
 # Institutional dysfunction · revision 3.0
 
+> Revision 3.0 implementation and local verification record. See the [stabilization and release report](stabilization.md) for verified production status.
+
 ## Discovery and implementation ledger
 
 The original registry ends at ADP-017. The table preserves canonical names for extensions and uses the submitted names as searchable aliases. The scenario column identifies the intended execution path. Verification results and remaining work follow the table.

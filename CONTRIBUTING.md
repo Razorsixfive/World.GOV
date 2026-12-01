@@ -1,14 +1,14 @@
 # Contributing
 
-Start with `templates/NO_COUNTRY` for a data-only contribution. No C# project or government automation knowledge is required. The copy-and-fill steps are below. Read [editorial policy](docs/editorial-policy.md) for evidence labels and corrections, and [governance](GOVERNANCE.md) for review and licensing. Run content validation and a solution build before submitting.
+One well-sourced incident is enough for a first pull request. Start with `templates/NO_COUNTRY` and the steps below. Germany is a good example of a country built entirely from JSON and Markdown. [Germany's manifest](countries/germany/country.json)
 
-World.GOV welcomes researchers, students, translators, writers and developers. Historical achievements, successful reforms and functioning institutions are as welcome as administrative failures. One sourced incident is a useful first contribution; a complete national timeline and translations into every language are not required. Check [open country opportunities](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) or [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml). Participation is voluntary; fictional authority does not decide real contributor rights.
+If you’re looking for a topic, pick an open issue or suggest a country. Successful reforms are fair game alongside administrative failures. [Open country issues](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) · [Propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml) · [Smaller first tasks](docs/community/README.md)
 
-For the fictional government, use [the agency contributor guide](docs/contributing/government-agency.md) and `templates/NO_AGENCY`. Data authors can add an office using existing operations; reviewed compile-time handlers provide new behavior. Historical research and translation contributions do not require learning the government engine. See [operating instructions](docs/government-operations.md) and [open implementation work](docs/government-implementation.md) before changing automation or state contracts.
+To add a fictional office, start with `templates/NO_AGENCY` and reuse the existing operations. A new operation needs a reviewed C# handler and tests. [Agency guide](docs/contributing/government-agency.md) · [Operating guide](docs/government-operations.md)
 
 ## Translations
 
-English remains the default for the project, all code, Developer view, simulated commits, GOV diagnostics, compiler/terminal output, and standards. Contributors can translate the public interface in `locales/<locale>.json` and public incident content in its existing `translations` object. Missing translations fall back to English. Start with [the translation guide](docs/contributing/translations.md); adding a language needs no C# or country module. English and Danish are maintained here; other languages are community contributions.
+Translate the public interface in `locales/<locale>.json` or the public text in an incident's `translations` object. A handful of strings is enough to get started. Missing text falls back to English. Developer view, technical output and GOV standards stay in English. [Translation guide](docs/contributing/translations.md)
 
 ## Historical content
 
@@ -20,7 +20,7 @@ English remains the default for the project, all code, Developer view, simulated
 
 ## Country modules and incidents
 
-Before adding content, check the country's `incidents/README.md` and `standards/README.md` indexes and open possible matches. Check other countries for shared events and overlapping rules. Reuse or correct an existing record when it covers the same event and perspective. Keep one short linked row per file: incidents by event start date (then ID), standards by adoption date when known, otherwise ID with the missing chronology stated. Update indexes alongside the records and manifest; keep index READMEs out of `incidentFiles` and `standardFiles`.
+Check the incident and standard indexes before adding a file. If another record already covers the same event from the same perspective, fix it there. Give each file one linked row in its index. Sort incidents by start date and then ID. Sort standards by adoption date where known, or by ID with a note about the missing date. List content files in the manifest and keep index READMEs in their folders.
 
 1. Copy `templates/NO_COUNTRY` to `countries/<slug>`.
 2. Leave `extensionAssembly` null. Use [Germany](countries/germany/country.json) as the data-only example; there is no need to change the solution or application code.
@@ -29,9 +29,9 @@ Before adding content, check the country's `incidents/README.md` and `standards/
 5. Add a GOV standard only when an incident needs one; list it in `standardFiles`. Use typed relations with clear labels; relation targets may belong to another country.
 6. Run `dotnet run --project src/World.GOV.Cli -- validate` and `dotnet build World.GOV.sln`.
 
-The CLI validator checks local data structure and URL shape. Maintainers still review source quality and factual accuracy; the validator does not certify that a source is credible or reachable.
+The CLI checks data structure and URL format. Reviewers check that links work and that the sources support the account. [Editorial policy](docs/editorial-policy.md)
 
-Only if you want reviewed executable fictional policies, follow [the optional extension guide](docs/contributing/country-module.md#optional-executable-extension). [Denmark.NET](src/Denmark.NET/README.md) is that reference path, not a prerequisite for historical research.
+Use Denmark.NET as the example if your country needs an executable fictional policy. [Optional C# extension](docs/contributing/country-module.md#optional-executable-extension) · [Denmark.NET](src/Denmark.NET/README.md)
 
 ## Code and data
 

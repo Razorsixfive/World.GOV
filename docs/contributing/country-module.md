@@ -1,6 +1,6 @@
 # Adding a country module
 
-Historical contributors need only JSON and sources. Start with [the data template](../../templates/NO_COUNTRY), compare [Germany](../../countries/germany/country.json), and propose one sourced incident. No C# project, full national history, government-engine knowledge or complete translation is required. Search existing incidents and open/closed country proposals before starting. Successful reforms and achievements are welcome too.
+Pick one event you can back up with sources. Before starting, check the incident catalog and both open and closed country proposals. One incident is enough to open a pull request. Use Germany as a reference. [Country template](../../templates/NO_COUNTRY) · [Germany's manifest](../../countries/germany/country.json)
 
 1. Create `countries/<slug>/country.json` using `schemas/country-v1.schema.json`.
 2. Keep the stable country ID and slug unique.
@@ -13,7 +13,7 @@ Historical contributors need only JSON and sources. Start with [the data templat
 9. Use typed relations for contextual, causal, or continuity links and write a short label describing the link.
 10. Run `dotnet run --project src/World.GOV.Cli -- validate` and `dotnet build World.GOV.sln`.
 
-Validation confirms structure and reference resolution. It does not replace source review or historical fact-checking.
+The validator checks the file format and resolves references. Check the historical claims and open the sources before submitting. [Editorial policy](../editorial-policy.md)
 
 Keep `extensionAssembly` null for this path. Update the manifest's coverage and linked incident/standard indexes; proposals themselves never belong in the country registry. English content is required; reviewed translations and additional incidents are optional.
 

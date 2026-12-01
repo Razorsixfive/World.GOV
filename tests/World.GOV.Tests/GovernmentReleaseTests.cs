@@ -58,7 +58,8 @@ public sealed partial class GovernmentEngineTests
         Assert.Equal(100, index.Pages[0].Count);
         var portal = await Portal(state);
         var first = await portal.GetGovernmentBatchAsync<PublicCaseSummary>("cases", 0);
-        var second = await portal.GetGovernmentBatchAsync<PublicCaseSummary>("cases", 1);
+        var second = await portal.GetGovernmentBatchAsync<PublicCaseSummary>("cases", 1, first.Index);
+        Assert.Same(first.Index, second.Index);
         Assert.Equal(100, first.Items.Count);
         Assert.NotEmpty(second.Items);
         Assert.Empty(first.Items.Select(x => x.Id).Intersect(second.Items.Select(x => x.Id)));

@@ -21,8 +21,11 @@ public sealed partial class PortalDataService
         if (Manifest?.Datasets.Contains("government/manifest.json") != true) return;
         try
         {
-            var government = await http.GetFromJsonAsync<GovernmentManifest>(Versioned("data/government/manifest.json"), JsonOptions);
-            var agencies = await http.GetFromJsonAsync<PublicAgency[]>(Versioned("data/government/agencies.json"), JsonOptions);
+            var manifestRead = http.GetFromJsonAsync<GovernmentManifest>(Versioned("data/government/manifest.json"), JsonOptions);
+            var agencyRead = http.GetFromJsonAsync<PublicAgency[]>(Versioned("data/government/agencies.json"), JsonOptions);
+            await Task.WhenAll(manifestRead, agencyRead);
+            var government = await manifestRead;
+            var agencies = await agencyRead;
             if (government is null || government.SchemaVersion != 1 || string.IsNullOrWhiteSpace(government.Repository) || government.Executive?.Articles is null ||
                 government.Executive.Titles is null || government.Metrics is null || agencies is null ||
                 agencies.Any(x => x is null || !SafeId(x.Id) || x.Operations is null || x.Policies is null))
@@ -76,10 +79,10 @@ public sealed partial class PortalDataService
         { throw new InvalidDataException("The selected government dataset could not be loaded.", ex); }
     }
 
-    public async Task<(IReadOnlyList<T> Items, PublicIndex Index)> GetGovernmentBatchAsync<T>(string registry, int batch)
+    public async Task<(IReadOnlyList<T> Items, PublicIndex Index)> GetGovernmentBatchAsync<T>(string registry, int batch, PublicIndex? loadedIndex = null)
     {
         if (registry is not "cases" and not "reports" and not "documents" || batch < 0) throw new ArgumentException("Invalid registry batch.");
-        var index = await GetGovernmentDataAsync<PublicIndex>($"{registry}/index.json") ?? throw new InvalidDataException("Missing registry index.");
+        var index = loadedIndex ?? await GetGovernmentDataAsync<PublicIndex>($"{registry}/index.json") ?? throw new InvalidDataException("Missing registry index.");
         if (batch >= index.Pages.Count) return (Array.Empty<T>(), index);
         var page = index.Pages[batch];
         if (!page.Path.StartsWith(registry + "/pages/", StringComparison.Ordinal)) throw new InvalidDataException("Registry partition mismatch.");

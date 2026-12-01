@@ -1,4 +1,6 @@
 @inject PortalDataService Data
+@inject NavigationManager Navigation
+@implements IDisposable
 
 <section class="panel">
     <h2>@T("Administrative Design Patterns")</h2>
@@ -11,11 +13,20 @@
             </select>
         </label>
     </div>
-    @if (!Filtered.Any()) { <p>@T("No matching patterns.")</p> }
-    @foreach (var pattern in Filtered)
+    @{ var matches = Filtered.ToArray(); }
+    <p role="status">@T("{0} matching patterns", matches.Length)</p>
+    @foreach (var pattern in matches)
     {
-        <details class="government-pattern" id="@pattern.Id" @key="pattern.Id">
-            <summary>@pattern.Id · @T(pattern.Name) @if (pattern.Alias is not null) { <span> · @T(pattern.Alias)</span> }</summary>
+        var target = Fragment == "#" + pattern.Id;
+        <details class="government-pattern" id="@pattern.Id" @key="pattern.Id" open="@target">
+            @if (target)
+            {
+                <summary @ref="FragmentSummary">@pattern.Id · @T(pattern.Name) @if (pattern.Alias is not null) { <span> · @T(pattern.Alias)</span> }</summary>
+            }
+            else
+            {
+                <summary>@pattern.Id · @T(pattern.Name) @if (pattern.Alias is not null) { <span> · @T(pattern.Alias)</span> }</summary>
+            }
             <p>@T(pattern.Classification)</p>
             <p>@T(pattern.Behavior)</p>
             <p><strong>@T("Official response")</strong> · @T(pattern.FictionalOutcome)</p>
@@ -51,10 +62,32 @@
     [Parameter] public IReadOnlyList<AdministrativePattern> Patterns { get; set; } = [];
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string Search = "", Agency = "";
-    private string T(string value) => Data.Translate(value, SelectedLocale);
+    private ElementReference FragmentSummary;
+    private string Fragment => Navigation.ToAbsoluteUri(Navigation.Uri).Fragment;
+    private string? OpenedFragment;
+    private string T(string value, params object?[] args) => Data.Translate(value, SelectedLocale, args);
     private void ClearFilters() { Search = Agency = ""; }
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        var uri = Navigation.ToAbsoluteUri(args.Location);
+        if (Navigation.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)) != "government/patterns") return;
+        if (uri.Fragment.Length > 0) ClearFilters();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var fragment = Fragment;
+        if (fragment == OpenedFragment) return;
+        OpenedFragment = fragment;
+        if (Patterns.Any(p => "#" + p.Id == fragment)) await FragmentSummary.FocusAsync();
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
     private IEnumerable<AdministrativePattern> Filtered => Patterns.Where(p =>
         (Agency.Length == 0 || p.Agencies.Contains(Agency)) &&
-        $"{p.Id} {p.Name} {T(p.Name)} {p.Alias} {T(p.Alias ?? "")} {p.Concept} {p.Diagnostic} {T(p.Classification)} {T(p.Behavior)}"
+        $"{p.Id} {p.Name} {T(p.Name)} {p.Alias} {T(p.Alias ?? "")} {p.Concept} {p.Diagnostic} {T(p.Classification)} {T(p.Behavior)} {string.Join(" ", p.HistoricalIncidents)} {string.Join(" ", p.Scenarios)}"
             .Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
 }

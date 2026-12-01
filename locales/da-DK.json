@@ -722,6 +722,12 @@
     "Requests admitted after review": "Anmodninger modtaget efter gennemgangen",
     "Failures after review": "Fejl efter gennemgangen",
     "requests again": "efterspørger igen",
-    "shares assessments with": "deler vurderinger med"
+    "shares assessments with": "deler vurderinger med",
+    "Menu": "Menu",
+    "Government sections": "Regeringens sektioner",
+    "{0} matching patterns": "{0} matchende mønstre",
+    "Explore the fictional government": "Se den fiktive regering",
+    "Find a first contribution": "Find din første opgave",
+    "Recent decisions": "Seneste afgørelser"
   }
 }

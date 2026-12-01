@@ -41,19 +41,28 @@ public sealed partial class PortalDataService(HttpClient http)
         try
         {
             Manifest = await http.GetFromJsonAsync<PublishManifest>($"data/manifest.json?fresh={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", JsonOptions);
-            Countries = await http.GetFromJsonAsync<CountryDefinition[]>(Versioned("data/countries.json"), JsonOptions) ?? [];
-            Sources = await http.GetFromJsonAsync<PublishedSource[]>(Versioned("data/sources/index.json"), JsonOptions) ?? [];
-            if (Manifest?.Datasets.Contains("locales/index.json") == true)
-                WebsiteLocales = await http.GetFromJsonAsync<WebsiteLocale[]>(Versioned("data/locales/index.json"), JsonOptions) ?? [];
-            var incidents = new List<GovernmentIncident>();
-            var timelines = new List<VirtualCommit>();
-            var diagnostics = new List<GovernmentDiagnostic>();
-            foreach (var country in Countries)
-            {
-                incidents.AddRange(await http.GetFromJsonAsync<GovernmentIncident[]>(Versioned($"data/incidents/{country.Id}.json"), JsonOptions) ?? []);
-                timelines.AddRange(await http.GetFromJsonAsync<VirtualCommit[]>(Versioned($"data/timelines/{country.Id}.json"), JsonOptions) ?? []);
-                diagnostics.AddRange(await http.GetFromJsonAsync<GovernmentDiagnostic[]>(Versioned($"data/diagnostics/{country.Id}.json"), JsonOptions) ?? []);
-            }
+            Task<T?> Read<T>(string dataset) => http.GetFromJsonAsync<T>(Versioned("data/" + dataset), JsonOptions);
+            var countries = Read<CountryDefinition[]>("countries.json");
+            var sources = Read<PublishedSource[]>("sources/index.json");
+            var locales = Manifest?.Datasets.Contains("locales/index.json") == true
+                ? Read<WebsiteLocale[]>("locales/index.json") : Task.FromResult<WebsiteLocale[]?>([]);
+            var standards = Read<StandardIndexEntry[]>("standards/index.json");
+            var build = Read<BuildReport>("build-report.json");
+            await Task.WhenAll(countries, sources, locales, standards, build);
+
+            Countries = await countries ?? [];
+            Sources = await sources ?? [];
+            WebsiteLocales = await locales ?? [];
+            Standards = await standards ?? [];
+            BuildReport = await build;
+
+            var incidentReads = Task.WhenAll(Countries.Select(c => Read<GovernmentIncident[]>($"incidents/{c.Id}.json")));
+            var timelineReads = Task.WhenAll(Countries.Select(c => Read<VirtualCommit[]>($"timelines/{c.Id}.json")));
+            var diagnosticReads = Task.WhenAll(Countries.Select(c => Read<GovernmentDiagnostic[]>($"diagnostics/{c.Id}.json")));
+            await Task.WhenAll(incidentReads, timelineReads, diagnosticReads);
+            var incidents = (await incidentReads).SelectMany(items => items ?? []);
+            var timelines = (await timelineReads).SelectMany(items => items ?? []);
+            var diagnostics = (await diagnosticReads).SelectMany(items => items ?? []);
             Incidents = incidents
                 .DistinctBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(incident => incident.Date)
@@ -66,8 +75,6 @@ public sealed partial class PortalDataService(HttpClient http)
                 .ThenBy(commit => commit.Country, StringComparer.Ordinal)
                 .ToArray();
             Diagnostics = diagnostics.OrderBy(diagnostic => diagnostic.Id, StringComparer.Ordinal).ToArray();
-            Standards = await http.GetFromJsonAsync<StandardIndexEntry[]>(Versioned("data/standards/index.json"), JsonOptions) ?? [];
-            BuildReport = await http.GetFromJsonAsync<BuildReport>(Versioned("data/build-report.json"), JsonOptions);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException)
         {

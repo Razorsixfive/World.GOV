@@ -1,12 +1,12 @@
 # Contributing a government agency
 
-Historical countries and fictional agencies are independent extension paths. Historical researchers should continue using [the country guide](country-module.md) and [editorial policy](../editorial-policy.md); they do not need to learn orchestration. Translation contributors use [the existing locale guide](translations.md).
+An agency is usually one JSON file. Give it a job and choose the events it should handle. If you're adding history or translating the site, start with those guides. [Country modules](country-module.md) · [Translations](translations.md)
 
 ## Data-only agency
 
 Copy `templates/NO_AGENCY/agency.json` to `government/agencies/<slug>/agency.json`. Choose a stable uppercase identifier, parent authority, name, mandate, motto and an emblem from the existing original shield symbol set. The default parent is `EXECUTIVE`; agency parent cycles are rejected.
 
-Subscriptions map an event type to an existing registered operation. `nextAgency` and `nextEvent` optionally route another message. Both must be present together and resolve to a known subscription. A simple office needs no C# project, website component or navigation entry. It appears automatically in `government agencies list`, the static export, the organization list and `/government/agencies/<ID>`.
+Each subscription pairs an event with an operation. To hand the case to another office, set both `nextAgency` and `nextEvent` and check that the receiving office subscribes to that event. A valid agency shows up automatically in the CLI, the static export, the organization chart and `/government/agencies/<ID>`.
 
 Operations are registered in `OperationRegistry`: documentation, investigation, legitimacy audit, funding approval/rejection, justification, retention review, committee formation, responsibility referral, success announcement, closure, reopening, budget revision and deadline extension. Manifests cannot specify commands, assemblies, scripts or arbitrary executable handlers. Unknown JSON properties and unknown operation names fail validation.
 

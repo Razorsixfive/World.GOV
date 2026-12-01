@@ -19,8 +19,8 @@ else
             @if (IsEnglishFallback) { <p class="language-fallback-note" role="status">@FallbackMessage</p> }
         </div>
         <div class="view-switch" role="group" aria-label="@T("Incident presentation")">
-            <button class="@(DeveloperView ? "" : "selected")" @onclick="() => DeveloperView = false" aria-pressed="@(!DeveloperView)">@T("Public view")</button>
-            <button class="@(DeveloperView ? "selected" : "")" @onclick="() => DeveloperView = true" aria-pressed="@DeveloperView" lang="en" dir="ltr">Developer view</button>
+            <button class="@(DeveloperView ? "" : "selected")" @onclick="() => DeveloperView = false" aria-pressed="@(!DeveloperView ? "true" : "false")">@T("Public view")</button>
+            <button class="@(DeveloperView ? "selected" : "")" @onclick="() => DeveloperView = true" aria-pressed="@(DeveloperView ? "true" : "false")" lang="en" dir="ltr">Developer view</button>
         </div>
     </section>
 

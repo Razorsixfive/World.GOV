@@ -1,5 +1,7 @@
 # First autonomous deployment
 
+> Initial-deployment runbook retained for new installations. World.GOV’s canonical branch is already initialized. See the [stabilization and release report](stabilization.md) for verified production status.
+
 Status: the maintainer has approved enabling the source configuration. The five runtime switches are now true; the maintainer will run initialization and configure the GitHub variables. No remote workflow or variable was changed by this source edit. The initializer is independent of activation. Neither workflow changes repository settings, branch protections, rulesets, App installations or permissions granted to users.
 
 ## 1. Review and merge source

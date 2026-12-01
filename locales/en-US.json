@@ -722,6 +722,12 @@
     "Requests admitted after review": "Requests admitted after review",
     "Failures after review": "Failures after review",
     "requests again": "requests again",
-    "shares assessments with": "shares assessments with"
+    "shares assessments with": "shares assessments with",
+    "Menu": "Menu",
+    "Government sections": "Government sections",
+    "{0} matching patterns": "{0} matching patterns",
+    "Explore the fictional government": "Explore the fictional government",
+    "Find a first contribution": "Find a first contribution",
+    "Recent decisions": "Recent decisions"
   }
 }

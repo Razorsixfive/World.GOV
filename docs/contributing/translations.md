@@ -1,6 +1,6 @@
 # Contributing translations
 
-English is the project's default language and the source for every translation. The maintainer supports English and Danish. Other languages are community contributions, reviewed through ordinary pull requests; there is no promise that the maintainer can translate or verify them.
+Pick a page or an incident you know well. English is the source text, and missing translations fall back to it. The maintainer supports English and Danish. For other languages, mention in your pull request whether a fluent speaker has reviewed the wording.
 
 ## What can be translated
 

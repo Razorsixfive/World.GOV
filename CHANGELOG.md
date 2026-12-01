@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Proposed 1.0.0 · Government Operational. Problems Remain Unresolved.
+
+- Add compact mobile navigation, visible keyboard focus and correctly announced Public/Developer and archive disclosure states.
+- Reflow historical records, code panels and Danish headings at narrow widths. Keep evidence and country context visible in the incident explorer.
+- Link recent decisions from the government dashboard and make pattern search find historical IDs and scenario names. Open direct links at the corresponding pattern.
+- Fetch independent public datasets concurrently and reuse the validated registry index during pagination.
+- Refresh the contributor entry points, reconcile production status and document release checks and rollback compatibility.
+
+### Features since 0.4.0
+
 - Integrated thirty administrative and intelligence proposals into forty registered patterns. Four bounded monthly cases now preserve agency disagreements, revised performance criteria and synthetic intelligence provenance across UTC dates. The bilingual portal exposes these findings through existing case and investigation views.
 
 - Prepared idempotent dormant canonical initialization, versioned checksummed archival, backup/restore and legacy canonical migration; added a manual initialization workflow and an exact activation runbook without enabling live operations.
