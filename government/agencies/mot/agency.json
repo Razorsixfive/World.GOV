@@ -36,6 +36,41 @@
       "operation": "revolution.announce",
       "nextAgency": null,
       "nextEvent": null
+    },
+    {
+      "eventType": "reform.return",
+      "operation": "reform.return",
+      "nextAgency": "MOT",
+      "nextEvent": "reform.correct"
+    },
+    {
+      "eventType": "reform.correct",
+      "operation": "reform.correct"
+    },
+    {
+      "eventType": "application.return",
+      "operation": "application.return"
+    },
+    {
+      "eventType": "law.election",
+      "operation": "law.election",
+      "nextAgency": "MOT",
+      "nextEvent": "law.attribute",
+      "nextDay": true
+    },
+    {
+      "eventType": "law.attribute",
+      "operation": "law.attribute",
+      "nextAgency": "MOT",
+      "nextEvent": "law.revise"
+    },
+    {
+      "eventType": "law.revise",
+      "operation": "law.revise"
+    },
+    {
+      "eventType": "signal.deny",
+      "operation": "signal.deny"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -65,6 +100,26 @@
       "id": "revolution.announce.1",
       "operation": "revolution.announce",
       "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
+    },
+    {
+      "id": "reform.correct.1",
+      "operation": "reform.correct",
+      "body": "REVISED PERFORMANCE CERTIFICATE\n{decision}\nCase {case} began with this instruction: {problem} The revised certificate is valid from the date of measurement."
+    },
+    {
+      "id": "reform.correct.2",
+      "operation": "reform.correct",
+      "body": "RETURN ON THE REDUCTION MANDATE\n{decision}\n{committeeCount} committees contributed to this determination. Filed by {agency} under {case}."
+    },
+    {
+      "id": "application.return.1",
+      "operation": "application.return",
+      "body": "SERVICE AVAILABILITY RETURN\n{decision}\nOriginal service request: {problem} The applicant remains represented in case {case}."
+    },
+    {
+      "id": "application.return.2",
+      "operation": "application.return",
+      "body": "COMPLAINT INTAKE BULLETIN\n{decision}\nCase {case} has passed its administrative review. The return measures accepted submissions."
     }
   ]
 }

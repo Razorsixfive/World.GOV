@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-025",
+  "name": "Administrative Zombie Process",
+  "classification": "Administrative behavior",
+  "intent": "A terminated office retains funded positions and files another report under its old mandate.",
+  "motivation": "An institution is officially terminated but continues to receive funding and generate reports.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-003",
+    "DK:GOV-007"
+  ],
+  "concept": "Incomplete process termination and orphaned resources",
+  "diagnostic": "ZombieDepartmentDetected",
+  "behavior": "A terminated office retains funded positions and files another report under its old mandate.",
+  "example": "if (office.Terminated && office.Posts > 0) reports.Append(office.Return());",
+  "fictionalOutcome": "Institutional continuity confirmed.",
+  "actualConsequence": "The closed office files a funded return in a later decision.",
+  "failureMode": "A closure certificate and evidence of continuing activity are both valid records.",
+  "verification": "Read the termination finding and the subsequent funded return together.",
+  "agencies": [
+    "MFA",
+    "MOT"
+  ],
+  "relatedPatterns": [
+    "ADP-023",
+    "ADP-021"
+  ],
+  "scenarios": [
+    "efficiency-reform"
+  ]
+}

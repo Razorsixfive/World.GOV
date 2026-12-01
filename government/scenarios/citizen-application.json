@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "citizen-application",
+  "description": "Fictional monthly review continued through ordinary agency events.",
+  "cases": [
+    {
+      "id": "APP-001",
+      "title": "Application for a prerequisite certificate",
+      "problem": "Obtain both certificates and complete the fictional application.",
+      "agency": "BPA",
+      "eventType": "application.file",
+      "patterns": [
+        "ADP-024",
+        "ADP-027",
+        "ADP-029",
+        "ADP-030",
+        "ADP-031"
+      ]
+    }
+  ]
+}

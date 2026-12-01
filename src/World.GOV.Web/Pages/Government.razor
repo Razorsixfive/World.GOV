@@ -38,7 +38,7 @@ else
             <section class="panel"><h2>@T("Agency activity")</h2><dl class="government-values"><dt>@T("Cases")</dt><dd>@agency.Cases</dd><dt>@T("Reports")</dt><dd>@agency.Reports</dd><dt>@T("Administrative decisions")</dt><dd>@agency.Decisions</dd><dt>@T("Fictional allocations")</dt><dd>@N(agency.Allocated)</dd></dl><p>@T("Derived from approved fictional records.")</p>
             <dl class="government-values">@foreach (var metric in agency.Metrics) { <dt>@T(metric.Name)</dt><dd>@N(metric.Value) @T(metric.Unit)</dd> }</dl>
             <h3>@T("Related agencies")</h3><p>@foreach (var related in agency.RelatedAgencies) { <a class="detail-chip" href="@($"government/agencies/{related}")">@related</a> }</p>
-            <h3>@T("Related administrative patterns")</h3><ul>@foreach (var pattern in Patterns.Where(x => x.Agencies.Contains(agency.Id))) { <li><a href="@($"government/patterns#{pattern.Id}")">@pattern.Id · @pattern.Name</a></li> }</ul>
+            <h3>@T("Related administrative patterns")</h3><ul>@foreach (var pattern in Patterns.Where(x => x.Agencies.Contains(agency.Id))) { <li><a href="@($"government/patterns#{pattern.Id}")">@pattern.Id · @T(pattern.Name)</a></li> }</ul>
             @foreach (var entry in Activity.Where(x => x.Event.Recipient == agency.Id).Take(10)) { <p><a href="@($"government/cases/{entry.Event.CaseId}")">@(Cases.FirstOrDefault(c => c.Id == entry.Event.CaseId)?.PublicReference ?? entry.Event.CaseId)</a> · @entry.Event.At.ToString("u") · @T(entry.Status)</p> }</section>
         }
     }
@@ -51,7 +51,7 @@ else
             <section class="panel"><p class="eyebrow">@record.Id · @T(record.Origin)</p><h2>@T(record.Title)</h2>@if (Developer) { <p lang="en">Canonical ID: <code>@record.Id</code></p> }<p>@T(record.OriginalProblem)</p><p><strong>@T("Administrative status"):</strong> @T(record.Status)</p><p><strong>@T("Underlying problem solved"):</strong> @T(record.ProblemSolved ? "Yes" : "No")</p><p>@T("Participating agencies"): @string.Join(" · ", record.ParticipatingAgencies)</p><p>@T("Fictional classification"): @T(record.Classification)</p><label class="government-mode" lang="en"><input type="checkbox" @bind="Developer" /> Developer view</label></section>
             <section class="panel"><h2>@T("Related records")</h2><p>@T("Responsible agency"): <a href="@($"government/agencies/{record.AssignedAgency}")">@record.AssignedAgency</a></p><p lang="en">@string.Join(" · ", record.Policies)</p>
             @if (Case.RepositoryEvents?.Count > 0) { <h3>@T("Observed repository events")</h3><p>@T("These links describe observed public metadata. The administrative response is fictional.")</p><ul>@foreach (var observed in Case.RepositoryEvents) { <li><a href="@observed.Url" lang="en" rel="noopener noreferrer">@observed.Type · @observed.Action</a> · @observed.At.ToString("u")</li> }</ul> }
-            <h3>@T("Related administrative patterns")</h3><ul>@foreach (var pattern in Patterns.Where(x => record.Patterns.Contains(x.Id) || x.Policies.Intersect(record.Policies).Any() && x.Agencies.Intersect(record.ParticipatingAgencies).Any())) { <li><a href="@($"government/patterns#{pattern.Id}")" lang="en">@pattern.Id · @pattern.Name</a></li> }</ul>
+            <h3>@T("Related administrative patterns")</h3><ul>@foreach (var pattern in Patterns.Where(x => record.Patterns.Contains(x.Id) || x.Policies.Intersect(record.Policies).Any() && x.Agencies.Intersect(record.ParticipatingAgencies).Any())) { <li><a href="@($"government/patterns#{pattern.Id}")">@pattern.Id · @T(pattern.Name)</a></li> }</ul>
             <h3>@T("Official fictional reports")</h3><ul>@foreach (var report in Case.Reports) { <li><a href="@($"government/reports/{report.Id}")" lang="en">@report.Agency · @report.Title</a></li> }</ul>
             @if (Case.GitHubReferences?.Count > 0) { <h3>@T("Public GitHub references")</h3><ul>@foreach (var url in Case.GitHubReferences) { <li><a href="@url" rel="noopener noreferrer">@T("Published fictional case")</a></li> }</ul> }</section>
             @if (record.HistoricalIncidents.Count > 0)
@@ -64,6 +64,7 @@ else
                 @foreach (var entry in project.History) { <li><h3>@entry.ContractorId · @T(entry.Status)</h3><time>@entry.At.ToString("u")</time><p>@T("Workers retained"): @entry.RetainedWorkers / @project.Plan.OriginalWorkers · @T("Replacement workers"): @entry.ReplacementWorkers</p><p>@T("Workforce"): @entry.WorkforceId</p></li> }
                 </ol></section>
             }
+            <InstitutionalFindings Case="Case" />
             <section class="panel"><h2>@T("Agency records")</h2>
                 @foreach (var evidence in record.Evidence) { <article lang="en"><h3>@evidence.ThreatAssessment</h3><p>@evidence.Finding</p><p>@evidence.Provenance</p><code>@evidence.SourceType · @evidence.SourceEventId</code></article> }
                 @foreach (var funding in record.Funding) { <p lang="en">@funding.Agency · @funding.RequestedBy · @funding.Outcome · @funding.Allocated / @funding.Requested · @funding.At.ToString("u")</p> }
@@ -75,7 +76,7 @@ else
                 <section class="panel"><h2>@T("Budget history")</h2><dl class="government-values"><dt>@T("Originally approved")</dt><dd>@N(record.Budget.Approved)</dd><dt>@T("Simulated expenditure")</dt><dd>@N(record.Budget.Expenditure)</dd><dt>@T("Original overrun")</dt><dd>@N(record.Budget.OriginalOverrun)</dd><dt>@T("Reporting baseline")</dt><dd>@N(record.Budget.ReportingBaseline)</dd><dt>@T("Reported overrun")</dt><dd>@N(record.Budget.ReportedOverrun)</dd><dt>@T("Money recovered")</dt><dd>@N(record.Budget.RecoveredMoney)</dd></dl>@foreach (var revision in record.Budget.Revisions) { <p>@revision.PreviousBaseline → @revision.RevisedBaseline · @T(revision.Reason)</p> }</section>
                 <section class="panel"><h2>@T("Deadline history")</h2><p>@T("Original deadline"): <time>@record.OriginalDeadline.ToString("yyyy-MM-dd")</time></p><p>@T("Current deadline"): <time>@record.CurrentDeadline.ToString("yyyy-MM-dd")</time></p>@foreach (var revision in record.DeadlineRevisions) { <p>@revision.PreviousDeadline.ToString("yyyy-MM-dd") → @revision.RevisedDeadline.ToString("yyyy-MM-dd")</p><p>@T(revision.Reason)</p> }</section>
             </div>
-            <section class="panel"><h2>@T("Administrative timeline")</h2><ol class="government-timeline">@foreach (var decision in Case.Timeline) { <li><time>@decision.Event.At.ToString("u")</time><h3>@decision.Event.Recipient · @T(decision.Status)</h3><p>@T(decision.Explanation)</p>@if (Developer) { <div lang="en" dir="ltr"><code>@decision.Event.Type / @decision.Operation</code><p>@decision.PreviousStatus → @decision.Status</p><p>Correlation: @decision.Event.CorrelationId · Causation: @decision.Event.CausationId · Depth: @decision.Event.Depth</p><p>@string.Join(" · ", decision.Policies)</p></div> }</li> }</ol></section>
+            <section class="panel"><h2>@T("Administrative timeline")</h2><ol class="government-timeline">@foreach (var decision in Case.Timeline) { <li><time>@decision.Event.At.ToString("u")</time><h3>@decision.Event.Recipient · @T(decision.Status)</h3>@if (decision.Finding is null || Developer) { <p>@T(decision.Explanation)</p> }@if (Developer) { <div lang="en" dir="ltr"><code>@decision.Event.Type / @decision.Operation</code><p>@decision.PreviousStatus → @decision.Status</p><p>Correlation: @decision.Event.CorrelationId · Causation: @decision.Event.CausationId · Depth: @decision.Event.Depth</p><p>@string.Join(" · ", decision.Policies)</p></div> }</li> }</ol></section>
         }
     }
     else if (DocumentId is not null)
@@ -125,11 +126,7 @@ else
     }
     else if (Section == "patterns")
     {
-        <section class="panel" lang="en" dir="ltr"><h2>Administrative Design Patterns</h2><p>Committee of Forty-Seven — Patterns of Enterprise Bureaucracy.</p>@foreach (var pattern in Patterns) { <details class="government-pattern" id="@pattern.Id"><summary>@pattern.Id · @pattern.Name</summary><p>@pattern.Intent</p><p>@pattern.Motivation</p><p>@pattern.Applicability</p><code>@pattern.Example</code><p>@pattern.FictionalOutcome</p><p>@pattern.ActualConsequence</p><p>Failure mode: @pattern.FailureMode</p><p>Agencies: @string.Join(", ", pattern.Agencies) · Policies: @string.Join(", ", pattern.Policies)</p><p>@pattern.Verification</p><p>@pattern.Behavior</p>
-            @foreach (var incident in pattern.HistoricalIncidents) { <p><a href="@($"incident/{incident}")">@T("Historical inspiration"): @incident</a></p> }
-            @foreach (var scenario in pattern.Scenarios) { <p>Local scenario: <code>government scenario run @scenario --dry-run</code></p> }
-            @if (pattern.Scenarios.Count > 0) { <p><a href="@($"government/cases?pattern={pattern.Id}")">@T("Explore published scenario cases")</a> · @T("Scenario configuration does not imply a production execution.")</p> }
-            </details> }</section>
+        <AdministrativePatterns Patterns="Patterns" />
     }
     else if (Section == "community") { <CommunityContribution /> }
     else if (Section == "revolutions")

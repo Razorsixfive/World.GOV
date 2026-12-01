@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "intelligence-review",
+  "description": "Fictional monthly review continued through ordinary agency events.",
+  "cases": [
+    {
+      "id": "INT-001",
+      "title": "Independent verification of the synthetic signal register",
+      "problem": "Obtain an independent assessment of a fictional signal.",
+      "agency": "DOJ",
+      "eventType": "signal.request",
+      "patterns": [
+        "ADP-032",
+        "ADP-033",
+        "ADP-034",
+        "ADP-035",
+        "ADP-036",
+        "ADP-037",
+        "ADP-038",
+        "ADP-008",
+        "ADP-039",
+        "ADP-040"
+      ]
+    }
+  ]
+}

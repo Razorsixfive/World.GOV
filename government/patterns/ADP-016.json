@@ -6,17 +6,27 @@
   "intent": "Generate more fictional work from completed administrative work.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Generate more fictional work from completed administrative work.",
-  "example": "committee.establish",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "Durable queues remain bounded independently of fictional budgets.",
-  "failureMode": "Durable queues remain bounded independently of fictional budgets.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "Every unresolved committee requests two successors. A single ledger entry records the theoretical new workload.",
+  "example": "forecast = Math.Min(capacity, 2 * previousForecast);",
+  "fictionalOutcome": "Recruit additional administrative personnel.",
+  "actualConsequence": "Each review doubles a forecast while appending at most one representative committee.",
+  "failureMode": "Forecast demand can exceed the physical committee register.",
+  "verification": "Two oversight decisions forecast two and then four successors. Neither decision queues a message for each forecast committee.",
   "agencies": [
-    "BPA"
+    "BPA",
+    "MFA"
   ],
   "policies": [
     "DK:GOV-005"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-003",
+    "ADP-023"
+  ],
+  "concept": "Exponential process creation and resource exhaustion",
+  "diagnostic": "AdministrativeResourceExhaustion",
+  "scenarios": [
+    "efficiency-reform"
+  ],
+  "alias": "Bureaucratic Fork Bomb"
 }

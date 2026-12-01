@@ -60,6 +60,32 @@
       "operation": "revolution.assess",
       "nextAgency": "MOT",
       "nextEvent": "revolution.proclamation"
+    },
+    {
+      "eventType": "signal.detect",
+      "operation": "signal.detect",
+      "nextAgency": "DIA",
+      "nextEvent": "signal.review"
+    },
+    {
+      "eventType": "signal.review",
+      "operation": "signal.review",
+      "nextAgency": "DIA",
+      "nextEvent": "signal.verify",
+      "nextDay": true
+    },
+    {
+      "eventType": "signal.verify",
+      "operation": "signal.verify",
+      "nextAgency": "DIA",
+      "nextEvent": "signal.classify"
+    },
+    {
+      "eventType": "signal.classify",
+      "operation": "signal.classify",
+      "nextAgency": "MFA",
+      "nextEvent": "signal.fund",
+      "nextDay": true
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -112,6 +138,28 @@
       "id": "revolution.assess.1",
       "operation": "revolution.assess",
       "body": "OFFICIAL FICTIONAL COMMUNITY RECORD\n{decision}\n{problem}\nCase {case}; received from {previousAgency}. Issued by {agency}."
+    },
+    {
+      "id": "signal.verify.1",
+      "operation": "signal.verify",
+      "body": "SOURCE VERIFICATION RETURN\n{decision}\nCase {case}. The issuing desk has supplied both the question and its corroboration."
+    },
+    {
+      "id": "signal.verify.2",
+      "operation": "signal.verify",
+      "body": "SECOND OPINION ON THE FIRST OPINION\n{decision}\n{agency} received the review from {previousAgency}. Both dossiers have been retained in {case}."
+    }
+  ],
+  "intelligenceDesks": [
+    {
+      "id": "SIM-ANALYSIS",
+      "role": "assessment",
+      "clearance": 1
+    },
+    {
+      "id": "SIM-REVIEW",
+      "role": "verification",
+      "clearance": 2
     }
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-035",
+  "name": "Quantum Double Agent",
+  "classification": "Fictional intelligence",
+  "intent": "A generated liaison identity has two institutional sponsors. The register cannot resolve a sole employer.",
+  "motivation": "A fictional intelligence agent serves multiple agencies, making institutional loyalty impossible to resolve.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Ambiguous identity resolution, conflicting ownership and inconsistent authorization context",
+  "diagnostic": "AgentIdentityAmbiguous",
+  "behavior": "A generated liaison identity has two institutional sponsors. The register cannot resolve a sole employer.",
+  "example": "loyalty = sponsors.Count == 1 ? sponsors[0] : null;",
+  "fictionalOutcome": "Agent promoted due to extensive international experience.",
+  "actualConsequence": "Two desk identifiers sponsor the same synthetic liaison.",
+  "failureMode": "The register cannot identify a sole employer.",
+  "verification": "Inspect the two employers of SIM-LIAISON. Neither is recorded as sole employer.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-018",
+    "ADP-039"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "legislative-modernization",
+  "description": "Fictional monthly review continued through ordinary agency events.",
+  "cases": [
+    {
+      "id": "LAW-001",
+      "title": "Modernization of the legacy permit rule",
+      "problem": "Replace the original permit rule and deliver a common housing policy.",
+      "agency": "DOJ",
+      "eventType": "law.wrap",
+      "patterns": [
+        "ADP-018",
+        "ADP-009",
+        "ADP-019",
+        "ADP-010",
+        "ADP-020",
+        "ADP-022",
+        "ADP-004",
+        "ADP-026",
+        "ADP-028"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-029",
+  "name": "Bureaucratic Retry Storm",
+  "classification": "Administrative behavior",
+  "intent": "Each review of a blocked application asks for the same missing form and increments the recorded attempt count.",
+  "motivation": "When an application fails, citizens are repeatedly instructed to submit the same documentation.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005"
+  ],
+  "concept": "Unbounded retries, missing backoff and repeated failed operations",
+  "diagnostic": "RetryLimitNotImplemented",
+  "behavior": "Each review of a blocked application asks for the same missing form and increments the recorded attempt count.",
+  "example": "attempts.Record(application.Id, missingForm);",
+  "fictionalOutcome": "Additional documentation is required.",
+  "actualConsequence": "The same certificate is requested twice across separate review dates.",
+  "failureMode": "Repeated processing consumes the allowance without producing a certificate.",
+  "verification": "Follow both requests for FORM-B across the UTC boundary. The repeat count ends at two.",
+  "agencies": [
+    "BPA",
+    "DEA"
+  ],
+  "relatedPatterns": [
+    "ADP-024",
+    "ADP-002"
+  ],
+  "scenarios": [
+    "citizen-application"
+  ]
+}

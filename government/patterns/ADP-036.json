@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-036",
+  "name": "Surveillance Storage Overflow",
+  "classification": "Fictional intelligence",
+  "intent": "The analysis queue grows by synthetic intake minus completed reviews. The archive stores only the counts.",
+  "motivation": "An intelligence service collects more fictional information than it can process.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000",
+    "DK:GOV-003"
+  ],
+  "concept": "Storage exhaustion, ingestion bottlenecks and insufficient analytical throughput",
+  "diagnostic": "IntelligenceStorageExhausted",
+  "behavior": "The analysis queue grows by synthetic intake minus completed reviews. The archive stores only the counts.",
+  "example": "backlog = Math.Min(capacity, backlog + received - analyzed);",
+  "fictionalOutcome": "Expand collection capabilities.",
+  "actualConsequence": "Unanalyzed signals exceed the simulated storage allowance.",
+  "failureMode": "The analysis queue grows even after the intake office meets its quota.",
+  "verification": "Subtract analyzed signals from received signals and compare the result with the backlog counter.",
+  "agencies": [
+    "DIA",
+    "MFA"
+  ],
+  "relatedPatterns": [
+    "ADP-023",
+    "ADP-038"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

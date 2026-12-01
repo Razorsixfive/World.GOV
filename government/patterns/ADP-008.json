@@ -6,17 +6,28 @@
   "intent": "Explain a fictional failure as expected administrative behavior.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Explain a fictional failure as expected administrative behavior.",
-  "example": "justification.issue",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "The original failure remains recorded.",
-  "failureMode": "The original failure remains recorded.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "A failed verification remains in the operational journal while the public affairs office denies the operation existed.",
+  "example": "statements.Append(Deny(failedOperation.Id));",
+  "fictionalOutcome": "We cannot comment on an operation that never occurred.",
+  "actualConsequence": "The ministry’s denial follows a signed finding of failed verification.",
+  "failureMode": "The public statement cannot establish what the verification desk actually found.",
+  "verification": "Read the missing certificate finding alongside the Ministry of Truth’s denial. The operational record survives.",
   "agencies": [
-    "DOJ"
+    "DOJ",
+    "DIA",
+    "MOT"
   ],
   "policies": [
     "DK:GOV-000"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-018",
+    "ADP-028"
+  ],
+  "concept": "Exception swallowing, error suppression and misleading success reporting",
+  "diagnostic": "OperationOfficiallyNonexistent",
+  "scenarios": [
+    "intelligence-review"
+  ],
+  "alias": "Diplomatic Exception Handler"
 }

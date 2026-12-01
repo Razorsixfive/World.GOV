@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-031",
+  "name": "Administrative Circuit Breaker",
+  "classification": "Administrative behavior",
+  "intent": "After repeated application failures the fictional intake closes. The service report counts failures received after closure.",
+  "motivation": "When a government service experiences too many failures, citizen access is disabled. The absence of further requests is interpreted as operational success.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005",
+    "DK:GOV-007"
+  ],
+  "concept": "Circuit breakers, misleading health metrics and availability trade-offs",
+  "diagnostic": "CitizenAccessTemporarilyUnavailable",
+  "behavior": "After repeated application failures the fictional intake closes. The service report counts failures received after closure.",
+  "example": "service.OpenCircuit(); bulletin.CountFailuresSinceClosure();",
+  "fictionalOutcome": "No further service failures have been reported.",
+  "actualConsequence": "Closing the fictional counter reduces admitted requests to zero.",
+  "failureMode": "A count of observed failures rewards a service for refusing to serve.",
+  "verification": "Compare the underlying availability flag with the reported health flag after intake closes.",
+  "agencies": [
+    "BPA",
+    "MOT"
+  ],
+  "relatedPatterns": [
+    "ADP-027",
+    "ADP-011"
+  ],
+  "scenarios": [
+    "citizen-application"
+  ]
+}

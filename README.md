@@ -7,7 +7,7 @@ Come for the bugs. Stay for the history.
 
 World.GOV is an open-source C# project that presents sourced historical events through an enterprise software metaphor. Each record keeps its historical account, uncertainty, sources, and fictional implementation details in separate fields. Denmark is the reference module; a data-only Germany module demonstrates the shared country contract.
 
-The new fictional global administration adds a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are explicitly fictional and separate from sourced history, real repository governance and actual build health. The runtime configuration enables autonomous capabilities; GitHub repository variables independently gate live execution and publication. See the [release checklist](docs/government-implementation.md) for verified implementation and pending authorized hosted execution.
+The fictional global administration has a configurable Supreme Dictator, seven agencies and a bounded simulation of interdepartmental bureaucracy. Its cases, money, reports and constitutional authority are fictional. GitHub repository variables govern live execution and publication. The [operating guide](docs/government-operations.md) describes the schedule, canonical state and publication limits.
 
 Run [Start World.GOV.cmd](Start%20World.GOV.cmd) on Windows, then [try the four-event introductory tour](http://localhost:5255/start). See [local setup](#build-and-run-locally) for other platforms.
 
@@ -25,7 +25,8 @@ Local government preview with five initial fictional cases and reports. Operatio
 - A site-wide language chooser, English and Danish public-interface catalogs, Danish translations for Denmark's and Germany's incident records, and English fallback for missing text. Developer view, code, simulated commits, diagnostics, build output, and GOV standards stay English.
 - Fictional archive memos with reversible redactions, starting with REGAN Vest: reveal the full text or restore the black bars while the historical account and sources remain visible.
 - GitHub Actions for build, content validation, static export, web publish, and GitHub Pages deployment from `main`.
-- Data-first agency manifests, sixteen administrative patterns, five DIA bootstrap cases and a twelve-operation complaint scenario with persistent audits and preserved original budgets/deadlines.
+- Forty registered administrative patterns, five DIA bootstrap cases and a twelve-operation complaint scenario with persistent audits and preserved original budgets and deadlines.
+- Four monthly reviews follow a citizen application, a committee reduction mandate, a legislative reform and a synthetic intelligence assessment across UTC dates. The [implementation report](docs/institutional-dysfunction.md) maps all thirty proposals to their registry entries and shows what each agency records.
 - Government pages for the executive, agency directory, filtered cases/activity, financial reporting, deadlines, reports, news, transparency and observed public forks. Public English/Danish text uses the existing locale system.
 - A credential-free local simulation CLI, atomic local state, opt-in SHA-checked state-branch persistence and a bounded, recoverable issue publisher. Disabled workflows prepare simulation previews and explicitly coordinated Pages publication.
 

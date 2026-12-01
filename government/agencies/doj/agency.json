@@ -23,6 +23,42 @@
       "operation": "justification.issue",
       "nextAgency": "DEA",
       "nextEvent": "procurement.deadline"
+    },
+    {
+      "eventType": "reform.justify",
+      "operation": "justification.issue",
+      "nextAgency": "DEA",
+      "nextEvent": "reform.renew"
+    },
+    {
+      "eventType": "application.review",
+      "operation": "justification.issue",
+      "nextAgency": "MOT",
+      "nextEvent": "application.return"
+    },
+    {
+      "eventType": "law.wrap",
+      "operation": "law.wrap",
+      "nextAgency": "BPA",
+      "nextEvent": "law.permit"
+    },
+    {
+      "eventType": "law.freeze",
+      "operation": "law.freeze",
+      "nextAgency": "MFA",
+      "nextEvent": "law.wait"
+    },
+    {
+      "eventType": "signal.request",
+      "operation": "justification.issue",
+      "nextAgency": "DIA",
+      "nextEvent": "signal.detect"
+    },
+    {
+      "eventType": "signal.legality",
+      "operation": "justification.issue",
+      "nextAgency": "MOT",
+      "nextEvent": "signal.deny"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -30,6 +66,16 @@
     {
       "cadence": "monthly",
       "eventType": "justification.requested"
+    },
+    {
+      "cadence": "monthly",
+      "eventType": "law.wrap",
+      "scenario": "legislative-modernization"
+    },
+    {
+      "cadence": "monthly",
+      "eventType": "signal.request",
+      "scenario": "intelligence-review"
     }
   ],
   "reportVariants": [

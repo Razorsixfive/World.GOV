@@ -131,6 +131,19 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Require(state.Audit.All(x => state.ProcessedEvents.Contains(x.Id) && x.Id == x.Event.Id), "audit/dedup mismatch");
         Require(state.ProcessedEvents.All(x => state.Audit.Any(y => y.Id == x)), "processed event without audit");
         Require(state.Reports.All(x => cases.Contains(x.CaseId) && agencies.Contains(x.Agency)), "unknown report references");
+        var reportById = state.Reports.ToDictionary(r => r.Id, StringComparer.Ordinal);
+        foreach (var decision in state.Audit.Where(d => d.Finding is not null))
+        {
+            var finding = decision.Finding!;
+            var reportId = GovernmentEngine.StableId(decision.Id, "report");
+            Require(reportById.TryGetValue(reportId, out var signed) && signed.CaseId == decision.Event.CaseId &&
+                signed.Agency == decision.Event.Recipient, "finding lacks its issuing report");
+            Require(finding.Measures.Count <= 24 && finding.Links.Count <= 16 &&
+                finding.Links.Distinct().Count() == finding.Links.Count, "invalid institutional finding");
+            foreach (var link in finding.Links.Where(l => l.Kind is "cites report" or "reinterprets" or "revises"))
+                Require(link.From == reportId && link.To != reportId && reportById.TryGetValue(link.To, out var earlier) &&
+                    earlier.CaseId == decision.Event.CaseId && earlier.At <= decision.Event.At, "invalid report provenance");
+        }
         foreach (var observation in state.Observations)
         {
             Require(cases.Contains(observation.CaseId) && System.Text.RegularExpressions.Regex.IsMatch(observation.Id, "^ADM-[A-F0-9]{24}$"), "invalid observation reference");

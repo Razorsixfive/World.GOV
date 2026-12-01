@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-027",
+  "name": "Regulatory Rate Limiting",
+  "classification": "Administrative behavior",
+  "intent": "The intake office accepts one fictional complaint and counts only accepted complaints in its performance return.",
+  "motivation": "The government reduces the number of complaints by limiting how many complaints citizens may submit.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005",
+    "DK:GOV-007"
+  ],
+  "concept": "Rate limiting, throttling and suppression of monitoring signals",
+  "diagnostic": "CitizenFeedbackRateExceeded",
+  "behavior": "The intake office accepts one fictional complaint and counts only accepted complaints in its performance return.",
+  "example": "accepted = Math.Min(attempted, quota);",
+  "fictionalOutcome": "Complaint volume has decreased significantly.",
+  "actualConsequence": "The complaint register reports one acceptance and retains the rejected attempts.",
+  "failureMode": "A published acceptance count understates the demand for the service.",
+  "verification": "Attempted complaints equal accepted plus rejected complaints, even in a return that publishes only accepted complaints.",
+  "agencies": [
+    "BPA",
+    "MOT"
+  ],
+  "relatedPatterns": [
+    "ADP-031",
+    "ADP-012"
+  ],
+  "scenarios": [
+    "citizen-application"
+  ]
+}

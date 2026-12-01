@@ -23,6 +23,24 @@
       "operation": "deadline.extend",
       "nextAgency": "DPA",
       "nextEvent": "procurement.retention"
+    },
+    {
+      "eventType": "reform.renew",
+      "operation": "deadline.extend",
+      "nextAgency": "BPA",
+      "nextEvent": "reform.review"
+    },
+    {
+      "eventType": "application.defer",
+      "operation": "deadline.extend",
+      "nextAgency": "BPA",
+      "nextEvent": "application.resubmit"
+    },
+    {
+      "eventType": "reform.renew-again",
+      "operation": "deadline.extend",
+      "nextAgency": "MFA",
+      "nextEvent": "reform.retain"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",

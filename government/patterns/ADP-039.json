@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-039",
+  "name": "Intelligence Split Brain",
+  "classification": "Fictional intelligence",
+  "intent": "Two desks sign incompatible assessments of the same synthetic signals. Both assessments remain authoritative in their own offices.",
+  "motivation": "Two intelligence authorities reach incompatible conclusions while both maintain that their assessment is authoritative.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Split-brain distributed systems and conflicting authoritative state",
+  "diagnostic": "IntelligenceConsensusUnavailable",
+  "behavior": "Two desks sign incompatible assessments of the same synthetic signals. Both assessments remain authoritative in their own offices.",
+  "example": "consensus = signed.Select(a => a.Level).Distinct().Count() == 1;",
+  "fictionalOutcome": "National security is simultaneously stable and critically threatened.",
+  "actualConsequence": "The case preserves the critical and stable assessments under separate signatures.",
+  "failureMode": "Reading only one assessment gives a misleading impression of consensus.",
+  "verification": "Compare the two desk signatures on CRITICAL and STABLE assessments and the resulting change in institutional trust.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-034",
+    "ADP-026"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

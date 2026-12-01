@@ -117,6 +117,9 @@
                 "type": "null"
               }
             ]
+          },
+          "nextDay": {
+            "type": "boolean"
           }
         }
       },
@@ -149,6 +152,10 @@
           "eventType": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9.-]{1,79}$"
+          },
+          "scenario": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.-]{1,79}$"
           }
         }
       }
@@ -177,6 +184,40 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          }
+        }
+      }
+    },
+    "intelligenceDesks": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "clearance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SIM-[A-Z0-9-]{1,40}$"
+          },
+          "role": {
+            "enum": [
+              "assessment",
+              "verification"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,3}$"
+          },
+          "clearance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
           }
         }
       }

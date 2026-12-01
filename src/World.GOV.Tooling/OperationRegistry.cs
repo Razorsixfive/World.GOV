@@ -28,6 +28,7 @@ public sealed class OperationRegistry
         Register(new DecisionOperation("territory.announce", "Administratively Resolved", "Official fictional expansion proclamation: the country module is administratively recognized. Historical credit belongs to the reviewed contribution; fictional executive credit remains ceremonial."));
         Register(new DecisionOperation("revolution.assess", "Under Review", "A public independent repository has been observed. Its constitutional right to independence is recognized; no actual threat is asserted."));
         Register(new DecisionOperation("revolution.announce", "Administratively Resolved", "Official fictional proclamation: territorial fragmentation has been successfully decentralized. No message is sent to the independent repository."));
+        foreach (var operation in InstitutionalOperations.All) Register(operation);
         foreach (var extension in extensions ?? []) Register(extension);
     }
 

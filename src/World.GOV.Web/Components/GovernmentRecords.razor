@@ -27,6 +27,17 @@ else
     @foreach (var item in rows.Skip((Page - 1) * PageSize).Take(PageSize))
     {
         <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@($"government/cases/{item.Id}")">@T(item.Title)</a></h3><p>@(item.PublicReference ?? item.Id) · @item.Agency · @T(item.Status)</p><small>@T(item.Origin) · @T(item.Classification)</small>
+        @if (Mode == "investigations" && item.Intelligence is { } intel)
+        {
+            <p>@string.Join(" · ", intel.Desks)</p>
+            <dl class="government-values">
+                @if (intel.Trust is { } trust) { <dt>@T("Institutional trust (%)")</dt><dd>@N(trust)</dd> }
+                @if (intel.Backlog is { } backlog) { <dt>@T("Analytical backlog")</dt><dd>@N(backlog)</dd> }
+                @if (intel.IndependentSources is { } sources) { <dt>@T("Independent sources")</dt><dd>@N(sources)</dd> }
+                @if (intel.ConflictingAssessments is { } conflicts) { <dt>@T("Contradictory assessments")</dt><dd>@N(conflicts)</dd> }
+                @if (intel.MissingReports is { } missing) { <dt>@T("Missing verification reports")</dt><dd>@N(missing)</dd> }
+            </dl>
+        }
         @if (Mode == "budgets" && item.Budget is { } budget)
         {
             <dl class="government-values"><dt>@T("Originally approved")</dt><dd>@N(budget.Approved)</dd><dt>@T("Simulated expenditure")</dt><dd>@N(budget.Expenditure)</dd><dt>@T("Reporting baseline")</dt><dd>@N(budget.ReportingBaseline)</dd><dt>@T("Original overrun")</dt><dd>@N(budget.OriginalOverrun)</dd><dt>@T("Reported overrun")</dt><dd>@N(budget.ReportedOverrun)</dd><dt>@T("Money recovered")</dt><dd>@N(budget.RecoveredMoney)</dd></dl><p>@T("Budget revisions"): @budget.Revisions</p>
@@ -62,7 +73,7 @@ else
         (ClassificationFilter.Length == 0 || item.Classification == ClassificationFilter) &&
         (PolicyFilter.Length == 0 || item.Policies.Contains(PolicyFilter));
     private IEnumerable<PublicCaseSummary> FilteredCases => Cases.Where(x => CommonMatches(x) && DateMatches(x.CreatedAt))
-        .Where(x => Mode != "investigations" || x.Agency == "DIA" || x.ParticipatingAgencies.Contains("DIA"))
+        .Where(x => Mode != "investigations" || x.Intelligence is not null || x.Agency == "DIA" || x.ParticipatingAgencies.Contains("DIA"))
         .Where(x => AgencyFilter.Length == 0 || x.Agency == AgencyFilter || x.ParticipatingAgencies.Contains(AgencyFilter))
         .Where(x => StatusFilter.Length == 0 || x.Status == StatusFilter)
         .Where(x => EventFilter.Length == 0 || x.EventTypes.Contains(EventFilter)).OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id);

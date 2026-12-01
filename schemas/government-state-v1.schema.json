@@ -706,6 +706,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000
+          },
+          "scheduledForLater": {
+            "type": "boolean"
           }
         }
       },
@@ -806,6 +809,9 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100000
+              },
+              "scheduledForLater": {
+                "type": "boolean"
               }
             }
           },
@@ -834,6 +840,73 @@
               "pattern": "^[A-Z]{2,3}:GOV-[A-Za-z0-9-]+$"
             },
             "uniqueItems": true
+          },
+          "finding": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "actual",
+              "official",
+              "measures",
+              "links"
+            ],
+            "properties": {
+              "actual": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "official": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "measures": {
+                "type": "object",
+                "maxProperties": 24,
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                }
+              },
+              "links": {
+                "type": "array",
+                "maxItems": 16,
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "from",
+                    "to",
+                    "kind"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
+                    },
+                    "to": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
+                    },
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

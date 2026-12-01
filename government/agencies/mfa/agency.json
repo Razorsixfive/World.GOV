@@ -41,6 +41,36 @@
       "operation": "budget.reclassify",
       "nextAgency": "DOJ",
       "nextEvent": "procurement.justify"
+    },
+    {
+      "eventType": "reform.fund",
+      "operation": "funding.approve",
+      "nextAgency": "DOJ",
+      "nextEvent": "reform.justify"
+    },
+    {
+      "eventType": "reform.retain",
+      "operation": "reform.retain",
+      "nextAgency": "MOT",
+      "nextEvent": "reform.return"
+    },
+    {
+      "eventType": "application.charge",
+      "operation": "application.charge",
+      "nextAgency": "BPA",
+      "nextEvent": "application.close"
+    },
+    {
+      "eventType": "law.wait",
+      "operation": "law.wait",
+      "nextAgency": "MOT",
+      "nextEvent": "law.election"
+    },
+    {
+      "eventType": "signal.fund",
+      "operation": "funding.approve",
+      "nextAgency": "DOJ",
+      "nextEvent": "signal.legality"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",

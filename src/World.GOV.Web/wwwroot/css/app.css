@@ -424,3 +424,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .government-metrics .metric-value { white-space: normal; overflow-wrap: anywhere; }
 .government-timeline { overflow-wrap: anywhere; }
 @media (max-width: 900px) { .government-nav-groups { grid-template-columns: 1fr; } }
+
+.government-pattern pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.government-pattern, .institutional-findings { min-width: 0; overflow-wrap: anywhere; }
+.institutional-findings article + article { border-top: 1px solid var(--line); margin-top: 1rem; }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "efficiency-reform",
+  "description": "Fictional monthly review continued through ordinary agency events.",
+  "cases": [
+    {
+      "id": "EFF-001",
+      "title": "Review of the committee reduction mandate",
+      "problem": "Reduce the number of standing committees by one.",
+      "agency": "BPA",
+      "eventType": "reform.open",
+      "patterns": [
+        "ADP-003",
+        "ADP-012",
+        "ADP-021",
+        "ADP-016",
+        "ADP-023",
+        "ADP-025"
+      ]
+    }
+  ]
+}

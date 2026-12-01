@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-020",
+  "name": "Election Cache Invalidation",
+  "classification": "Administrative behavior",
+  "intent": "An election replaces the strategy version. Its unfinished objective survives in the superseded record.",
+  "motivation": "A change of government invalidates existing long-term strategies, even when their underlying objectives remain relevant.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-007",
+    "DK:GOV-005"
+  ],
+  "concept": "Cache invalidation, state replacement and unnecessary recomputation",
+  "diagnostic": "NationalStrategyCacheMiss",
+  "behavior": "An election replaces the strategy version. Its unfinished objective survives in the superseded record.",
+  "example": "strategies.Append(previous.ReplaceAfter(election));",
+  "fictionalOutcome": "Announce a new 2035 plan.",
+  "actualConsequence": "The old and new strategy versions coexist in the journal.",
+  "failureMode": "The unfinished objective drops out of the active strategy.",
+  "verification": "The successor has a new version and a supersedes link. Both strategy versions can be recovered after reloading the archive.",
+  "agencies": [
+    "MOT",
+    "BPA"
+  ],
+  "relatedPatterns": [
+    "ADP-019",
+    "ADP-026"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

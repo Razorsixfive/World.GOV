@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace World.GOV.Core.Government;
 
 public sealed record ExecutiveProfile(string Holder, IReadOnlyList<string> Titles, IReadOnlyList<string> Articles);
@@ -29,8 +31,9 @@ public sealed record GovernmentConfiguration
     public int ActiveRetentionDays { get; init; } = 30;
 }
 
-public sealed record AgencyRoute(string EventType, string Operation, string? NextAgency = null, string? NextEvent = null);
-public sealed record AgencySchedule(string Cadence, string EventType);
+public sealed record AgencyRoute(string EventType, string Operation, string? NextAgency = null, string? NextEvent = null, bool NextDay = false);
+public sealed record AgencySchedule(string Cadence, string EventType, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scenario = null);
+public sealed record IntelligenceDesk(string Id, string Role, int Clearance, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Country = null);
 public sealed record AgencyReportVariant(string Id, string Operation, string Body);
 
 public sealed record AgencyManifest
@@ -47,6 +50,7 @@ public sealed record AgencyManifest
     public IReadOnlyList<string> Policies { get; init; } = [];
     public IReadOnlyList<AgencyRoute> Subscriptions { get; init; } = [];
     public IReadOnlyList<AgencySchedule> Schedules { get; init; } = [];
+    public IReadOnlyList<IntelligenceDesk> IntelligenceDesks { get; init; } = [];
     public string ReportTemplate { get; init; } = "{decision}";
     public IReadOnlyList<AgencyReportVariant> ReportVariants { get; init; } = [];
 }
@@ -58,6 +62,12 @@ public sealed record AdministrativePattern
     public string Name { get; init; } = "";
     public string Classification { get; init; } = "Behavioral";
     public string Intent { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Concept { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Diagnostic { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Alias { get; init; }
     public string Motivation { get; init; } = "";
     public string Applicability { get; init; } = "";
     public string Behavior { get; init; } = "";
@@ -130,11 +140,23 @@ public sealed record AdministrativeCase
 
 public sealed record AdministrativeEvent(
     string Id, string Type, string Sender, string Recipient, DateTimeOffset At,
-    string CaseId, string CorrelationId, string? CausationId, int Depth);
+    string CaseId, string CorrelationId, string? CausationId, int Depth)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ScheduledForLater { get; init; }
+}
 
 public sealed record AdministrativeDecision(
     string Id, AdministrativeEvent Event, string Operation, string Explanation,
-    string PreviousStatus, string Status, IReadOnlyList<string> Policies);
+    string PreviousStatus, string Status, IReadOnlyList<string> Policies)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InstitutionalFinding? Finding { get; init; }
+}
+
+public sealed record InstitutionalLink(string From, string To, string Kind);
+public sealed record InstitutionalFinding(string Actual, string Official, IReadOnlyDictionary<string, decimal> Measures,
+    IReadOnlyList<InstitutionalLink> Links);
 
 public sealed record GovernmentReport(
     string Id, string CaseId, string Agency, DateTimeOffset At, string Title,
@@ -177,8 +199,13 @@ public sealed record ScenarioCase(string Id, string Title, string Problem, strin
 }
 public sealed record GovernmentScenario(int SchemaVersion, string Id, string Description, IReadOnlyList<ScenarioCase> Cases);
 
-public sealed record OperationContext(AdministrativeCase Case, AdministrativeEvent Event);
-public sealed record OperationOutcome(AdministrativeCase Case, string Explanation);
+public sealed record OperationContext(AdministrativeCase Case, AdministrativeEvent Event)
+{
+    public IReadOnlyList<AdministrativeDecision> History { get; init; } = [];
+    public IReadOnlyList<InstitutionalFinding> PriorTrustReviews { get; init; } = [];
+    public IReadOnlyList<IntelligenceDesk> Desks { get; init; } = [];
+}
+public sealed record OperationOutcome(AdministrativeCase Case, string Explanation, InstitutionalFinding? Finding = null);
 
 /// <summary>Reviewed, compile-time extensions only. Manifests cannot load executable code.</summary>
 public interface IAdministrativeOperation
@@ -209,11 +236,15 @@ public sealed record PublicCaseSummary(string Id, string Title, string Status, s
     public IReadOnlyList<string> ParticipatingAgencies { get; init; } = [];
     public IReadOnlyList<string> Policies { get; init; } = [];
     public IReadOnlyList<string> EventTypes { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PublicIntelligenceSummary? Intelligence { get; init; }
     public PublicBudgetSummary? Budget { get; init; }
     public DateTimeOffset? OriginalDeadline { get; init; }
     public DateTimeOffset? CurrentDeadline { get; init; }
     public int DeadlineExtensions { get; init; }
 }
+public sealed record PublicIntelligenceSummary(IReadOnlyList<string> Desks, decimal? Trust, decimal? Backlog,
+    decimal? IndependentSources, decimal? ConflictingAssessments, decimal? MissingReports);
 public sealed record PublicBudgetSummary(decimal Approved, decimal Expenditure, decimal ReportingBaseline,
     decimal OriginalOverrun, decimal ReportedOverrun, decimal RecoveredMoney, int Revisions);
 public sealed record PublicCase(AdministrativeCase Record, IReadOnlyList<AdministrativeDecision> Timeline,

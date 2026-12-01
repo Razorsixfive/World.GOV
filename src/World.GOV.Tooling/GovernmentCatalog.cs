@@ -67,6 +67,9 @@ public sealed class GovernmentCatalog
         Unique(Scenarios.SelectMany(x => x.Cases).Select(x => x.Id), "scenario case");
         var ids = Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var content = ContentCatalog.Load(root);
+        if (Agencies.Any(a => a.IntelligenceDesks.Any(d => d.Country is not null)))
+            Errors.AddRange(ContentValidator.Validate(content).Where(i => i.Severity == "ERROR")
+                .Select(i => $"Country-scoped intelligence requires valid content: {i.Message}"));
         HistoricalIncidentIds.UnionWith(content.Incidents.Select(x => x.Id));
         var policies = content.Standards.Select(x => $"{x.Country}:{x.Id}").ToHashSet(StringComparer.Ordinal);
         foreach (var agency in Agencies)
@@ -81,10 +84,23 @@ public sealed class GovernmentCatalog
             }
             Unique(agency.Subscriptions.Select(x => $"{agency.Id}:{x.EventType}"), "subscription");
             Unique(agency.Schedules.Select(x => $"{agency.Id}:{x.Cadence}:{x.EventType}"), "schedule");
+            Unique(agency.IntelligenceDesks.Select(d => d.Role), $"{agency.Id} desk role");
+            foreach (var desk in agency.IntelligenceDesks)
+                if (desk.Country is { } country && !content.Countries.Any(c => c.Id == country))
+                    Errors.Add($"{agency.Id}: unregistered intelligence country {country}.");
             foreach (var schedule in agency.Schedules)
+            {
+                if (schedule.Scenario is { } scenario && !Scenarios.Any(s => s.Id == scenario && s.Cases.Count == 1 &&
+                    s.Cases[0].Agency == agency.Id && s.Cases[0].EventType == schedule.EventType))
+                    Errors.Add($"{agency.Id}: scheduled scenario must have one matching seed.");
                 if (!agency.Subscriptions.Any(x => x.EventType == schedule.EventType)) Errors.Add($"{agency.Id}: scheduled event has no registered route.");
+            }
             foreach (var route in agency.Subscriptions)
             {
+                var role = InstitutionalOperations.RequiredRole(route.Operation);
+                if (role is not null && !agency.IntelligenceDesks.Any(d => d.Role == role))
+                    Errors.Add($"{agency.Id}: {route.Operation} requires a registered {role} desk.");
+                if (route.NextDay && route.NextAgency is null) Errors.Add($"{agency.Id}: delayed route needs a recipient.");
                 if (!operations.Contains(route.Operation)) Errors.Add($"{agency.Id}: unregistered operation {route.Operation}.");
                 if ((route.NextAgency is null) != (route.NextEvent is null)) Errors.Add($"{agency.Id}: next agency and event must be supplied together.");
                 if (route.NextAgency is { } next && !Agencies.Any(x => x.Id == next && x.Subscriptions.Any(y => y.EventType == route.NextEvent)))
@@ -98,6 +114,7 @@ public sealed class GovernmentCatalog
                 if (!GovernmentNarrative.IsValidTemplate(variant.Body)) Errors.Add($"{agency.Id}: variant {variant.Id} needs a decision and allowlisted placeholders.");
             }
         }
+        Unique(Agencies.SelectMany(a => a.IntelligenceDesks).Select(d => d.Id), "synthetic desk");
         foreach (var policy in Agencies.SelectMany(x => x.Policies).Concat(Patterns.SelectMany(x => x.Policies)))
             if (!policies.Contains(policy)) Errors.Add($"Unknown scoped policy {policy}.");
         foreach (var pattern in Patterns)

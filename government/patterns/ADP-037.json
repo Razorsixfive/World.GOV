@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-037",
+  "name": "Classification Privilege Escalation",
+  "classification": "Fictional intelligence",
+  "intent": "A failed source review raises the classification of the next revision. Earlier assessments retain their classification.",
+  "motivation": "Reports receive increasingly restrictive classifications whenever administrative failures are discovered.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Permission changes, classification escalation and misuse of access-control mechanisms",
+  "diagnostic": "TransparencyPrivilegeRevoked",
+  "behavior": "A failed source review raises the classification of the next revision. Earlier assessments retain their classification.",
+  "example": "revisions.Append(failedReview.RaiseClassification());",
+  "fictionalOutcome": "No publicly accessible evidence of misconduct exists.",
+  "actualConsequence": "The source audit survives under its original classification and the revision is Top Secret.",
+  "failureMode": "A failed investigation triggers a more restrictive fictional clearance level.",
+  "verification": "Read the Restricted report before the Top Secret revision. Both remain available in the fictional public case.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-033",
+    "ADP-008"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

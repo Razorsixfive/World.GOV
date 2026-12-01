@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-034",
+  "name": "Intelligence Feedback Loop",
+  "classification": "Fictional intelligence",
+  "intent": "Two assessments cite one another. Each citation increases official confidence without adding a distinct source.",
+  "motivation": "Multiple intelligence agencies cite each other's reports without independently verifying the original information.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Circular validation, self-referential dependencies and corrupted confidence calculations",
+  "diagnostic": "CircularSourceVerification",
+  "behavior": "Two assessments cite one another. Each citation increases official confidence without adding a distinct source.",
+  "example": "independent = citations.ReachableSources(report).Distinct().Count();",
+  "fictionalOutcome": "Confirmed by multiple independent sources.",
+  "actualConsequence": "The dossier-level citation graph contains a cycle with one independently traceable source.",
+  "failureMode": "Counting citations as sources inflates the confidence claim.",
+  "verification": "Trace the reciprocal dossier citations to their distinct source batch. The official confidence reaches 100 percent on one source.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-032",
+    "ADP-039"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

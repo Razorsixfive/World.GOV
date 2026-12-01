@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-024",
+  "name": "Bureaucratic Circular Dependency",
+  "classification": "Administrative behavior",
+  "intent": "Form A requires B and B requires A before either can be issued. The application cannot satisfy its document checklist.",
+  "motivation": "A citizen requires document A to obtain document B but requires document B to obtain document A.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005"
+  ],
+  "concept": "Circular dependencies and unsatisfiable prerequisites",
+  "diagnostic": "CircularDependencyException",
+  "behavior": "Form A requires B and B requires A before either can be issued. The application cannot satisfy its document checklist.",
+  "example": "requirements.Add(\"A\", \"B\"); requirements.Add(\"B\", \"A\");",
+  "fictionalOutcome": "The applicant has provided insufficient documentation.",
+  "actualConsequence": "The applicant’s first required certificate depends on the second and vice versa.",
+  "failureMode": "Supplying the missing certificate requires an application that has already succeeded.",
+  "verification": "Follow the reciprocal requires edges between FORM-A and FORM-B before looking for a submitted application.",
+  "agencies": [
+    "BPA"
+  ],
+  "relatedPatterns": [
+    "ADP-009",
+    "ADP-029"
+  ],
+  "scenarios": [
+    "citizen-application"
+  ]
+}

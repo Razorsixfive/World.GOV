@@ -17,6 +17,7 @@ public static class GovernmentScheduler
                 new(state, 0, "Scheduled operations disabled");
         var utc = at.UtcDateTime;
         var seeds = new List<ScenarioCase>();
+        var institutionalReviews = new List<ScenarioCase>();
         if (includeBootstrap) seeds.AddRange(catalog.Scenarios.Single(x => x.Id == "bootstrap").Cases);
         GovernmentCommunity.Plan? community = null;
         if (catalog.Configuration.RepositoryObservations && agency is null)
@@ -36,6 +37,12 @@ public static class GovernmentScheduler
                     _ => throw new InvalidOperationException("Unsupported schedule cadence.")
                 };
                 var id = GovernmentEngine.StableId(item.Id, schedule.Cadence, period, schedule.EventType);
+                if (schedule.Scenario is { } templateId)
+                {
+                    var template = catalog.Scenarios.Single(s => s.Id == templateId).Cases.Single();
+                    institutionalReviews.Add(template with { Id = id, Origin = preview ? "Seeded demonstration" : "Fictional simulation" });
+                    continue;
+                }
                 seeds.Add(new(id, GovernmentNarrative.ScheduledTitle(item, period),
                     "Scheduled fictional review. No observation about real individuals is implied.", item.Id, schedule.EventType,
                     preview ? "Seeded demonstration" : "Fictional simulation"));
@@ -45,7 +52,7 @@ public static class GovernmentScheduler
         if (catalog.Scenarios.Any(x => x.Id == scenarioId)) throw new InvalidOperationException("Reserved scheduler scenario id.");
         // Excess due periods stay eligible on the next run; they never overflow the real case/queue budgets.
         var capacity = Math.Max(0, Math.Min(catalog.Configuration.Limits.CasesPerRun, catalog.Configuration.Limits.PendingMessages - state.Pending.Count));
-        var due = seeds.Where(x => state.Cases.All(c => c.Id != x.Id)).Take(capacity).ToArray();
+        var due = seeds.Concat(institutionalReviews).Where(x => state.Cases.All(c => c.Id != x.Id)).Take(capacity).ToArray();
         catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", due));
         try
         {

@@ -6,17 +6,27 @@
   "intent": "Forward responsibility without resolving the problem.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Forward responsibility without resolving the problem.",
-  "example": "responsibility.refer",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "The next authority can forward the same responsibility.",
-  "failureMode": "The next authority can forward the same responsibility.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "The public attribution follows a fictional decision’s popularity while its origin remains signed in the journal.",
+  "example": "credit.Assign(decision.Popular ? executive : registry);",
+  "fictionalOutcome": "The minister was not personally involved.",
+  "actualConsequence": "The permit’s origin, its public referral and the owner of the failed reform occupy different fields.",
+  "failureMode": "Routing blame changes the public contact without settling responsibility.",
+  "verification": "Read public referral and originating office separately. The popularity input belongs only to the fixture.",
   "agencies": [
-    "BPA"
+    "BPA",
+    "MOT"
   ],
   "policies": [
     "DK:GOV-002"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-018",
+    "ADP-008"
+  ],
+  "concept": "Load balancing, routing policies and responsibility distribution",
+  "diagnostic": "ResponsibilitySuccessfullyOffloaded",
+  "scenarios": [
+    "legislative-modernization"
+  ],
+  "alias": "Political Load Balancer"
 }

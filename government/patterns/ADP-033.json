@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-033",
+  "name": "Classified Null Reference",
+  "classification": "Fictional intelligence",
+  "intent": "The simulated classification exceeds the author’s clearance, blocking the author’s own review.",
+  "motivation": "A report becomes so highly classified that even its author can no longer access it.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Access-control contradictions and inaccessible required resources",
+  "diagnostic": "AuthorClearanceInsufficient",
+  "behavior": "The simulated classification exceeds the author’s clearance, blocking the author’s own review.",
+  "example": "authorMayRead = author.Clearance >= revision.Classification;",
+  "fictionalOutcome": "National secrets successfully protected.",
+  "actualConsequence": "The report revision exceeds the original author’s simulated clearance.",
+  "failureMode": "The author is assigned a review the clearance table would refuse.",
+  "verification": "Compare author clearance with the revised classification level. Each signed report keeps its issuance classification.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-037",
+    "ADP-040"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

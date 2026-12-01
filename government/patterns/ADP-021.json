@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-021",
+  "name": "Temporary Permanent Singleton",
+  "classification": "Administrative behavior",
+  "intent": "The task force keeps its founding date and receives an extra year each time its temporary mandate comes up for review.",
+  "motivation": "A temporary task force becomes a permanent institution through repeated mandate extensions.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005"
+  ],
+  "concept": "Singleton lifetime, disposal failures and perpetually renewed resources",
+  "diagnostic": "TemporaryResourceNeverReleased",
+  "behavior": "The task force keeps its founding date and receives an extra year each time its temporary mandate comes up for review.",
+  "example": "mandates.Append(taskForce.Renew(previousExpiry.AddYears(1)));",
+  "fictionalOutcome": "Temporary mandate extended.",
+  "actualConsequence": "The original expiration is still recorded after two one-year extensions.",
+  "failureMode": "A fixed founding mandate acquires a moving end date.",
+  "verification": "Read the founding committee’s timestamp beside the original expiration and the extension recorded by DEA.",
+  "agencies": [
+    "DEA",
+    "BPA"
+  ],
+  "relatedPatterns": [
+    "ADP-002",
+    "ADP-003"
+  ],
+  "scenarios": [
+    "efficiency-reform"
+  ]
+}

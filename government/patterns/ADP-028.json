@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-028",
+  "name": "Political Force Push",
+  "classification": "Administrative behavior",
+  "intent": "A later bulletin revises the official interpretation of a failed reform. Readers can still consult the first assessment.",
+  "motivation": "A government rewrites the official interpretation of past decisions to match its current political position.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-007"
+  ],
+  "concept": "Destructive history rewriting and loss of audit integrity",
+  "diagnostic": "HistoricalIntegrityCompromised",
+  "behavior": "A later bulletin revises the official interpretation of a failed reform. Readers can still consult the first assessment.",
+  "example": "bulletins.Append(new Interpretation(originalReport));",
+  "fictionalOutcome": "Historical records have been modernized.",
+  "actualConsequence": "The correction points at the earlier report and has its own report ID.",
+  "failureMode": "The official interpretation can change while the original assessment remains accessible.",
+  "verification": "Follow the reinterprets link to the original signed report. Both report IDs remain valid.",
+  "agencies": [
+    "MOT"
+  ],
+  "relatedPatterns": [
+    "ADP-012",
+    "ADP-008"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

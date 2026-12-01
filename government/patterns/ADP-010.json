@@ -6,17 +6,30 @@
   "intent": "Justify retaining a fictional obsolete process.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Justify retaining a fictional obsolete process.",
-  "example": "justification.issue",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "Actual software dependencies remain eligible for maintenance.",
-  "failureMode": "Actual software dependencies remain eligible for maintenance.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "Each modernization keeps the old rule in force and adds an exception that the next version must carry.",
+  "example": "return new ExceptionLayer(previousLaw);",
+  "fictionalOutcome": "Introduce another modernization framework.",
+  "actualConsequence": "The exception layer requires the older rule to stay callable.",
+  "failureMode": "Another office can still issue permits under the underlying rule.",
+  "verification": "The central version wraps version one. The permit office still issues its decision under version one.",
   "agencies": [
-    "DOJ"
+    "DOJ",
+    "BPA"
   ],
   "policies": [
     "DK:GOV-009"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-026",
+    "ADP-020"
+  ],
+  "concept": "Legacy dependencies, adapters, decorators and accumulated technical debt",
+  "diagnostic": "LegacyDependencyConflict",
+  "scenarios": [
+    "legislative-modernization"
+  ],
+  "alias": "Legacy Legislation Wrapper",
+  "historicalIncidents": [
+    "DE-1990-001"
+  ]
 }

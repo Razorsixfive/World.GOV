@@ -47,12 +47,12 @@ public sealed partial class GovernmentEngineTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void SevenAgenciesAndSeventeenPatternsValidateWithoutCountryExecutableDependency()
+    public void SevenAgenciesAndRegisteredPatternsValidateWithoutCountryExecutableDependency()
     {
         var catalog = Catalog();
         Assert.Empty(catalog.Errors);
         Assert.Equal(7, catalog.Agencies.Count);
-        Assert.Equal(17, catalog.Patterns.Count);
+        Assert.Equal(Enumerable.Range(1, 40).Select(n => $"ADP-{n:D3}"), catalog.Patterns.Select(p => p.Id).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(GovernmentEngine).Assembly.GetReferencedAssemblies(), x => x.Name == "Denmark.NET");
     }
 

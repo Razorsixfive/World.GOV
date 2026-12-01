@@ -67,6 +67,59 @@
       "operation": "territory.register",
       "nextAgency": "MOT",
       "nextEvent": "country.proclamation"
+    },
+    {
+      "eventType": "reform.open",
+      "operation": "committee.establish",
+      "nextAgency": "BPA",
+      "nextEvent": "reform.oversight"
+    },
+    {
+      "eventType": "reform.oversight",
+      "operation": "reform.oversight",
+      "nextAgency": "MFA",
+      "nextEvent": "reform.fund",
+      "nextDay": true
+    },
+    {
+      "eventType": "reform.review",
+      "operation": "reform.oversight",
+      "nextAgency": "DEA",
+      "nextEvent": "reform.renew-again",
+      "nextDay": true
+    },
+    {
+      "eventType": "application.file",
+      "operation": "application.file",
+      "nextAgency": "BPA",
+      "nextEvent": "application.retry"
+    },
+    {
+      "eventType": "application.retry",
+      "operation": "application.retry",
+      "nextAgency": "DEA",
+      "nextEvent": "application.defer",
+      "nextDay": true
+    },
+    {
+      "eventType": "application.resubmit",
+      "operation": "application.retry",
+      "nextAgency": "MFA",
+      "nextEvent": "application.charge",
+      "nextDay": true
+    },
+    {
+      "eventType": "application.close",
+      "operation": "application.close",
+      "nextAgency": "DOJ",
+      "nextEvent": "application.review"
+    },
+    {
+      "eventType": "law.permit",
+      "operation": "law.permit",
+      "nextAgency": "DOJ",
+      "nextEvent": "law.freeze",
+      "nextDay": true
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",
@@ -74,6 +127,16 @@
     {
       "cadence": "monthly",
       "eventType": "referral.requested"
+    },
+    {
+      "cadence": "monthly",
+      "eventType": "reform.open",
+      "scenario": "efficiency-reform"
+    },
+    {
+      "cadence": "monthly",
+      "eventType": "application.file",
+      "scenario": "citizen-application"
     }
   ],
   "reportVariants": [

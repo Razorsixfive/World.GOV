@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-030",
+  "name": "Taxation Middleware",
+  "classification": "Administrative behavior",
+  "intent": "Each processing desk deducts a fee from the remaining fictional balance and journals its own deduction.",
+  "motivation": "Every administrative layer deducts another fee from a fictional transaction.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-003"
+  ],
+  "concept": "Middleware pipelines, cumulative transformations and cascading fees",
+  "diagnostic": "InsufficientFundsAfterMiddleware",
+  "behavior": "Each processing desk deducts a fee from the remaining fictional balance and journals its own deduction.",
+  "example": "balance -= decimal.Round(balance * rate, 2, MidpointRounding.ToEven);",
+  "fictionalOutcome": "Additional taxation required to address declining consumption.",
+  "actualConsequence": "The receipt accounts separately for intake, review and receipting.",
+  "failureMode": "Applying a rate to the original amount at every desk would misstate the balance.",
+  "verification": "Add the three individually rounded fees to the closing balance to recover the opening balance.",
+  "agencies": [
+    "MFA"
+  ],
+  "relatedPatterns": [
+    "ADP-001",
+    "ADP-029"
+  ],
+  "scenarios": [
+    "citizen-application"
+  ]
+}

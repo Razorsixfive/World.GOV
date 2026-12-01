@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-018",
+  "name": "Schrödinger's Accountability",
+  "classification": "Administrative behavior",
+  "intent": "The originating authority signs the decision. Its name disappears from the public ownership field when the policy fails.",
+  "motivation": "Responsibility exists when an initiative succeeds but becomes undefined when it fails.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-007",
+    "DK:GOV-002"
+  ],
+  "concept": "Nullable references, ambiguous ownership and invalid state resolution",
+  "diagnostic": "NullResponsibilityException",
+  "behavior": "The originating authority signs the decision. Its name disappears from the public ownership field when the policy fails.",
+  "example": "publicOwner = policy.Succeeded ? origin : null;",
+  "fictionalOutcome": "Establish an independent investigation.",
+  "actualConsequence": "A signed permit survives alongside an unresolved owner for the combined outcome.",
+  "failureMode": "The public cannot infer who made the decision from the public ownership field.",
+  "verification": "The permit keeps its signing office. The combined reform has an unresolved public owner after the circular wait.",
+  "agencies": [
+    "MOT",
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-004",
+    "ADP-012"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

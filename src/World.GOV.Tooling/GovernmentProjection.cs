@@ -12,7 +12,15 @@ public static class GovernmentProjection
         var cases = state.Cases.Where(x => x.ApprovedForPublicRelease).OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
         var ids = cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var reports = state.Reports.Where(x => x.ApprovedForPublicRelease && ids.Contains(x.CaseId)).OrderBy(x => x.Id, StringComparer.Ordinal).ToArray();
-        var activity = state.Audit.Where(x => ids.Contains(x.Event.CaseId)).OrderByDescending(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
+        var releasedReports = reports.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var activity = state.Audit.Where(x => ids.Contains(x.Event.CaseId) && (x.Finding is null ||
+                releasedReports.Contains(GovernmentEngine.StableId(x.Id, "report"))))
+            .Select(d => d.Finding is { } f ? d with { Finding = f with
+                { Links = f.Links.Where(l => l.Kind is not ("cites report" or "reinterprets" or "revises") ||
+                    releasedReports.Contains(l.To)).ToArray() } } : d)
+            .OrderByDescending(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
+        var intelligence = activity.Where(d => d.Finding is not null && d.Operation.StartsWith("signal.", StringComparison.Ordinal))
+            .ToLookup(d => d.Event.CaseId, d => d.Finding!);
         var result = new SortedDictionary<string, object>(StringComparer.Ordinal)
         {
             ["manifest.json"] = new GovernmentManifest(1, generatedAt, state.LastRunAt, state.Revision,
@@ -35,7 +43,7 @@ public static class GovernmentProjection
                     .Where(id => id != x.Id).Distinct().Order(StringComparer.Ordinal).ToArray() }).ToArray(),
             ["cases/index.json"] = cases.Select(x => new PublicCaseSummary(x.Id, x.Title, x.Status, x.AssignedAgency, x.Classification, x.Origin, x.CreatedAt, x.ProblemSolved)
             {
-                PublicReference = x.PublicReference, Patterns = x.Patterns,
+                PublicReference = x.PublicReference, Patterns = x.Patterns, Intelligence = IntelligenceSummary(intelligence[x.Id]),
                 ParticipatingAgencies = x.ParticipatingAgencies, Policies = x.Policies,
                 EventTypes = activity.Where(a => a.Event.CaseId == x.Id).Select(a => a.Event.Type).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Budget = new(x.Budget.Approved, x.Budget.Expenditure, x.Budget.ReportingBaseline, x.Budget.OriginalOverrun,
@@ -98,6 +106,17 @@ public static class GovernmentProjection
             result[$"{registry}/index.json"] = new PublicIndex(1, entries.Length, pageSize, pages);
         }
         return result;
+    }
+
+    private static PublicIntelligenceSummary? IntelligenceSummary(IEnumerable<InstitutionalFinding> findings)
+    {
+        var entries = findings.ToArray(); // Most recent first. An unmeasured quantity stays absent.
+        if (entries.Length == 0) return null;
+        decimal? Latest(string key) => entries.FirstOrDefault(f => f.Measures.ContainsKey(key))?.Measures[key];
+        var desks = entries.SelectMany(f => f.Links).Where(l => l.Kind == "issued by")
+            .Select(l => l.To).Distinct().Order(StringComparer.Ordinal).ToArray();
+        return new(desks, Latest("Institutional trust (%)"), Latest("Analytical backlog"), Latest("Independent sources"),
+            Latest("Contradictory assessments"), Latest("Missing verification reports"));
     }
 
     private static IReadOnlyList<GovernmentMetric> AgencyMetrics(string agency, IReadOnlyList<AdministrativeCase> cases)

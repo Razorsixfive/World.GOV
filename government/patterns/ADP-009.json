@@ -6,17 +6,28 @@
   "intent": "Require authorization for the request for authorization.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Require authorization for the request for authorization.",
-  "example": "responsibility.refer",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "The finite simulation defers messages when actual limits are reached.",
-  "failureMode": "The finite simulation defers messages when actual limits are reached.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "Finance holds the appropriation until Justice signs. Justice holds the signature until Finance appropriates.",
+  "example": "waits.Add(finance, justice); waits.Add(justice, finance);",
+  "fictionalOutcome": "Both ministries are operating as intended.",
+  "actualConsequence": "Two reciprocal approval edges hold the reform in Pending Authorization.",
+  "failureMode": "A department can meet its local procedure while both signatures remain outstanding.",
+  "verification": "The signed wait edges run in both directions. The engine can still process the election event.",
   "agencies": [
-    "BPA"
+    "BPA",
+    "MFA",
+    "DOJ"
   ],
   "policies": [
     "DK:GOV-005"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-024",
+    "ADP-022"
+  ],
+  "concept": "Deadlock, inconsistent lock ordering and mutually dependent resources",
+  "diagnostic": "DeadlockDetected",
+  "scenarios": [
+    "legislative-modernization"
+  ],
+  "alias": "Democratic Deadlock"
 }

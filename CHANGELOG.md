@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Integrated thirty administrative and intelligence proposals into forty registered patterns. Four bounded monthly cases now preserve agency disagreements, revised performance criteria and synthetic intelligence provenance across UTC dates. The bilingual portal exposes these findings through existing case and investigation views.
+
 - Prepared idempotent dormant canonical initialization, versioned checksummed archival, backup/restore and legacy canonical migration; added a manual initialization workflow and an exact activation runbook without enabling live operations.
 - Added durable two-case publication reservations and per-case receipt checkpoints, pinned website snapshots, complete final-artifact verification and protection against empty website rebuilds.
 - Added funding/evidence/committee/document records, retained ink-decay history, monthly proactive agency reviews, organization chart, agency metrics and partitioned public registries.

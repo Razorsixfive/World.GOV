@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-023",
+  "name": "Administrative Memory Leak",
+  "classification": "Administrative behavior",
+  "intent": "Closing a review releases its mandate but leaves the funded posts assigned to it.",
+  "motivation": "An administrative project is completed, but its allocated positions, organizational resources and budget are never released.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-003",
+    "DK:GOV-005"
+  ],
+  "concept": "Resource leaks, retained allocations and incomplete disposal",
+  "diagnostic": "AdministrativeMemoryLeak",
+  "behavior": "Closing a review releases its mandate but leaves the funded posts assigned to it.",
+  "example": "review.Complete(); ledger.CarryForward(review.Posts);",
+  "fictionalOutcome": "Increase annual resource allocation.",
+  "actualConsequence": "Closing the review leaves its appropriation and posts in the ledger.",
+  "failureMode": "The next budget review starts from an already funded office.",
+  "verification": "Compare the closed office’s retained posts and appropriation with the originating funding decision.",
+  "agencies": [
+    "MFA",
+    "BPA"
+  ],
+  "relatedPatterns": [
+    "ADP-025",
+    "ADP-021"
+  ],
+  "scenarios": [
+    "efficiency-reform"
+  ]
+}

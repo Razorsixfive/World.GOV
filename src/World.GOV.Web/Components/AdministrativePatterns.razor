@@ -1,0 +1,60 @@
+@inject PortalDataService Data
+
+<section class="panel">
+    <h2>@T("Administrative Design Patterns")</h2>
+    <div class="government-filters">
+        <label>@T("Search patterns")<input type="search" @bind="Search" @bind:event="oninput" /></label>
+        <label>@T("Responsible agency")
+            <select @bind="Agency">
+                <option value="">@T("All agencies")</option>
+                @foreach (var id in Patterns.SelectMany(p => p.Agencies).Distinct().Order()) { <option>@id</option> }
+            </select>
+        </label>
+    </div>
+    @if (!Filtered.Any()) { <p>@T("No matching patterns.")</p> }
+    @foreach (var pattern in Filtered)
+    {
+        <details class="government-pattern" id="@pattern.Id" @key="pattern.Id">
+            <summary>@pattern.Id · @T(pattern.Name) @if (pattern.Alias is not null) { <span> · @T(pattern.Alias)</span> }</summary>
+            <p>@T(pattern.Classification)</p>
+            <p>@T(pattern.Behavior)</p>
+            <p><strong>@T("Official response")</strong> · @T(pattern.FictionalOutcome)</p>
+            <p>@T("Participating agencies") ·
+                @foreach (var id in pattern.Agencies) { <a href="@($"government/agencies/{id}")">@id</a><text> </text> }
+            </p>
+            @if (pattern.RelatedPatterns.Count > 0)
+            {
+                <p>@T("Related patterns") · @foreach (var id in pattern.RelatedPatterns) { <a href="@($"government/patterns#{id}")" @onclick="ClearFilters">@id</a><text> </text> }</p>
+            }
+            @foreach (var incident in pattern.HistoricalIncidents) { <p><a href="@($"incident/{incident}")">@T("Historical inspiration") · @incident</a></p> }
+            @if (pattern.Scenarios.Count > 0)
+            {
+                <p><a href="@($"government/cases?pattern={pattern.Id}")">@T("Explore published scenario cases")</a> · @T("Scenario configuration does not imply a production execution.")</p>
+            }
+            <details><summary>@T("Engineering notes")</summary>
+                <div lang="en" dir="ltr">
+                    @if (pattern.Concept is not null) { <p>@pattern.Concept</p> }
+                    <p>@pattern.Intent</p><p>@pattern.Motivation</p><p>@pattern.Applicability</p>
+                    <pre><code>@pattern.Example</code></pre>
+                    @if (pattern.Diagnostic is not null) { <p><code>@pattern.Diagnostic</code></p> }
+                    @if (pattern.ActualConsequence != pattern.Behavior) { <p>@pattern.ActualConsequence</p> }
+                    @if (pattern.FailureMode != pattern.Diagnostic) { <p>@pattern.FailureMode</p> }
+                    <p>@string.Join(" · ", pattern.Policies)</p><p>@pattern.Verification</p>
+                    @foreach (var scenario in pattern.Scenarios) { <p><code>government scenario run @scenario --dry-run</code></p> }
+                </div>
+            </details>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<AdministrativePattern> Patterns { get; set; } = [];
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string Search = "", Agency = "";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+    private void ClearFilters() { Search = Agency = ""; }
+    private IEnumerable<AdministrativePattern> Filtered => Patterns.Where(p =>
+        (Agency.Length == 0 || p.Agencies.Contains(Agency)) &&
+        $"{p.Id} {p.Name} {T(p.Name)} {p.Alias} {T(p.Alias ?? "")} {p.Concept} {p.Diagnostic} {T(p.Classification)} {T(p.Behavior)}"
+            .Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
+}

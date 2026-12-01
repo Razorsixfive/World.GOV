@@ -6,17 +6,27 @@
   "intent": "Announce fictional success using administrative criteria.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Announce fictional success using administrative criteria.",
-  "example": "success.announce",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "Actual build results remain independent.",
-  "failureMode": "Actual build results remain independent.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "A reduction in committee count was promised. Once committees multiply, the target becomes a count of reviews completed.",
+  "example": "return results.Assess(criteria.ReviseAfter(results));",
+  "fictionalOutcome": "All revised targets have been met.",
+  "actualConsequence": "A missed reduction target and a successful returns target appear in the same case.",
+  "failureMode": "Retrospective selection of the denominator conceals institutional growth.",
+  "verification": "Compare the original committee target with the later returns target. Only the latter is met.",
   "agencies": [
-    "MOT"
+    "MOT",
+    "BPA"
   ],
   "policies": [
     "DK:GOV-014"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-001",
+    "ADP-016"
+  ],
+  "concept": "Exception suppression, changing assertions and moving acceptance criteria",
+  "diagnostic": "SuccessCriteriaModified",
+  "scenarios": [
+    "efficiency-reform"
+  ],
+  "alias": "Statistical Exception Handling"
 }

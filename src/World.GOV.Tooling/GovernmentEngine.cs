@@ -60,7 +60,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.Pending.RemoveAt(0);
             if (processed.Contains(message.Id)) continue;
             var agency = catalog.Agencies.Single(x => x.Id == message.Recipient);
-            if (!agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
+            if ((message.ScheduledForLater && message.At > at) || !agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
                 counts.GetValueOrDefault(agency.Id) >= agency.OperationsPerRun || message.Depth > limits.MessageDepth ||
                 (!config.InterdepartmentalOperations && message.Sender != "EXECUTIVE" && message.Sender != message.Recipient))
             {
@@ -70,7 +70,22 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             var route = agency.Subscriptions.Single(x => x.EventType == message.Type);
             var index = state.Cases.FindIndex(x => x.Id == message.CaseId);
             var original = state.Cases[index];
-            var outcome = _operations.Execute(route.Operation, new(original, message));
+            var context = new OperationContext(original, message);
+            if (InstitutionalOperations.Handles(route.Operation))
+            {
+                context = context with
+                {
+                    History = state.Audit.Where(d => d.Event.CaseId == original.Id)
+                        .OrderBy(d => d.Event.Depth).ThenBy(d => d.Event.At).ThenBy(d => d.Id, StringComparer.Ordinal).ToArray(),
+                    PriorTrustReviews = route.Operation == "signal.review"
+                        ? state.Audit.Where(d => d.Event.CaseId != original.Id && d.Event.At < message.At &&
+                            d.Finding?.Measures.ContainsKey("Institutional trust (%)") == true)
+                            .OrderByDescending(d => d.Event.At).ThenBy(d => d.Id, StringComparer.Ordinal).Select(d => d.Finding!).ToArray()
+                        : [],
+                    Desks = agency.IntelligenceDesks
+                };
+            }
+            var outcome = _operations.Execute(route.Operation, context);
             // Handlers cannot change provenance, identity, publication consent or original facts.
             if (outcome.Case.Id != original.Id || outcome.Case.PublicReference != original.PublicReference || outcome.Case.Title != original.Title || outcome.Case.CreatedAt != original.CreatedAt || outcome.Case.OriginalProblem != original.OriginalProblem ||
                 outcome.Case.ApprovedForPublicRelease != original.ApprovedForPublicRelease ||
@@ -95,10 +110,10 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 ParticipatingAgencies = original.ParticipatingAgencies.Append(agency.Id).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Policies = original.Policies.Concat(agency.Policies).Distinct().Order(StringComparer.Ordinal).ToArray()
             };
-            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies));
+            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies) { Finding = outcome.Finding });
             var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
                 $"{agency.Id} — {original.Title}", GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
-                original.Classification, original.Origin, original.ApprovedForPublicRelease);
+                outcome.Case.Classification, original.Origin, original.ApprovedForPublicRelease);
             state.Reports.Add(report);
             if (report.ApprovedForPublicRelease)
                 state.Outbox.Add(new(report.Id, report.Id, report.Title,
@@ -111,8 +126,11 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             {
                 if (state.Pending.Count + deferred.Count >= limits.PendingMessages) throw new InvalidOperationException("Pending queue limit exceeded; run rolled back.");
                 // Keep the next message durable even when depth or per-run limits prevent execution.
+                var nextAt = route.NextDay
+                    ? new DateTimeOffset((message.At > at ? message.At : at).UtcDateTime.Date.AddDays(1), TimeSpan.Zero)
+                    : message.At.AddSeconds(1);
                 state.Pending.Add(new(StableId(message.Id, route.NextAgency, route.NextEvent), route.NextEvent, agency.Id,
-                    route.NextAgency, message.At.AddSeconds(1), message.CaseId, message.CorrelationId, message.Id, message.Depth + 1));
+                    route.NextAgency, nextAt, message.CaseId, message.CorrelationId, message.Id, message.Depth + 1) { ScheduledForLater = route.NextDay });
             }
         }
         state.Pending.AddRange(deferred);

@@ -6,17 +6,28 @@
   "intent": "Establish a committee to assess the need for more committees.",
   "motivation": "Produce an approved administrative outcome while preserving the original record.",
   "applicability": "Fictional administrative cases only.",
-  "behavior": "Establish a committee to assess the need for more committees.",
-  "example": "committee.establish",
-  "fictionalOutcome": "Administrative activity is recorded as progress.",
-  "actualConsequence": "The committee requests a subcommittee.",
-  "failureMode": "The committee requests a subcommittee.",
-  "verification": "GovernmentEngineTests; original records, bounded execution and policy-specific regressions.",
+  "behavior": "A committee charged with removing committees acquires its own oversight committee.",
+  "example": "oversight.Add(parent: reductionCommittee);",
+  "fictionalOutcome": "Increase the stack budget.",
+  "actualConsequence": "The register gains an oversight appointment every time a reduction review returns.",
+  "failureMode": "Supervising the previous review becomes the next review’s reason to exist.",
+  "verification": "The standing committee count rises from one to three. Every oversight appointment identifies its parent.",
   "agencies": [
-    "BPA"
+    "BPA",
+    "DEA"
   ],
   "policies": [
     "DK:GOV-005"
   ],
-  "relatedPatterns": []
+  "relatedPatterns": [
+    "ADP-007",
+    "ADP-016",
+    "ADP-021"
+  ],
+  "concept": "Unbounded recursion, missing termination conditions and recursive complexity growth",
+  "diagnostic": "StackOverflowException",
+  "scenarios": [
+    "efficiency-reform"
+  ],
+  "alias": "Recursive Bureaucracy Pattern"
 }

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-032",
+  "name": "Recursive Counterintelligence",
+  "classification": "Fictional intelligence",
+  "intent": "The review desk investigates the issuing desk. The issuing desk responds by investigating the reviewer.",
+  "motivation": "An intelligence agency suspects its own counterintelligence department, which subsequently investigates the intelligence agency.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Circular dependencies, recursive verification and mutually recursive trust evaluation",
+  "diagnostic": "CircularSuspicionDetected",
+  "behavior": "The review desk investigates the issuing desk. The issuing desk responds by investigating the reviewer.",
+  "example": "investigations.Add(reviewer, issuer); investigations.Add(issuer, reviewer);",
+  "fictionalOutcome": "Establish a third independent intelligence agency.",
+  "actualConsequence": "The two investigation edges form a cycle between the issuing and reviewing desks.",
+  "failureMode": "A completed referral can return suspicion to its starting point.",
+  "verification": "Follow the two investigates edges back to the first desk. Only the institutional identities participate.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-034",
+    "ADP-039"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

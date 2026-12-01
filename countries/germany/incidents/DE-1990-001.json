@@ -17,10 +17,11 @@
   "category": "Political",
   "title": "German Reunification",
   "historical": {
-    "summary": "On 3 October 1990, the German Democratic Republic joined the Federal Republic of Germany under the accession process agreed in 1990, bringing German reunification into effect.",
+    "summary": "On 3 October 1990, the German Democratic Republic joined the Federal Republic of Germany under the accession process agreed in 1990, bringing German reunification into effect. Article 9 of the Unification Treaty provided for the continued application of certain GDR laws subject to compatibility conditions and the terms of the treaty.",
     "evidenceStatus": "Documented",
     "sources": [
-      "SRC-DE-003"
+      "SRC-DE-003",
+      "SRC-DE-007"
     ]
   },
   "satire": {
@@ -31,7 +32,10 @@
     "severity": "WARNING",
     "standards": [],
     "acknowledged": true,
-    "ignoredByPolicy": true
+    "ignoredByPolicy": true,
+    "administrativePatterns": [
+      "ADP-010"
+    ]
   },
   "relations": [
     {
@@ -50,7 +54,7 @@
       "title": "Tysklands genforening",
       "category": "Politisk",
       "evidenceStatus": "Dokumenteret",
-      "historicalSummary": "Den 3. oktober 1990 blev Den Tyske Demokratiske Republik en del af Forbundsrepublikken Tyskland gennem den tiltrædelsesproces, der var aftalt i 1990. Dermed trådte den tyske genforening i kraft.",
+      "historicalSummary": "Den 3. oktober 1990 blev Den Tyske Demokratiske Republik en del af Forbundsrepublikken Tyskland gennem den tiltrædelsesproces, der var aftalt i 1990. Dermed trådte den tyske genforening i kraft. Genforeningstraktatens artikel 9 lod visse DDR-love gælde videre under traktatens betingelser og krav om forenelighed med anden ret.",
       "publicSummary": "Den administrative sammenlægning er gennemført. At samordne journalsystemerne er blevet overdraget til en arbejdsgruppe.",
       "relationLabels": {
         "DK-1973-001": "En tidligere begivenhed på tidslinjen for De Europæiske Fællesskaber"

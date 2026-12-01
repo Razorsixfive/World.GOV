@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-019",
+  "name": "Political Garbage Collection",
+  "classification": "Administrative behavior",
+  "intent": "When the last fictional strategy stops referring to a promise, it leaves the active agenda. Its original entry stays in the archive.",
+  "motivation": "Political promises disappear from active consideration when public attention no longer references them.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-007"
+  ],
+  "concept": "Garbage collection, reference counting and object lifetime",
+  "diagnostic": "PromiseReferenceLost",
+  "behavior": "When the last fictional strategy stops referring to a promise, it leaves the active agenda. Its original entry stays in the archive.",
+  "example": "promise.Active = strategies.Any(s => s.References(promise));",
+  "fictionalOutcome": "Administrative memory successfully optimized.",
+  "actualConsequence": "The archived sponsor can still be found after the active reference count reaches zero.",
+  "failureMode": "A search confined to active strategies misses the original commitment.",
+  "verification": "The superseded strategy still sponsors the promise in its journal entry. Its successor has no active reference.",
+  "agencies": [
+    "MOT"
+  ],
+  "relatedPatterns": [
+    "ADP-020",
+    "ADP-028"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

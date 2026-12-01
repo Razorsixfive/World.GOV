@@ -1,0 +1,45 @@
+@inject PortalDataService Data
+
+@if (Case.Timeline.Any(d => d.Finding is not null))
+{
+    <section class="panel institutional-findings">
+        <h2>@T("Fictional findings")</h2>
+        @foreach (var entry in Case.Timeline.Where(d => d.Finding is not null))
+        {
+            var finding = entry.Finding!;
+            <article>
+                <h3>@entry.Event.Recipient · @T(entry.Status)</h3>
+                <p><strong>@T("Recorded outcome")</strong> · @T(finding.Actual)</p>
+                <p><strong>@T("Official interpretation")</strong> · @T(finding.Official)</p>
+                @if (finding.Measures.Count > 0)
+                {
+                    <dl class="government-values">
+                        @foreach (var m in finding.Measures)
+                        {
+                            <dt>@T(m.Key)</dt><dd>@m.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale))</dd>
+                        }
+                    </dl>
+                }
+                @if (finding.Links.Count > 0)
+                {
+                    <ul>
+                        @foreach (var link in finding.Links)
+                        {
+                            <li>@link.From · @T(link.Kind) ·
+                                @if (Case.Reports.Any(r => r.Id == link.To))
+                                { <a href="@($"government/reports/{link.To}")">@link.To</a> }
+                                else { @link.To }
+                            </li>
+                        }
+                    </ul>
+                }
+            </article>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public PublicCase Case { get; set; } = default!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+}

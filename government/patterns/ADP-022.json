@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-022",
+  "name": "Administrative Race Condition",
+  "classification": "Administrative behavior",
+  "intent": "One authority authorizes construction while another freezes permits for the same site. Both decisions enter the journal.",
+  "motivation": "Two authorities implement contradictory solutions to the same problem.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-005",
+    "DK:GOV-002"
+  ],
+  "concept": "Race conditions, conflicting writes and concurrent state changes",
+  "diagnostic": "ConcurrentPolicyConflict",
+  "behavior": "One authority authorizes construction while another freezes permits for the same site. Both decisions enter the journal.",
+  "example": "decisions.Append(permit); decisions.Append(moratorium);",
+  "fictionalOutcome": "Both initiatives have been successfully implemented.",
+  "actualConsequence": "The permit and the moratorium both refer to SIM-SITE.",
+  "failureMode": "A later decision cannot resolve the conflict by erasing the earlier one.",
+  "verification": "Read the authorization and restriction for SIM-SITE in event order. Both signatures survive.",
+  "agencies": [
+    "BPA",
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-009",
+    "ADP-026"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

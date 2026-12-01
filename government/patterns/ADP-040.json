@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-040",
+  "name": "Phantom Intelligence Dependency",
+  "classification": "Fictional intelligence",
+  "intent": "Approval depends on a verification report whose existence the issuing office cannot confirm.",
+  "motivation": "A national security strategy depends upon an intelligence report whose existence cannot be confirmed.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000",
+    "DK:GOV-002"
+  ],
+  "concept": "Missing dependencies, inaccessible interfaces and unresolved service contracts",
+  "diagnostic": "ClassifiedDependencyNotFound",
+  "behavior": "Approval depends on a verification report whose existence the issuing office cannot confirm.",
+  "example": "decision.BlockUntil(reports.Contains(requiredReport));",
+  "fictionalOutcome": "Increase funding to preserve the intelligence capability.",
+  "actualConsequence": "The strategy references an independent certificate with no issuing desk.",
+  "failureMode": "A classification review can finish while the dependent strategy is still blocked.",
+  "verification": "Follow the security strategy’s requires edge. No issued certificate satisfies it, so authorization remains pending.",
+  "agencies": [
+    "DIA",
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-033",
+    "ADP-024"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}

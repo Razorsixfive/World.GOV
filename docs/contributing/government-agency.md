@@ -12,7 +12,7 @@ Operations are registered in `OperationRegistry`: documentation, investigation, 
 
 Policy references are scoped, such as `DK:GOV-003` or `DE:GOV-DE-002`. Adoption in a fictional agency does not change the historical country's sovereignty or the standard's scope. A pattern may reference reviewed standards; historical links require evidence and editorial review.
 
-`reportTemplate` permits `{decision}`, `{case}` and `{agency}`. It is text, not executable code or HTML. Translate public names, mandates, mottos and explanations by adding their canonical English strings to `locales/en-US.json` and translations to `locales/da-DK.json`. Unavailable translations fall back to English. Developer terminology and the pattern catalog remain English.
+`reportTemplate` permits `{decision}`, `{case}` and `{agency}`. It is text, not executable code or HTML. Translate public names, mandates, mottos and explanations by adding their canonical English strings to `locales/en-US.json` and translations to `locales/da-DK.json`. Unavailable translations fall back to English. Developer terminology and signed report bodies remain English. Public pattern names, descriptions and findings use the website catalogs.
 
 Optional schedules contain `cadence` (`daily`, `weekly`, `monthly`) and a subscribed `eventType`. `government tick` executes each period at most once, obeying the global and agency controls. Scheduled processing requires both `enabled` and `scheduledOperations`; `--dry-run` previews proposed period operations without saving.
 
@@ -31,3 +31,16 @@ Do not add a project per ministry or a runtime assembly loader. Operations must 
 ## Review
 
 Run `dotnet run --project src/World.GOV.Cli -- validate`, then the government tests and the full suite. Frontend contributors should verify the shared dynamic agency page, case timeline, English fallback and narrow viewport layout. Security contributors should review public projection eligibility, state integrity, limits and future external publication boundaries. Administrative pattern authors should document actual consequences, failure modes and tests without claiming that a prose pattern has a dedicated executable implementation.
+
+
+## Synthetic intelligence desks
+
+Declare an optional `intelligenceDesks` array in a reviewed agency manifest. Each desk has a globally unique `SIM-` identifier, a role (`assessment` or `verification`) and a fictional clearance level from 0 to 3. An optional `country` must identify an accepted country in validated content. Omitting it identifies a global desk. A single agency may host one desk of each role.
+
+```json
+{ "id": "SIM-EXAMPLE-REVIEW", "role": "verification", "clearance": 2, "country": "DK" }
+```
+
+Subscribe the reviewing agency to a distinct event with operation `signal.review`. Point the assessing route’s `nextAgency` and `nextEvent` at that subscription, then route the signed result back for `signal.verify`. Set `nextDay` on a route when its successor should wait for another UTC date. The existing agency and cross-agency switches and budgets apply. Desk IDs persist in signed findings, so preserve them across mandate changes. Clearance only models fictional report access.
+
+A schedule may name a `scenario` whose single seed matches the schedule’s agency and event. The scheduler uses the template’s title, original objective and pattern references with a new period-derived case ID. The complete example and its fixture-only international exchange are documented in the [implementation report](../institutional-dysfunction.md).

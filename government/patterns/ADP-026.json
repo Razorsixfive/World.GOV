@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-026",
+  "name": "Political Eventual Consistency",
+  "classification": "Administrative behavior",
+  "intent": "The legal office adopts the newest rule while the permit office still uses the previous version.",
+  "motivation": "A law is approved centrally, but authorities apply different versions or interpretations.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-002",
+    "DK:GOV-005"
+  ],
+  "concept": "Distributed systems, eventual consistency, replication delays and incompatible state versions",
+  "diagnostic": "GovernmentStateInconsistent",
+  "behavior": "The legal office adopts the newest rule while the permit office still uses the previous version.",
+  "example": "adopted[permits] = centralVersion - 1;",
+  "fictionalOutcome": "Implementation remains in progress.",
+  "actualConsequence": "A permit refers to version one while the planning office applies version two.",
+  "failureMode": "Legally incompatible decisions can each match an office’s local copy.",
+  "verification": "Compare the permit office’s adopted version with the planning office’s central version in the same case.",
+  "agencies": [
+    "DOJ",
+    "BPA"
+  ],
+  "relatedPatterns": [
+    "ADP-010",
+    "ADP-022"
+  ],
+  "scenarios": [
+    "legislative-modernization"
+  ]
+}

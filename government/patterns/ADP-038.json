@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-038",
+  "name": "Intelligence False Positive Factory",
+  "classification": "Fictional intelligence",
+  "intent": "The desk lowers its threshold until it meets its detection quota. Synthetic ground truth exposes the extra false alarms.",
+  "motivation": "An intelligence agency has a target for identified threats. If the target is missed, the detection threshold is reduced.",
+  "applicability": "Fictional institutional reviews.",
+  "policies": [
+    "DK:GOV-000"
+  ],
+  "concept": "Threshold degradation, false positives, precision and recall trade-offs, and metric manipulation",
+  "diagnostic": "ThreatDetectionThresholdDegraded",
+  "behavior": "The desk lowers its threshold until it meets its detection quota. Synthetic ground truth exposes the extra false alarms.",
+  "example": "falseAlarms = detections.Count(signal => !signal.SyntheticTruth);",
+  "fictionalOutcome": "Intelligence efficiency increased by 300%.",
+  "actualConsequence": "The lower threshold quadruples the detection count and admits three false positives.",
+  "failureMode": "The institution rewards extra alarms even though verified threats did not increase.",
+  "verification": "Four signals meet the revised threshold. The synthetic ground truth identifies three false positives.",
+  "agencies": [
+    "DIA"
+  ],
+  "relatedPatterns": [
+    "ADP-012",
+    "ADP-036"
+  ],
+  "scenarios": [
+    "intelligence-review"
+  ]
+}
