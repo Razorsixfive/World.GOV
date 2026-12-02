@@ -18,4 +18,4 @@ The static exporter advertises each optional `history/{CountryId}.json` file in 
 
 Historical lookup, comparison and checkout use the same read-only projection of authored records. The history path has no dependency on the fictional government, scheduler, archive store or Git. A correction can update evidence or coverage while retaining stable incident, source and period identifiers. Rollback uses an earlier static artifact or source revision. The history sidecar requires no archive migration.
 
-Historical projections use the existing country incidents, source registry and locale loads. Route-specific delivery and startup cost across those datasets are the next phase. [Revision 4.5 handoff](../specifications/revision-4.5-handoff.md)
+Historical projections use the selected country's published incidents, scoped source excerpt and locale catalog. The site advertises these datasets additively and reads older publications through the same projection. [Route-specific static publication](ADR-007-route-specific-static-publication.md)

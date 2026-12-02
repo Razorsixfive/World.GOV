@@ -1,5 +1,5 @@
 @page "/history"
-@inject PortalDataService Data
+@inherits PublicationPage
 
 <PageTitle>@T("History") · World.GOV</PageTitle>
 
@@ -10,27 +10,38 @@
 
 <div class="history-layout">
     <section class="panel timeline-panel">
-        <div class="panel-heading"><div><p class="eyebrow">@T("HISTORICAL SIMULATION")</p><h2>@T("Event stream")</h2></div><label class="inline-select"><span class="visually-hidden">@T("Choose timeline scope")</span><select @bind="TimelineScope"><option value="all">@T("All countries")</option><optgroup label="@T("Regions")">@foreach (var region in RegionOptions){<option value="@($"region:{region}")">@T(region)</option>}</optgroup><optgroup label="@T("Countries")">@foreach (var country in Data.Countries){<option value="@($"country:{country.Id}")">@country.DisplayName</option>}</optgroup></select></label></div>
-        @if (!VisibleTimeline.Any())
+        <div class="panel-heading"><div><p class="eyebrow">@T("HISTORICAL SIMULATION")</p><h2>@T("Event stream")</h2></div><label class="inline-select"><span class="visually-hidden">@T("Choose timeline scope")</span><select @bind="TimelineScope" @bind:after="ApplyScope"><option value="all">@T("All countries")</option><optgroup label="@T("Regions")">@foreach (var region in RegionOptions){<option value="@($"region:{region}")">@T(region)</option>}</optgroup><optgroup label="@T("Countries")">@foreach (var country in Countries){<option value="@($"country:{country.Id}")">@country.DisplayName</option>}</optgroup></select></label></div>
+        @if (Loading || Failed)
+        {
+            <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+        }
+        else if (VisibleTimeline.Length == 0)
         {
             <p class="empty-state">@T("No timeline entries in this scope yet.")</p>
         }
-        @foreach (var perspectives in VisibleTimeline)
+        @if (!Loading && !Failed)
         {
-            var commit = PreferredPerspective(perspectives);
-            var incident = Data.FindIncident(commit.IncidentId);
-            var linkedPerspectives = perspectives.DistinctBy(perspective => perspective.IncidentId, StringComparer.OrdinalIgnoreCase).ToArray();
-            var isSharedEvent = linkedPerspectives.Length > 1;
+        @foreach (var perspectives in VisibleTimeline.Skip((Page - 1) * PageSize).Take(PageSize))
+        {
+            var commit = SelectedCountryId is { } countryId
+                ? perspectives.FirstOrDefault(entry => entry.Countries.Contains(countryId)) ?? perspectives[0]
+                : perspectives[0];
+            var isSharedEvent = perspectives.Length > 1;
             <article class="timeline-entry">
                 <div class="timeline-marker" aria-hidden="true"></div>
                 <div class="timeline-date">@commit.Date</div>
                 <div class="timeline-body">
-                    <span class="simulation-label" lang="en" dir="ltr">@(isSharedEvent ? "SHARED HISTORICAL EVENT" : commit.Label)</span>
-                    <h3>@(incident is null ? commit.IncidentId : IncidentLocalization.Title(incident, SelectedLocale))</h3>
-                    <p class="timeline-message" lang="en" dir="ltr">@(incident is null ? commit.Message : incident.Satire.CommitMessage)</p>
-                    <div class="timeline-meta"><code lang="en" dir="ltr">@commit.Hash</code>@foreach (var perspective in linkedPerspectives){var perspectiveCountry = Data.FindCountry(perspective.Country);<a href="@($"incident/{perspective.IncidentId}")">@(isSharedEvent ? T("{0} perspective", perspectiveCountry?.DisplayName ?? perspective.Country) : T("Open incident"))</a>}</div>
+                    <span class="simulation-label" lang="en" dir="ltr">@(isSharedEvent ? "SHARED HISTORICAL EVENT" : VirtualCommit.SimulationLabel)</span>
+                    <h3>@commit.TitleFor(SelectedLocale)</h3>
+                    <p class="timeline-message" lang="en" dir="ltr">@commit.Message</p>
+                    <div class="timeline-meta"><code lang="en" dir="ltr">@commit.Hash</code>@foreach (var perspective in perspectives){var perspectiveCountry = perspective.Countries[0];<a href="@($"incident/{perspective.IncidentId}")">@(isSharedEvent ? T("{0} perspective", CountryNames.GetValueOrDefault(perspectiveCountry, perspectiveCountry)) : T("Open incident"))</a>}</div>
                 </div>
             </article>
+        }
+        @if (VisibleTimeline.Length > PageSize)
+        {
+            <RecordPager @bind-Page="Page" Count="VisibleTimeline.Length" Size="PageSize" Label="Timeline pages" />
+        }
         }
     </section>
     <aside class="panel history-side">
@@ -46,45 +57,47 @@
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private static readonly string[] RegionOptions = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"];
+    private const int PageSize = 24;
+    private int Page = 1;
+    private PublishedCountry[] Countries = [];
+    private IReadOnlyDictionary<string, string> CountryNames = new Dictionary<string, string>();
+    private PublishedTimelineEntry[][] Groups = [], VisibleTimeline = [];
     private string TimelineScope { get; set; } = "all";
     private string? SelectedCountryId => TimelineScope.StartsWith("country:", StringComparison.OrdinalIgnoreCase)
         ? TimelineScope["country:".Length..]
         : null;
 
-    private IEnumerable<IReadOnlyList<VirtualCommit>> VisibleTimeline => Data.Timelines
-        .GroupBy(TimelineGroupKey, StringComparer.OrdinalIgnoreCase)
-        .Select(group => (IReadOnlyList<VirtualCommit>)group.ToArray())
-        .Where(group => group.Any(MatchesTimelineScope))
-        .OrderBy(group => group[0].HistoricalDate)
-        .ThenBy(group => group[0].IncidentId, StringComparer.Ordinal);
-
-    private string TimelineGroupKey(VirtualCommit commit)
+    private void ApplyScope()
     {
-        var incident = Data.FindIncident(commit.IncidentId);
-        return string.IsNullOrWhiteSpace(incident?.GlobalEventId)
-            ? $"incident:{commit.IncidentId}"
-            : $"event:{incident.GlobalEventId}";
+        VisibleTimeline = Groups.Where(group => group.Any(MatchesTimelineScope)).ToArray();
+        Page = 1;
     }
 
-    private bool MatchesTimelineScope(VirtualCommit commit)
+    private bool MatchesTimelineScope(PublishedTimelineEntry entry)
     {
         if (SelectedCountryId is { } countryId)
-            return string.Equals(commit.Country, countryId, StringComparison.OrdinalIgnoreCase);
+            return entry.Countries.Contains(countryId, StringComparer.OrdinalIgnoreCase);
 
         if (TimelineScope.StartsWith("region:", StringComparison.OrdinalIgnoreCase))
         {
             var selectedRegion = TimelineScope["region:".Length..];
-            return Data.FindIncident(commit.IncidentId)?.Regions.Any(region =>
-                string.Equals(region, selectedRegion, StringComparison.OrdinalIgnoreCase)) == true;
+            return entry.Regions.Contains(selectedRegion, StringComparer.OrdinalIgnoreCase);
         }
 
         return true;
     }
 
-    private VirtualCommit PreferredPerspective(IReadOnlyList<VirtualCommit> perspectives) =>
-        SelectedCountryId is { } countryId
-            ? perspectives.FirstOrDefault(perspective => string.Equals(perspective.Country, countryId, StringComparison.OrdinalIgnoreCase)) ?? perspectives[0]
-            : perspectives[0];
-
-    protected override Task OnInitializedAsync() => Data.EnsureLoadedAsync();
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var countries = Data.GetCountriesAsync(token);
+        var timeline = Data.GetTimelineAsync(token);
+        await Task.WhenAll(countries, timeline);
+        token.ThrowIfCancellationRequested();
+        Countries = await countries;
+        CountryNames = Countries.ToDictionary(country => country.Id, country => country.DisplayName, StringComparer.OrdinalIgnoreCase);
+        Groups = (await timeline).GroupBy(entry => string.IsNullOrWhiteSpace(entry.EventId)
+                ? $"incident:{entry.IncidentId}" : $"event:{entry.EventId}", StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.ToArray()).ToArray();
+        ApplyScope();
+    }
 }

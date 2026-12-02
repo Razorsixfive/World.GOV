@@ -20,6 +20,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     private readonly ILookup<string, GovernmentIncident> _incidentsByPath;
     private readonly HashSet<string> _standardsByCountry;
     private readonly Dictionary<string, HistoricalDataset> _historyByCountry;
+    private readonly IReadOnlyDictionary<string, string>? _incidentManifestOwners;
 
     private ContentCatalog(
         string repositoryRoot,
@@ -29,7 +30,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         IReadOnlyList<SourceReference> sources,
         IReadOnlyList<WebsiteLocale> websiteLocales,
         IReadOnlyList<HistoricalDataset> historicalDatasets,
-        IReadOnlyList<string> loadErrors)
+        IReadOnlyList<ValidationIssue> loadIssues,
+        bool? fixture,
+        IReadOnlyDictionary<string, string>? incidentManifestOwners = null)
     {
         RepositoryRoot = repositoryRoot;
         Countries = countries;
@@ -38,7 +41,10 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         Sources = sources;
         WebsiteLocales = websiteLocales;
         HistoricalDatasets = historicalDatasets;
-        LoadErrors = loadErrors;
+        LoadIssues = loadIssues;
+        LoadErrors = loadIssues.Select(issue => issue.Message).ToArray();
+        _fixture = fixture;
+        _incidentManifestOwners = incidentManifestOwners;
         // Keep the first authored row for lookup. Validation still reports duplicate records.
         _countriesById = FirstByKey(countries, item => item.Id);
         _incidentsById = FirstByKey(incidents, item => item.Id);
@@ -64,7 +70,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; }
     public IReadOnlyList<HistoricalDataset> HistoricalDatasets { get; }
     public IReadOnlyList<string> LoadErrors { get; }
-    public bool IsFixture => File.Exists(Path.Combine(RepositoryRoot, ContentFixture.MarkerFile));
+    public IReadOnlyList<ValidationIssue> LoadIssues { get; }
+    private readonly bool? _fixture;
+    public bool IsFixture => _fixture ?? File.Exists(Path.Combine(RepositoryRoot, ContentFixture.MarkerFile));
 
     private static Dictionary<string, T> FirstByKey<T>(IEnumerable<T> rows, Func<T, string> key) =>
         rows.DistinctBy(key, StringComparer.OrdinalIgnoreCase).ToDictionary(key, StringComparer.OrdinalIgnoreCase);
@@ -90,16 +98,18 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         throw new DirectoryNotFoundException("Could not find the World.GOV repository root. Pass --root <path>.");
     }
 
-    public static ContentCatalog Load(string repositoryRoot) => Load(repositoryRoot, false, out _, out _);
+    public static ContentCatalog Load(string repositoryRoot) => Load(repositoryRoot, false, out _);
 
-    internal static ContentCatalog LoadMeasured(string repositoryRoot, out TimeSpan schemaTime, out TimeSpan indexTime) =>
-        Load(repositoryRoot, true, out schemaTime, out indexTime);
+    public static ContentCatalog Load(CatalogReadScope scope) => Load(scope.Root, false, out _, scope);
 
-    private static ContentCatalog Load(string repositoryRoot, bool measure, out TimeSpan schemaTime, out TimeSpan indexTime)
+    internal static ContentCatalog LoadMeasured(string repositoryRoot, out ContentLoadTimings timings) =>
+        Load(repositoryRoot, true, out timings);
+
+    private static ContentCatalog Load(string repositoryRoot, bool measure, out ContentLoadTimings timings, CatalogReadScope? scope = null)
     {
         var root = Path.GetFullPath(repositoryRoot);
         var countriesRoot = Path.Combine(root, "countries");
-        if (!Directory.Exists(countriesRoot))
+        if (!(scope?.DirectoryExists(countriesRoot) ?? Directory.Exists(countriesRoot)))
             throw new DirectoryNotFoundException($"Country data directory was not found: {countriesRoot}");
 
         var countries = new List<CountryDefinition>();
@@ -107,18 +117,30 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var standards = new List<StandardDocument>();
         var sources = new List<SourceReference>();
         var historicalDatasets = new List<HistoricalDataset>();
-        var errors = new List<string>();
-        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure);
-        var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure);
-        var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure);
+        var incidentManifestOwners = scope?.Snapshot is not null ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
+        var errors = new List<ValidationIssue>();
+        bool FileExists(string path) => scope?.FileExists(path) ?? File.Exists(path);
+        void Report(string check, string path, string message, string? id = null, string? field = null) =>
+            errors.Add(new("ERROR", "GOVDATA001", message, ToRepoPath(root, path))
+                { Check = check, RecordId = id, Field = field });
+        void ReadFailed(string path, Exception error, string? id = null)
+        {
+            var detail = scope is null || error is JsonException ? error.Message : "The file could not be read.";
+            Report(error is JsonException ? "structure" : "workspace", path,
+                $"Could not read {ToRepoPath(root, path)}: {detail}", id, (error as JsonException)?.Path);
+        }
+        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure, scope);
+        var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure, scope);
+        var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure, scope);
         ContentSchema? historySchema = null;
 
-        foreach (var directory in Directory.EnumerateDirectories(countriesRoot).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+        var directories = scope?.Enumerate(countriesRoot, "*", directories: true) ?? Directory.EnumerateDirectories(countriesRoot);
+        foreach (var directory in directories.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
             var manifestPath = Path.Combine(directory, "country.json");
-            if (!File.Exists(manifestPath))
+            if (!FileExists(manifestPath))
             {
-                errors.Add($"Missing country manifest: {ToRepoPath(root, manifestPath)}");
+                Report("workspace", manifestPath, $"Missing country manifest: {ToRepoPath(root, manifestPath)}");
                 continue;
             }
 
@@ -131,14 +153,14 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             }
             catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
             {
-                errors.Add($"Could not read {ToRepoPath(root, manifestPath)}: {exception.Message}");
+                ReadFailed(manifestPath, exception);
                 continue;
             }
 
             var sourceRegistryPath = Path.Combine(directory, "sources.json");
-            if (!File.Exists(sourceRegistryPath))
+            if (!FileExists(sourceRegistryPath))
             {
-                errors.Add($"Missing source registry: {ToRepoPath(root, sourceRegistryPath)}");
+                Report("workspace", sourceRegistryPath, $"Missing source registry: {ToRepoPath(root, sourceRegistryPath)}", country.Id);
             }
             else
             {
@@ -151,16 +173,16 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 }
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
-                    errors.Add($"Could not read {ToRepoPath(root, sourceRegistryPath)}: {exception.Message}");
+                    ReadFailed(sourceRegistryPath, exception, country.Id);
                 }
             }
 
             var historyPath = Path.Combine(directory, "history.json");
-            if (File.Exists(historyPath))
+            if (FileExists(historyPath))
             {
                 try
                 {
-                    historySchema ??= new ContentSchema(Path.Combine(root, "schemas", "historical-periods-v1.schema.json"), measure);
+                    historySchema ??= new ContentSchema(Path.Combine(root, "schemas", "historical-periods-v1.schema.json"), measure, scope);
                     var history = historySchema.Read<HistoricalDataset>(historyPath, JsonOptions);
                     if (history.CountryId != country.Id)
                         throw new JsonException($"History countryId {history.CountryId} must match its manifest country {country.Id}.");
@@ -168,20 +190,26 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 }
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
-                    errors.Add($"Could not read {ToRepoPath(root, historyPath)}: {exception.Message}");
+                    ReadFailed(historyPath, exception, country.Id);
                 }
             }
 
             foreach (var relativePath in country.IncidentFiles)
             {
-                if (!TryResolveInside(root, directory, relativePath, out var incidentPath, out var pathError))
+                scope?.CancellationToken.ThrowIfCancellationRequested();
+                if (!TryResolveInside(root, directory, relativePath, scope is not null, out var incidentPath, out var pathError))
                 {
-                    errors.Add($"{ToRepoPath(root, manifestPath)}: {pathError}");
+                    Report("reference", manifestPath, $"{ToRepoPath(root, manifestPath)}: {pathError}", country.Id, "incidentFiles");
                     continue;
                 }
-                if (!File.Exists(incidentPath))
+                if (scope is not null && !string.Equals(Path.GetExtension(incidentPath), ".json", StringComparison.OrdinalIgnoreCase))
                 {
-                    errors.Add($"Incident file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}");
+                    Report("reference", manifestPath, "Incident files must use the .json extension.", country.Id, "incidentFiles");
+                    continue;
+                }
+                if (!FileExists(incidentPath))
+                {
+                    Report("reference", manifestPath, $"Incident file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}", country.Id, "incidentFiles");
                     continue;
                 }
 
@@ -191,54 +219,75 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                     if (incident is null) throw new JsonException("Incident file contained no object.");
                     if (!incident.CountryIds.Contains(country.Id, StringComparer.OrdinalIgnoreCase))
                         throw new JsonException($"Incident countryIds do not include its manifest country {country.Id}.");
-                    incidents.Add(incident with
-                    {
-                        SourcePath = ToRepoPath(root, incidentPath)
-                    });
+                    var sourcePath = ToRepoPath(root, incidentPath);
+                    incidentManifestOwners?.TryAdd(sourcePath, country.Id);
+                    incidents.Add(incident with { SourcePath = sourcePath });
                 }
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
-                    errors.Add($"Could not read {ToRepoPath(root, incidentPath)}: {exception.Message}");
+                    ReadFailed(incidentPath, exception);
                 }
             }
 
             foreach (var relativePath in country.StandardFiles)
             {
-                if (!TryResolveInside(root, directory, relativePath, out var standardPath, out var pathError))
+                scope?.CancellationToken.ThrowIfCancellationRequested();
+                if (!TryResolveInside(root, directory, relativePath, scope is not null, out var standardPath, out var pathError))
                 {
-                    errors.Add($"{ToRepoPath(root, manifestPath)}: {pathError}");
+                    Report("reference", manifestPath, $"{ToRepoPath(root, manifestPath)}: {pathError}", country.Id, "standardFiles");
                     continue;
                 }
-                if (!File.Exists(standardPath))
+                if (scope is not null && !string.Equals(Path.GetExtension(standardPath), ".md", StringComparison.OrdinalIgnoreCase))
                 {
-                    errors.Add($"Standard file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}");
+                    Report("reference", manifestPath, "Standard files must use the .md extension.", country.Id, "standardFiles");
+                    continue;
+                }
+                if (!FileExists(standardPath))
+                {
+                    Report("reference", manifestPath, $"Standard file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}", country.Id, "standardFiles");
                     continue;
                 }
 
-                var content = File.ReadAllText(standardPath);
-                var firstHeading = Regex.Match(content, "(?m)^#\\s+(?<id>GOV-[A-Za-z0-9-]+):\\s*(?<title>.+)$");
-                if (!firstHeading.Success)
+                var content = scope?.ReadText(standardPath) ?? File.ReadAllText(standardPath);
+                var standard = ParseStandard(country.Id, ToRepoPath(root, standardPath), content);
+                if (standard is null)
                 {
-                    errors.Add($"Standard has no '# GOV-XXX: Title' heading: {ToRepoPath(root, standardPath)}");
+                    Report("structure", standardPath, $"Standard has no '# GOV-XXX: Title' heading: {ToRepoPath(root, standardPath)}");
                     continue;
                 }
-                standards.Add(new StandardDocument(
-                    country.Id,
-                    firstHeading.Groups["id"].Value,
-                    firstHeading.Groups["title"].Value.Trim(),
-                    ToRepoPath(root, standardPath),
-                    content));
+                standards.Add(standard);
             }
         }
 
-        var websiteLocales = WebsiteTranslations.Load(root, errors);
-        schemaTime = countrySchema.ValidationTime + incidentSchema.ValidationTime + sourceSchema.ValidationTime +
-            (historySchema?.ValidationTime ?? TimeSpan.Zero);
+        var websiteLocales = WebsiteTranslations.Load(root, errors, scope);
         var indexStart = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, errors);
-        indexTime = measure ? System.Diagnostics.Stopwatch.GetElapsedTime(indexStart) : TimeSpan.Zero;
+        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, errors,
+            scope?.FileExists(Path.Combine(root, ContentFixture.MarkerFile)), incidentManifestOwners);
+        timings = default;
+        if (measure)
+        {
+            ContentSchema[] schemas = historySchema is null ? [countrySchema, incidentSchema, sourceSchema]
+                : [countrySchema, incidentSchema, sourceSchema, historySchema];
+            timings = new(schemas.Sum(schema => schema.FileReadTime.TotalMilliseconds),
+                schemas.Sum(schema => schema.ParseTime.TotalMilliseconds), schemas.Sum(schema => schema.ValidationTime.TotalMilliseconds),
+                schemas.Sum(schema => schema.DeserializeTime.TotalMilliseconds),
+                System.Diagnostics.Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds);
+        }
         return catalog;
     }
+
+    internal static StandardDocument? ParseStandard(string country, string path, string content)
+    {
+        var heading = Regex.Match(content, "(?m)^#\\s+(?<id>GOV-[A-Za-z0-9-]+):\\s*(?<title>.+)$");
+        return heading.Success ? new(country, heading.Groups["id"].Value, heading.Groups["title"].Value.Trim(), path, content) : null;
+    }
+
+    internal ContentCatalog WithDrafts(IReadOnlyList<GovernmentIncident> incidents, IReadOnlyList<StandardDocument> standards,
+        IReadOnlyList<SourceReference> sources, IReadOnlyList<WebsiteLocale> locales, IReadOnlyList<HistoricalDataset> history) =>
+        new(RepositoryRoot, Countries, incidents, standards, sources, locales, history, LoadIssues, IsFixture);
+
+    internal string? IncidentManifestOwner(GovernmentIncident incident) =>
+        incident.SourcePath is { } path ? _incidentManifestOwners?.GetValueOrDefault(path) : null;
 
     public IReadOnlyCollection<GovernmentIncident> GetByCountry(string countryId) =>
         _byCountry.TryGetValue(countryId, out var incidents) ? incidents : [];
@@ -281,6 +330,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
 
     public SourceReference? FindSource(string sourceId) => _sourcesById.GetValueOrDefault(sourceId);
 
+    public IEnumerable<GovernmentIncident> GetIncidentsBySource(string sourceId) => _incidentsBySource[sourceId]
+        .DistinctBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlyList<PublishedSource> GetSourceRegistry() => Sources
         .Select(source => new PublishedSource
         {
@@ -293,30 +345,40 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             PublishedDate = source.PublishedDate,
             AccessedDate = source.AccessedDate,
             Notes = source.Notes,
-            IncidentIds = _incidentsBySource[source.Id]
-                .Select(incident => incident.Id).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(id => id, StringComparer.Ordinal).ToArray()
+            IncidentIds = GetIncidentsBySource(source.Id)
+                .Select(incident => incident.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray()
         })
         .OrderBy(source => source.Id, StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
-    private static bool TryResolveInside(string root, string countryDirectory, string relativePath, out string fullPath, out string error)
+    private static bool TryResolveInside(string root, string countryDirectory, string relativePath, bool scoped,
+        out string fullPath, out string error)
     {
         fullPath = string.Empty;
         error = string.Empty;
-        if (Path.IsPathRooted(relativePath) || relativePath.Contains('\\') || relativePath.Split('/').Contains(".."))
+        var segments = relativePath.Split('/');
+        if (Path.IsPathRooted(relativePath) || relativePath.Contains('\\') || segments.Contains("..") ||
+            scoped && (relativePath.Contains(':') || relativePath.Any(char.IsControl) ||
+                segments.Any(segment => segment.EndsWith(' ') || segment.EndsWith('.'))))
         {
             error = $"Path must be relative to its country folder: {relativePath}";
             return false;
         }
 
         var countryRoot = Path.GetFullPath(countryDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        fullPath = Path.GetFullPath(Path.Combine(countryDirectory, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!fullPath.StartsWith(countryRoot, StringComparison.OrdinalIgnoreCase))
+        try { fullPath = Path.GetFullPath(Path.Combine(countryDirectory, relativePath.Replace('/', Path.DirectorySeparatorChar))); }
+        catch (ArgumentException) when (scoped)
+        {
+            error = "An authored path uses an invalid file name.";
+            return false;
+        }
+        var comparison = scoped && !OperatingSystem.IsWindows() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        if (!fullPath.StartsWith(countryRoot, comparison))
         {
             error = $"Path escapes its country folder: {relativePath}";
             return false;
         }
-        if (!fullPath.StartsWith(Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase))
+        if (!fullPath.StartsWith(Path.GetFullPath(root), comparison))
         {
             error = $"Path escapes the repository: {relativePath}";
             return false;
@@ -327,6 +389,8 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     private static string ToRepoPath(string root, string path) =>
         Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
 }
+
+internal readonly record struct ContentLoadTimings(double FileReadMs, double ParseMs, double SchemaMs, double DeserializeMs, double IndexMs);
 
 public static class VirtualHistoryBuilder
 {
@@ -349,7 +413,7 @@ public static class VirtualHistoryBuilder
             Date = incident.Date.DisplayText,
             HistoricalDate = incident.Date,
             Message = incident.Satire.CommitMessage,
-            Label = "Historical simulation — not an authentic Git commit",
+            Label = VirtualCommit.SimulationLabel,
             SourcePath = incident.SourcePath,
             IntroducedInGitCommit = incident.IntroducedInGitCommit
         };

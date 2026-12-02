@@ -122,7 +122,7 @@ else
         <button class="button-secondary" @onclick="ResetReportFilters">@T("Reset filters")</button></div>
         @if (rows.Length == 0) { <p class="empty-state">@T("No administrative operations have been published.")</p> }
         @foreach (var item in rows.Skip((ReportPage - 1) * 10).Take(10)) { <article class="government-row"><time>@Utc(item.At)</time><div><a href="@($"government/{(Section == "transparency" ? "documents" : "reports")}/{item.Id}")" lang="en">@item.Title</a><p>@T(item.Origin) · @item.Agency</p></div></article> }
-        <GovernmentPager @bind-Page="ReportPage" Count="@rows.Length" /></section>
+        <RecordPager @bind-Page="ReportPage" Count="@rows.Length" /></section>
     }
     else if (Section == "patterns")
     {
@@ -137,7 +137,7 @@ else
             <p>@T("Observed repository data") · @Utc(observed)</p>
             @if (Revolutions.Entries.Count == 0) { <p class="empty-state">@T("No eligible public forks were present in this snapshot.")</p> }
             @foreach (var item in Revolutions.Entries.Skip((ForkPage - 1) * 10).Take(10)) { <article class="government-row"><time>@item.CreatedAt.ToString("yyyy-MM-dd")</time><div><h3><a href="@item.Url" rel="noopener noreferrer">@item.Name</a></h3><p>@T("Fictional classification"): @T(item.Classification)</p><small>@T("Last repository update"): @item.UpdatedAt.ToString("u")</small></div></article> }
-            <GovernmentPager @bind-Page="ForkPage" Count="@Revolutions.Entries.Count" />
+            <RecordPager @bind-Page="ForkPage" Count="@Revolutions.Entries.Count" />
         }@if (System.Text.RegularExpressions.Regex.IsMatch(government.Repository, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) { <a href="@($"https://github.com/{government.Repository}/fork")">@T("Establish an independent government")</a> }</section>
     }
     else if (Section is null)

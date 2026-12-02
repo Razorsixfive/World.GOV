@@ -1,33 +1,21 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using World.GOV.Core;
 
 namespace World.GOV.Web.Services;
 
 public sealed partial class PortalDataService
 {
-    private static readonly JsonSerializerOptions HistoryJsonOptions = new(JsonSerializerDefaults.Web)
+    public Task<HistoricalDataset> GetHistoricalDatasetAsync(string country, CancellationToken cancellationToken)
     {
-        RespectRequiredConstructorParameters = true,
-        RespectNullableAnnotations = true
-    };
+        var path = $"history/{country}.json";
+        if (!SafeCountryId(country) || !Advertises(path))
+            return Task.FromResult(new HistoricalDataset { CountryId = country });
 
-    public async Task<HistoricalDataset> GetHistoricalDatasetAsync(CountryDefinition country, CancellationToken cancellationToken)
-    {
-        var path = $"history/{country.Id}.json";
-        if (Manifest?.Datasets.Contains(path, StringComparer.Ordinal) != true)
-            return new HistoricalDataset { CountryId = country.Id };
-
-        var dataset = await http.GetFromJsonAsync<HistoricalDataset>(Versioned($"data/{path}"), HistoryJsonOptions, cancellationToken);
-        if (dataset is null || dataset.SchemaVersion != 1 || dataset.CountryId != country.Id ||
-            dataset.Periods.Any(period => period is null || !HistoricalTime.IsValid(period.Start) ||
-                period.EndExclusive is { } end && !HistoricalTime.IsValid(end) ||
-                period.Institutions.Concat(period.Leadership).Any(claim => claim is null)) ||
-            dataset.Transitions.Any(transition => transition is null || !HistoricalTime.IsValid(transition.Date)) ||
+        return ReadAsync<HistoricalDataset>(path, cancellationToken, dataset => dataset.SchemaVersion == 1 && dataset.CountryId == country &&
+            dataset.Periods.All(period => period is not null && HistoricalTime.IsValid(period.Start) &&
+                (period.EndExclusive is not { } end || HistoricalTime.IsValid(end)) &&
+                period.Institutions.Concat(period.Leadership).All(claim => claim is not null)) &&
+            dataset.Transitions.All(transition => transition is not null && HistoricalTime.IsValid(transition.Date)) &&
             dataset.Periods.Select(period => period.Id).Concat(dataset.Transitions.Select(transition => transition.Id))
-                .Distinct(StringComparer.Ordinal).Count() != dataset.Periods.Count + dataset.Transitions.Count)
-            throw new JsonException($"Invalid historical dataset for {country.Id}.");
-
-        return dataset;
+                .Distinct(StringComparer.Ordinal).Count() == dataset.Periods.Count + dataset.Transitions.Count);
     }
 }

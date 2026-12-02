@@ -1,6 +1,6 @@
 # World.GOV implementation tracker
 
-**Current state, 2 December 2026** · Revision 4.4 is implemented and locally verified. Revision 4.5 is prepared for the next authorized increment.
+**Current state, 2 December 2026** · Revision 4.7 is implemented and locally verified on Windows and Debian. Revision 4.8 has an architectural and implementation handoff.
 
 | Revision | Phase | Status |
 |---|---|---|
@@ -8,20 +8,24 @@
 | 4.2 | Government Runtime | Verified at `11609fe98e49eef9a2a5f56e4f6a69687c8f538f`. [Report](revision-4.2-implementation.md) |
 | 4.3 | Phase 3A, Dependency Baseline and Maintenance | Verified locally from source baseline `f52f705056b09b7702f6575333916f43876961c9`. [Report](revision-4.3-implementation.md) |
 | 4.4 | Phase 3B, Historical Time Travel | Verified locally on Windows and Debian, including the 164-test suite and bilingual Edge checks. [Report](revision-4.4-implementation.md) |
-| 4.5 | Phase 3C, Historical Delivery Scalability | Prepared for a later implementation. [Handoff](revision-4.5-handoff.md) |
+| 4.5 | Phase 3C, Historical Delivery Scalability | Verified on Windows and Debian with 168 tests on each platform, bilingual Edge checks and both pinned archives. [Report](revision-4.5-implementation.md) · [Original scope](revision-4.5-handoff.md) |
+| 4.6 | Phase 3D, MCP Foundation | Verified locally on Windows and Debian with 175 tests on each platform, seed 4202 scale checks and both pinned archives. [Report](revision-4.6-implementation.md) · [Original scope](revision-4.6-handoff.md) |
+| 4.7 | Phase 3E, MCP Content Drafting | Verified on Windows and Debian with 180 tests on each platform, seed 4202 batch measurements, pinned archive checks and bilingual Edge checks. [Report](revision-4.7-implementation.md) · [Original scope](revision-4.7-handoff.md) |
+| 4.8 | Phase 4, Territorial Registry | Prepared. [Handoff](revision-4.8-handoff.md) |
 
 Start a new session with [AGENTS.md](../../AGENTS.md), this tracker and the linked section for the current phase. Use the [Revision 4.3 continuation specification](revision-4.3.md#18-implementation-order) for phase order and the [Revision 4.0 master specification](revision-4.0.md) for inherited requirements.
 
-## Verified baseline for the next session
+## Exact continuation point for Revision 4.8
 
-- The solution targets `net10.0` and requires stable SDK 10.0.404 or later within .NET 10. PRs [#21](https://github.com/Razorsixfive/World.GOV/pull/21), [#22](https://github.com/Razorsixfive/World.GOV/pull/22) and [#24](https://github.com/Razorsixfive/World.GOV/pull/24) were merged on the source baseline. WebAssembly and DevServer are aligned at 10.0.15. [PR #23](https://github.com/Razorsixfive/World.GOV/pull/23) remains open. Its replacement path is documented separately. [Dependency maintenance](../dependency-maintenance.md)
-- Restore, build, 150 tests, authored validation, export, the DevServer smoke and static publish passed on Windows and Debian. Edge passed the bilingual institutional browser suite and the canonical artifact startup check. The [Revision 4.3 report](revision-4.3-implementation.md#local-verification) records fixture setup and coverage limits.
-- The last observed canonical ref was `cbc615fef837969012c798f4f61dde2b173bc6dd`, revision 20. Both that archive and the earlier `8506cb128890d617297cae25170b7770b11e5f1f` archive passed the read-only compatibility checks. Re-observe the ref before relying on its revision or counts. [Canonical verification](revision-4.3-implementation.md#canonical-compatibility)
-- Revision 4.4 verified both archives again. The fixed-time public export matched 236 unchanged files and added two historical sidecars alongside manifest, locale and source-index updates. The historical route fetches only the selected advertised sidecar. The existing landing data path still made 12 requests for the two authored countries. [Revision 4.4 verification](revision-4.4-implementation.md#verification)
+Record geographic data authority, feature-to-country mapping, licensing, attribution and the route payload budget in an ADR. Start with a seed 4202 fixture, a small geometry sample and an equivalent accessible list that distinguishes registered, proposed and missing geography states. Measure the payload before choosing a renderer. [Revision 4.8 handoff](revision-4.8-handoff.md#exact-continuation-point)
 
-## Exact continuation point for Revision 4.5
+## Verified baseline for Revision 4.8
 
-At [Revision 4.3 §7.1](revision-4.3.md#71-existing-measurements), reproduce the current delivery baseline using the seed 4202 small and large profiles and the existing browser harness. Capture request counts, transfer sizes, timing and memory before changing the landing path. The [handoff](revision-4.5-handoff.md) records the data dependencies, implementation order and compatibility checks.
+- The solution targets `net10.0` with stable SDK 10.0.404 or later within .NET 10. WebAssembly and DevServer use 10.0.15. PRs [#21](https://github.com/Razorsixfive/World.GOV/pull/21), [#22](https://github.com/Razorsixfive/World.GOV/pull/22) and [#24](https://github.com/Razorsixfive/World.GOV/pull/24) are part of the verified source baseline. The DevServer 11.0.0 update requires coordinated .NET 11 migration. [Dependency maintenance](../dependency-maintenance.md)
+- The static portal uses the version 1 manifest, locale catalog and a bounded overview dataset. Country, search, timeline and evidence load by route. The existing search and timeline URLs and older publication readers remain supported. [Publication ADR](../architecture/ADR-007-route-specific-static-publication.md)
+- The separate local MCP project uses the official Core SDK 2.4.0 over stdio. Discovery and validation use the authored `ContentCatalog`, `ContentValidator`, `GovernmentCatalog` pattern reader and `HistoricalProjection`. A process retains its loaded catalog for repeated reads. Restart it after editing input. [MCP architecture](../architecture/ADR-008-local-read-only-mcp.md)
+- Revision 4.7 extends the local MCP adapter with explicit opt-in draft staging, versioned batches and dry-run preview. Draft review uses an in-memory overlay and checks its authored inputs before returning findings. Historical source verification and maintainer approval use the existing contribution process. [Draft staging ADR](../architecture/ADR-009-isolated-mcp-draft-staging.md)
+- The observed canonical ref was `cbc615fef837969012c798f4f61dde2b173bc6dd`, revision 20. The previous checkpoint is `8506cb128890d617297cae25170b7770b11e5f1f`, revision 19. Both fixed-time exports matched Revision 4.6. Re-observe the ref before relying on these checkpoints. [Production compatibility](revision-4.7-implementation.md#production-compatibility)
 
 ## Revision 4.4 scope and reference architecture
 
@@ -43,7 +47,7 @@ The optional version 1 country sidecar records stable IDs, temporal bounds, evid
 
 - `HistoricalDate.CompareTo` orders timeline entries. It does not decide which span contains a query. Year-only, approximate and uncertain boundaries can support multiple possible results. Apply explicit boundary and overlap rules, preserve the no-year-zero convention and account for BCE and calendar semantics before comparing dates. Some calendar comparisons may need an explicit unknown result.
 - `HistoricalCoverage` records the span of contributed incidents. Sparse incident coverage, modern country IDs, and fictional transition receipts give no historical authority to reconstruct rulers, institutions or sovereignty. Use the evidence labels and preserve provenance for each claim. `DK-1849-001` and `DE-1949-001` are starting points for reviewing existing sources.
-- The portal eagerly loads historical incidents, timelines and diagnostics. Keep any Phase 3B delivery additions small and avoid magnifying landing-page traffic. Phase 3C owns the broader delivery redesign and benchmarks. [Prior scale measurements](revision-4.1-implementation.md#browser-measurements)
+- Revision 4.4 eagerly loaded historical incidents, timelines and diagnostics. Phase 3C replaced that startup path with route-specific datasets. [Performance comparison](revision-4.5-implementation.md#measurements)
 - Keep authored history separate from fictional cases, canonical archives, Git operations and community country reservations. Older state and published URLs are compatibility inputs. Live state writes, deployment and the .NET 11 migration retain their existing authorization requirements.
 
 ## Recorded Revision 4.4 implementation order and regression coverage
@@ -54,7 +58,7 @@ The optional version 1 country sidecar records stable IDs, temporal bounds, evid
 4. Add the minimum reviewed Denmark and Germany examples and test the additive export with older authored data and published datasets. Then add date selection, transitions, comparison and uncertainty to the existing portal. Test direct and shareable URLs under the Pages base path, reload and browser history, mobile and keyboard operation, locale switching and English Developer fallback.
 5. Run Release restore, build, full tests and authored validation, plus the development smoke, local Pages publication and browser suite. Check existing incident and country routes, stable IDs, and the pinned read-only canonical archive and public projection. Record any unavailable checks in the Phase 3B report.
 
-## Acceptance criteria
+## Recorded Revision 4.4 acceptance criteria
 
 - A date or year query returns the supported arrangements, periods, institutions, leadership, past incidents, nearby transitions and references, with explicit ambiguity or unknowns wherever the evidence requires them.
 - CLI and localized portal share the same as-of and comparison semantics. Shareable historical-state URLs work alongside existing routes. Virtual checkout neither changes the working tree nor rewinds the fictional government.

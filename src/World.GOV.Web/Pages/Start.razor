@@ -1,11 +1,15 @@
 @page "/start"
-@inject PortalDataService Data
+@inherits PublicationPage
 
 <PageTitle>@T("Start exploring") · World.GOV</PageTitle>
 
 <section class="page-intro"><p class="eyebrow">@T("A SHORT TOUR OF THE PUBLIC RECORD")</p><h1>@T("History has a change log.")</h1><p>@T("Follow four Danish milestones. Read what happened, inspect the evidence, and discover the fictional administrative response.")</p></section>
 
-@if (Current is not null)
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" LoadingText="Loading the tour…" />
+}
+else if (Current is not null)
 {
     <nav class="journey-steps" aria-label="@T("Tour chapters")">
         @for (var i = 0; i < Entries.Count; i++)
@@ -29,7 +33,7 @@
 }
 else
 {
-    <p role="status">@(Ready ? T("The introductory records are not available in this publication.") : T("Loading the tour…"))</p>
+    <p>@T("The introductory records are not available in this publication.")</p>
     <a href="incidents">@T("Browse available incidents")</a>
 }
 
@@ -37,9 +41,13 @@ else
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     [SupplyParameterFromQuery(Name = "step")] public int? Step { get; set; }
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
-    private bool Ready;
-    private IReadOnlyList<GovernmentIncident> Entries => Data.GetIncidentsByCountry("DK").Where(item => item.Tags.Contains("starter-tour", StringComparer.OrdinalIgnoreCase)).OrderBy(item => item.Date).ToArray();
+    private IReadOnlyList<GovernmentIncident> Entries = [];
     private int Index => Math.Clamp((Step ?? 1) - 1, 0, Math.Max(0, Entries.Count - 1));
     private GovernmentIncident? Current => Entries.Count > 0 ? Entries[Index] : null;
-    protected override async Task OnInitializedAsync() { await Data.EnsureLoadedAsync(); Ready = true; }
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var incidents = await Data.GetCountryIncidentsAsync("DK", token);
+        token.ThrowIfCancellationRequested();
+        Entries = incidents.Where(item => item.Tags.Contains("starter-tour", StringComparer.OrdinalIgnoreCase)).ToArray();
+    }
 }

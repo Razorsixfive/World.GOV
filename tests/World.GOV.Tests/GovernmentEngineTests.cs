@@ -323,9 +323,10 @@ public sealed partial class GovernmentEngineTests : IDisposable
         if (state is not null) { Store().Save(state, 0); path = Path.Combine(_root, "state.json"); }
         var output = StaticSiteExporter.Export(ContentCatalog.Load(_root), "published", "failed", path);
         var portal = new PortalDataService(new HttpClient(new DataHandler(output)) { BaseAddress = new Uri("https://example.test/World.GOV/") });
+        await portal.PrepareNavigationAsync(default);
         await portal.EnsureGovernmentLoadedAsync();
         Assert.Null(portal.LoadError); Assert.Null(portal.GovernmentError);
-        Assert.Equal("Failed", portal.BuildReport!.BuildStatus);
+        Assert.Equal("Failed", (await portal.GetBuildReportAsync(default)).BuildStatus);
         return portal;
     }
     private static async Task<string> Render(PortalDataService portal, Dictionary<string, object?>? parameters = null, string locale = "en-US")
@@ -383,7 +384,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         Assert.Contains("Reopened", html);
         Assert.Contains("&lt;script&gt;", html);
         Assert.DoesNotContain("<script>", html);
-        Assert.Equal(21, portal.Incidents.Count);
+        Assert.Equal(21, (await portal.GetLandingAsync(default)).IncidentCount);
     }
 
     [Fact]
@@ -403,7 +404,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "published", "government", "cases", "CASE-00001.json"), "{\"record\":null}");
         var html = await Render(portal, new() { ["CaseId"] = "CASE-00001" });
         Assert.Contains("The selected government dataset could not be loaded.", html);
-        Assert.Equal(21, portal.Incidents.Count);
+        Assert.Equal(21, (await portal.GetLandingAsync(default)).IncidentCount);
         Assert.Null(portal.LoadError);
     }
 

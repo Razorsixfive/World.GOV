@@ -32,6 +32,10 @@ On Windows, double-click **Start World.GOV.cmd** and leave the terminal open whi
 
 For loader, validator or contract work, start with the ten-incident fixture. The development guide also shows how to generate a larger catalog and check a local copy of the canonical archive. [Development profiles](docs/development.md)
 
+The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md)
+
+The static portal loads a small overview summary and reads country records, search indexes and historical evidence when their routes need them. [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
+
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
 
 Run these commands from the repository root.

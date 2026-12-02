@@ -2,6 +2,8 @@
 
 Open **Explore historical government** from a country page or the historical timeline at `/history`. Select a registered country and enter a year or date. A comparison date adds a second projection and shows differences in which period records apply. Dates in the constitutional transition list open their own historical state. You can bookmark or share a selection such as `history/state?country=DK&at=1849-06-05&compare=1850`. Public controls and the reviewed examples are available in English and Danish. Developer view includes an English checkout command and the IDs behind the projection.
 
+The selected route reads its country's incidents, sources and constitutional sidecar. Use the incident pager to see additional records for a long selection. An older publication can report available incidents with unknown constitutional coverage. If an advertised file fails to load, use **Try again** on the current selection. [Publication architecture](architecture/ADR-007-route-specific-static-publication.md)
+
 ## CLI
 
 ```text

@@ -5,21 +5,24 @@ using World.GOV.Core;
 
 namespace World.GOV.Tooling;
 
+public sealed record WebsiteTranslationStatus(string Locale, string NativeName, int Translated, int Total);
+
 public static partial class WebsiteTranslations
 {
     public const string EnglishLocale = "en-US";
 
-    internal static IReadOnlyList<WebsiteLocale> Load(string root, List<string> errors)
+    internal static IReadOnlyList<WebsiteLocale> Load(string root, List<ValidationIssue> errors, CatalogReadScope? scope)
     {
         var locales = new List<WebsiteLocale>();
         var directory = Path.Combine(root, "locales");
-        if (!Directory.Exists(directory))
+        if (!(scope?.DirectoryExists(directory) ?? Directory.Exists(directory)))
         {
-            errors.Add("Missing website translation directory: locales");
+            errors.Add(new("ERROR", "GOVDATA001", "Missing website translation directory: locales", "locales") { Check = "workspace" });
             return locales;
         }
-        var schema = new ContentSchema(Path.Combine(root, "schemas", "website-locale-v1.schema.json"));
-        foreach (var path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        var schema = new ContentSchema(Path.Combine(root, "schemas", "website-locale-v1.schema.json"), scope: scope);
+        var paths = scope?.Enumerate(directory, "*.json") ?? Directory.EnumerateFiles(directory, "*.json");
+        foreach (var path in paths.Order(StringComparer.Ordinal))
         {
             try
             {
@@ -30,10 +33,26 @@ public static partial class WebsiteTranslations
             }
             catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
             {
-                errors.Add($"Could not read locales/{Path.GetFileName(path)}: {exception.Message}");
+                var location = $"locales/{Path.GetFileName(path)}";
+                var detail = scope is null || exception is JsonException ? exception.Message : "The file could not be read.";
+                errors.Add(new("ERROR", "GOVDATA001", $"Could not read {location}: {detail}", location)
+                {
+                    RecordId = Path.GetFileNameWithoutExtension(path),
+                    Check = exception is JsonException ? "structure" : "workspace",
+                    Field = (exception as JsonException)?.Path
+                });
             }
         }
         return locales;
+    }
+
+    public static IEnumerable<WebsiteTranslationStatus> GetStatus(IReadOnlyList<WebsiteLocale> locales)
+    {
+        var english = locales.FirstOrDefault(locale => locale.Locale == EnglishLocale);
+        var total = english?.Strings.Count ?? 0;
+        return locales.OrderBy(locale => locale.Locale, StringComparer.Ordinal).Select(locale => new WebsiteTranslationStatus(
+            locale.Locale, locale.NativeName, locale.Strings.Count(item =>
+                english?.Strings.ContainsKey(item.Key) == true && !string.IsNullOrWhiteSpace(item.Value)), total));
     }
 
     public static IReadOnlyList<ValidationIssue> Validate(IReadOnlyList<WebsiteLocale> locales)

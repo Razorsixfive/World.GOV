@@ -12,6 +12,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
     <ProjectReference Include="../../src/World.GOV.Tooling/World.GOV.Tooling.csproj" />
     <ProjectReference Include="../../src/World.GOV.Cli/World.GOV.Cli.csproj" />
+    <ProjectReference Include="../../src/World.GOV.Mcp/World.GOV.Mcp.csproj" />
     <ProjectReference Include="../../src/Denmark.NET/Denmark.NET.csproj" />
     <ProjectReference Include="../../src/World.GOV.Web/World.GOV.Web.csproj" />
   </ItemGroup>

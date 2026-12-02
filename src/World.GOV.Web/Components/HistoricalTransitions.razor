@@ -48,7 +48,7 @@
                 <ul>
                     @foreach (var id in transition.IncidentIds)
                     {
-                        <li><a href="@($"incident/{id}")">@(Data.FindIncident(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
+                        <li><a href="@($"incident/{id}")">@(Incidents.GetValueOrDefault(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
                     }
                 </ul>
             }
@@ -60,6 +60,7 @@
     [Parameter, EditorRequired] public HistoricalDataset Dataset { get; set; } = null!;
     [Parameter] public HistoricalState? State { get; set; }
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [CascadingParameter] public IReadOnlyDictionary<string, GovernmentIncident> Incidents { get; set; } = null!;
 
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     private string PeriodName(string? id) => T(Dataset.Periods.FirstOrDefault(period => period.Id == id)?.Name ?? "Unknown");

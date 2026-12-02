@@ -12,25 +12,38 @@ public static partial class ContentValidator
     private static readonly HashSet<string> DatePrecisions = new(StringComparer.OrdinalIgnoreCase)
         { "day", "month", "year", "range", "approximate", "unknown" };
 
-    public static IReadOnlyList<ValidationIssue> Validate(ContentCatalog catalog, string? countryId = null)
+    public static IReadOnlyList<ValidationIssue> Validate(ContentCatalog catalog, string? countryId = null,
+        CancellationToken cancellationToken = default, bool includeLoadLocations = false)
     {
         if (countryId is not null && catalog.FindCountry(countryId) is null)
             throw new ArgumentException($"Unknown country {countryId}.");
 
         var issues = new List<ValidationIssue>();
-        issues.AddRange(WebsiteTranslations.Validate(catalog.WebsiteLocales));
-        foreach (var error in catalog.LoadErrors)
-            issues.Add(new ValidationIssue("ERROR", "GOVDATA001", error));
+        var translationIssues = WebsiteTranslations.Validate(catalog.WebsiteLocales);
+        issues.AddRange(includeLoadLocations
+            ? translationIssues.Select(issue => issue with { RecordId = Path.GetFileNameWithoutExtension(issue.FilePath) })
+            : translationIssues);
+        issues.AddRange(includeLoadLocations ? catalog.LoadIssues :
+            catalog.LoadErrors.Select(error => new ValidationIssue("ERROR", "GOVDATA001", error)));
+
+        void SetRecordId(int start, string id)
+        {
+            if (!includeLoadLocations) return;
+            for (var index = start; index < issues.Count; index++)
+                issues[index] = issues[index] with { RecordId = id };
+        }
 
         if (catalog.Countries.Count == 0)
             issues.Add(new ValidationIssue("ERROR", "GOVDATA002", "No valid country manifests were found."));
 
         foreach (var duplicate in catalog.Countries.GroupBy(country => country.Id, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
-            issues.Add(new ValidationIssue("ERROR", "GOVDATA003", $"Duplicate country id: {duplicate.Key}"));
+            issues.Add(new ValidationIssue("ERROR", "GOVDATA003", $"Duplicate country id: {duplicate.Key}")
+                { RecordId = includeLoadLocations ? duplicate.Key : null });
         foreach (var duplicate in catalog.Countries.GroupBy(country => country.Slug, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
             issues.Add(new ValidationIssue("ERROR", "GOVDATA004", $"Duplicate country slug: {duplicate.Key}"));
         foreach (var duplicate in catalog.Incidents.GroupBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
-            issues.Add(new ValidationIssue("ERROR", "GOVDATA005", $"Duplicate incident id: {duplicate.Key}"));
+            issues.Add(new ValidationIssue("ERROR", "GOVDATA005", $"Duplicate incident id: {duplicate.Key}")
+                { RecordId = includeLoadLocations ? duplicate.Key : null });
 
         if (!catalog.IsFixture && (catalog.Countries.Any(country => country.Slug.StartsWith(ContentFixture.SlugPrefix, StringComparison.OrdinalIgnoreCase)) ||
             catalog.Incidents.Any(incident => incident.Tags.Contains(ContentFixture.Tag, StringComparer.OrdinalIgnoreCase))))
@@ -38,6 +51,8 @@ public static partial class ContentValidator
 
         foreach (var country in catalog.Countries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var firstIssue = issues.Count;
             if (country.SchemaVersion != 1)
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA006", $"Unsupported schemaVersion {country.SchemaVersion}; version 1 is supported.", $"countries/{country.Slug}/country.json"));
             if (!CountryIdPattern().IsMatch(country.Id))
@@ -54,28 +69,36 @@ public static partial class ContentValidator
 
             if (country.IncidentFiles.Count != country.IncidentFiles.Distinct(StringComparer.OrdinalIgnoreCase).Count())
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA012", $"Country {country.Id} lists an incident file more than once."));
+            SetRecordId(firstIssue, country.Id);
         }
 
         var standardIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var standard in catalog.Standards)
         {
             if (!standardIds.Add($"{standard.Country}:{standard.Id}"))
-                issues.Add(new ValidationIssue("ERROR", "GOVDATA013", $"Duplicate standard id {standard.Id} in {standard.Country}.", standard.FilePath));
+                issues.Add(new ValidationIssue("ERROR", "GOVDATA013", $"Duplicate standard id {standard.Id} in {standard.Country}.", standard.FilePath)
+                    { RecordId = includeLoadLocations ? standard.Id : null });
         }
 
         foreach (var duplicate in catalog.Sources.GroupBy(source => source.Id, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
-            issues.Add(new ValidationIssue("ERROR", "GOVDATA033", $"Duplicate source id: {duplicate.Key}"));
+            issues.Add(new ValidationIssue("ERROR", "GOVDATA033", $"Duplicate source id: {duplicate.Key}")
+                { RecordId = includeLoadLocations ? duplicate.Key : null });
         foreach (var source in catalog.Sources)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var firstIssue = issues.Count;
             if (!SourceIdPattern().IsMatch(source.Id))
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA034", $"Invalid source id: {source.Id}", $"countries/{source.CountryId}/sources.json"));
             if (string.IsNullOrWhiteSpace(source.Title) || !Uri.TryCreate(source.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA024", $"Source {source.Id} needs a title and valid HTTPS URL: {source.Url}", $"countries/{source.CountryId}/sources.json"));
+            SetRecordId(firstIssue, source.Id);
         }
 
         IEnumerable<GovernmentIncident> incidents = countryId is null ? catalog.Incidents : catalog.GetByCountry(countryId);
         foreach (var incident in incidents)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var firstIssue = issues.Count;
             if (incident.SchemaVersion != 1)
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA030", $"Incident {incident.Id} uses unsupported schemaVersion {incident.SchemaVersion}; version 1 is supported.", incident.SourcePath));
             if (!IncidentIdPattern().IsMatch(incident.Id))
@@ -148,9 +171,10 @@ public static partial class ContentValidator
                 if (string.IsNullOrWhiteSpace(relation.Type) || string.IsNullOrWhiteSpace(relation.Label))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA029", $"Incident {incident.Id} relation to {relation.IncidentId} needs a type and label.", incident.SourcePath));
             }
+            SetRecordId(firstIssue, incident.Id);
         }
 
-        ValidateHistoricalDatasets(catalog, countryId, issues);
+        ValidateHistoricalDatasets(catalog, countryId, issues, cancellationToken, includeLoadLocations);
         return issues.OrderBy(issue => issue.Severity, StringComparer.Ordinal).ThenBy(issue => issue.Code, StringComparer.Ordinal).ThenBy(issue => issue.FilePath, StringComparer.Ordinal).ToArray();
     }
 

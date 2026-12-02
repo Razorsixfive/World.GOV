@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Revision 4.7 adds opt-in local MCP draft staging, versioned review batches and dry-run previews for maintainer review. [MCP developer guide](docs/mcp.md)
+- Revision 4.6 adds an optional local read-only MCP adapter for bounded content discovery, historical projection, schema and guide resources, and authored validation. [MCP developer guide](docs/mcp.md)
+
+- Revision 4.5 switches the static portal to route-specific historical loading. It adds compact discovery indexes, paginated country and timeline views, and publication-aware caching with retry controls. [Implementation report](docs/specifications/revision-4.5-implementation.md)
 - Revision 4.4 adds evidence-backed historical periods and transitions for Denmark and Germany, as-of queries, comparison, and read-only virtual checkout. The bilingual portal supports shareable date and comparison links. [Historical Time Travel guide](docs/historical-time-travel.md)
 - Revision 4.3 sets a security-serviced .NET 10 SDK baseline, aligns Blazor runtime and development server patches, adds a development-server smoke check to CI and groups related Dependabot servicing updates.
 - Revision 4.2 adds reviewed fictional constitutional simulations, append-only transition receipts and a bilingual simulation registry. [Implementation report](docs/specifications/revision-4.2-implementation.md)

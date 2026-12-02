@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using World.GOV.Core;
 
 namespace World.GOV.Web.Services;
@@ -11,22 +12,19 @@ public sealed partial class PortalDataService(HttpClient http)
     {
         PropertyNameCaseInsensitive = true
     };
-
-    private Task? _loadTask;
+    private static readonly JsonSerializerOptions CatalogJsonOptions = new(JsonOptions)
+    { RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true };
+    private PublicationRequests _requests = new();
+    private CancellationTokenSource _publicationLifetime = new();
+    private string? _version;
 
     public PublishManifest? Manifest { get; private set; }
-    public IReadOnlyList<CountryDefinition> Countries { get; private set; } = [];
-    public IReadOnlyList<GovernmentIncident> Incidents { get; private set; } = [];
-    public IReadOnlyList<PublishedSource> Sources { get; private set; } = [];
-    public IReadOnlyList<VirtualCommit> Timelines { get; private set; } = [];
-    public IReadOnlyList<GovernmentDiagnostic> Diagnostics { get; private set; } = [];
-    public IReadOnlyList<StandardIndexEntry> Standards { get; private set; } = [];
-    public BuildReport? BuildReport { get; private set; }
+    public string? PublicationVersion => _version;
+    public CancellationToken PublicationLifetime => _publicationLifetime.Token;
     public string? LoadError { get; private set; }
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; private set; } = [];
 
-    public IReadOnlyList<string> AvailableLocales => Incidents
-        .SelectMany(incident => incident.Translations.Keys)
+    public IReadOnlyList<string> AvailableLocales => (Manifest?.IncidentLocales ?? [])
         .Concat(WebsiteLocales.Where(locale => TranslatedStringCount(locale) > 0).Select(locale => locale.Locale))
         .Append("en-US")
         .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -34,65 +32,66 @@ public sealed partial class PortalDataService(HttpClient http)
         .ThenBy(locale => locale, StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
-    public Task EnsureLoadedAsync() => _loadTask ??= LoadAsync();
-
-    private async Task LoadAsync()
+    public async Task PrepareNavigationAsync(CancellationToken cancellationToken)
     {
         try
         {
-            Manifest = await http.GetFromJsonAsync<PublishManifest>($"data/manifest.json?fresh={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", JsonOptions);
-            Task<T?> Read<T>(string dataset) => http.GetFromJsonAsync<T>(Versioned("data/" + dataset), JsonOptions);
-            var countries = Read<CountryDefinition[]>("countries.json");
-            var sources = Read<PublishedSource[]>("sources/index.json");
-            var locales = Manifest?.Datasets.Contains("locales/index.json") == true
-                ? Read<WebsiteLocale[]>("locales/index.json") : Task.FromResult<WebsiteLocale[]?>([]);
-            var standards = Read<StandardIndexEntry[]>("standards/index.json");
-            var build = Read<BuildReport>("build-report.json");
-            await Task.WhenAll(countries, sources, locales, standards, build);
+            var manifest = await ReadJsonAsync<PublishManifest>(
+                $"data/manifest.json?fresh={Guid.NewGuid():N}", CatalogJsonOptions, cancellationToken);
+            if (manifest.SchemaVersion != 1 || manifest.Countries.Any(id => !SafeCountryId(id)) ||
+                manifest.Countries.Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifest.Countries.Count ||
+                manifest.IncidentLocales?.Any(locale => string.IsNullOrWhiteSpace(locale)) == true ||
+                manifest.PublicationId is { } id && !Regex.IsMatch(id, @"\A[0-9a-f]{64}\z"))
+                throw new JsonException("Invalid publication manifest.");
 
-            Countries = await countries ?? [];
-            Sources = await sources ?? [];
-            WebsiteLocales = await locales ?? [];
-            Standards = await standards ?? [];
-            BuildReport = await build;
-
-            var incidentReads = Task.WhenAll(Countries.Select(c => Read<GovernmentIncident[]>($"incidents/{c.Id}.json")));
-            var timelineReads = Task.WhenAll(Countries.Select(c => Read<VirtualCommit[]>($"timelines/{c.Id}.json")));
-            var diagnosticReads = Task.WhenAll(Countries.Select(c => Read<GovernmentDiagnostic[]>($"diagnostics/{c.Id}.json")));
-            await Task.WhenAll(incidentReads, timelineReads, diagnosticReads);
-            var incidents = (await incidentReads).SelectMany(items => items ?? []);
-            var timelines = (await timelineReads).SelectMany(items => items ?? []);
-            var diagnostics = (await diagnosticReads).SelectMany(items => items ?? []);
-            Incidents = incidents
-                .DistinctBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(incident => incident.Date)
-                .ThenBy(incident => incident.Id, StringComparer.Ordinal)
-                .ToArray();
-            Timelines = timelines
-                .DistinctBy(commit => (commit.Country, commit.IncidentId))
-                .OrderBy(commit => commit.HistoricalDate)
-                .ThenBy(commit => commit.IncidentId, StringComparer.Ordinal)
-                .ThenBy(commit => commit.Country, StringComparer.Ordinal)
-                .ToArray();
-            Diagnostics = diagnostics.OrderBy(diagnostic => diagnostic.Id, StringComparer.Ordinal).ToArray();
+            var version = manifest.PublicationId ?? manifest.GeneratedAt.UtcTicks.ToString(CultureInfo.InvariantCulture);
+            if (_version != version)
+            {
+                var locales = manifest.Datasets.Contains("locales/index.json", StringComparer.Ordinal)
+                    ? await ReadJsonAsync<WebsiteLocale[]>(Versioned("data/locales/index.json", version), JsonOptions, cancellationToken)
+                    : [];
+                if (locales.Any(locale => locale is null || locale.Strings is null || string.IsNullOrWhiteSpace(locale.Locale)))
+                    throw new JsonException("Invalid website locales.");
+                cancellationToken.ThrowIfCancellationRequested();
+                _publicationLifetime.Cancel();
+                _publicationLifetime.Dispose();
+                _publicationLifetime = new();
+                _requests = new();
+                _version = version;
+                Manifest = manifest;
+                WebsiteLocales = locales;
+                ResetGovernment();
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            LoadError = null;
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException)
+        catch (Exception exception) when (IsReadFailure(exception))
         {
-            LoadError = "Published project data is not available yet. Run the worldgov export command and reload this page.";
+            if (!cancellationToken.IsCancellationRequested)
+                LoadError = "Published project data is not available yet. Run the worldgov export command and reload this page.";
         }
     }
 
-    public GovernmentIncident? FindIncident(string incidentId) => Incidents.FirstOrDefault(incident =>
-        string.Equals(incident.Id, incidentId, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsReadFailure(Exception exception) =>
+        exception is HttpRequestException or JsonException or NotSupportedException or InvalidDataException or OperationCanceledException;
 
-    public PublishedSource? FindSource(string sourceId) => Sources.FirstOrDefault(source =>
-        string.Equals(source.Id, sourceId, StringComparison.OrdinalIgnoreCase));
+    private bool Advertises(string dataset) => Manifest?.Datasets.Contains(dataset, StringComparer.Ordinal) == true;
+    private static bool SafeCountryId(string? value) => value is not null && Regex.IsMatch(value, @"\A[A-Z]{2,3}\z");
 
-    public CountryDefinition? FindCountry(string countryId) => Countries.FirstOrDefault(country =>
-        string.Equals(country.Id, countryId, StringComparison.OrdinalIgnoreCase));
+    private Task<T> ReadAsync<T>(string dataset, CancellationToken token, Func<T, bool>? valid = null,
+        JsonSerializerOptions? options = null) where T : class
+    {
+        var path = Versioned("data/" + dataset);
+        return _requests.ReadAsync(path, async cancellation =>
+        {
+            var value = await ReadJsonAsync<T>(path, options ?? CatalogJsonOptions, cancellation);
+            if (valid is not null && !valid(value)) throw new JsonException($"Invalid published dataset: {dataset}.");
+            return value;
+        }, token);
+    }
 
-    public IEnumerable<GovernmentIncident> GetIncidentsByCountry(string countryId) => Incidents.Where(incident =>
-        incident.CountryIds.Contains(countryId, StringComparer.OrdinalIgnoreCase));
+    private async Task<T> ReadJsonAsync<T>(string path, JsonSerializerOptions options, CancellationToken token) where T : class =>
+        await http.GetFromJsonAsync<T>(path, options, token) ?? throw new JsonException($"Missing published data: {path}.");
 
     public string Translate(string english, string? locale, params object?[] arguments)
     {
@@ -127,16 +126,14 @@ public sealed partial class PortalDataService(HttpClient http)
     public string TextDirection(string locale) => WebsiteLocales.FirstOrDefault(item =>
         string.Equals(item.Locale, locale, StringComparison.OrdinalIgnoreCase))?.Direction ?? "ltr";
 
-    public async Task<string?> GetStandardContentAsync(string contentPath)
+    public Task<StandardIndexEntry[]> GetStandardsAsync(CancellationToken token) =>
+        ReadAsync<StandardIndexEntry[]>("standards/index.json", token, items => items.All(item => item is not null &&
+            Regex.IsMatch(item.ContentPath, @"\Astandards/docs/[A-Za-z0-9-]+\.md\z")));
+
+    public Task<string> GetStandardContentAsync(string contentPath, CancellationToken token)
     {
-        try
-        {
-            return await http.GetStringAsync(Versioned($"data/{contentPath}"));
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
+        var path = Versioned($"data/{contentPath}");
+        return _requests.ReadAsync(path, cancellation => http.GetStringAsync(path, cancellation), token);
     }
 
     public string? GetSourceCodeUrl(string? sourcePath)
@@ -147,9 +144,6 @@ public sealed partial class PortalDataService(HttpClient http)
         return $"{Manifest.RepositoryUrl.TrimEnd('/')}/blob/{Uri.EscapeDataString(branch)}/{encodedPath}";
     }
 
-    private string Versioned(string path)
-    {
-        var version = Manifest?.GeneratedAt.ToUnixTimeSeconds();
-        return version is null ? path : $"{path}?v={version.Value}";
-    }
+    private string Versioned(string path) => _version is null ? path : Versioned(path, _version);
+    private static string Versioned(string path, string version) => $"{path}?v={version}";
 }

@@ -42,8 +42,8 @@ public static class ContentBenchmark
         // First pass starts in a fresh CLI process. The second benefits from JIT and filesystem caches.
         foreach (var name in new[] { "first", "warm" })
         {
-            TimeSpan schemaTime = default, indexTime = default;
-            var (content, load) = Measure(() => ContentCatalog.LoadMeasured(fixtureRoot, out schemaTime, out indexTime));
+            ContentLoadTimings timings = default;
+            var (content, load) = Measure(() => ContentCatalog.LoadMeasured(fixtureRoot, out timings));
             var (issues, semantic) = Measure(() => ContentValidator.Validate(content));
             if (issues.Count != 0)
                 throw new InvalidDataException(string.Join(Environment.NewLine, issues.Select(i => $"{i.Code} {i.FilePath}: {i.Message}")));
@@ -62,13 +62,13 @@ public static class ContentBenchmark
             var (output, export) = Measure(() => StaticSiteExporter.ExportFixture(content, government, state));
             var (partitionRows, partition) = Measure(() => ReadCasePartition(output));
             var artifactBytes = Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
-            var dataPaths = new[] { "manifest.json", "countries.json", "sources/index.json", "locales/index.json", "standards/index.json", "build-report.json" }
-                .Concat(content.Countries.SelectMany(c => new[] { $"incidents/{c.Id}.json", $"timelines/{c.Id}.json", $"diagnostics/{c.Id}.json" }));
+            string[] dataPaths = ["manifest.json", "locales/index.json", "catalog/landing.json"];
             var landingBytes = dataPaths.Sum(path => new FileInfo(Path.Combine(output, path)).Length);
             using var process = Process.GetCurrentProcess();
-            runs.Add(new(name, load, schemaTime.TotalMilliseconds, indexTime.TotalMilliseconds, semantic, resolve,
+            runs.Add(new(name, load, timings.SchemaMs, timings.IndexMs, semantic, resolve,
                 timelines, countryLookup, incidentFilter, dateFilter, stateLoad, partition, export, artifactBytes, landingBytes,
-                process.PeakWorkingSet64, edges, timelineRows, countryRows, filterRows, dateRows, partitionRows, output));
+                process.PeakWorkingSet64, edges, timelineRows, countryRows, filterRows, dateRows, partitionRows, output,
+                timings.FileReadMs, timings.ParseMs, timings.DeserializeMs));
         }
 
         return new(info.Profile, info.Seed, info.Countries, info.Incidents, RuntimeInformation.OSDescription,
@@ -100,4 +100,4 @@ public sealed record ContentBenchmarkPass(string Pass, double LoadMs, double Sch
     double ResolveReferencesMs, double TimelinesMs, double CountryLookupMs, double IncidentFilterMs, double DateFilterMs,
     double GovernmentArchiveLoadMs, double RegistryPartitionMs, double ExportMs, long ArtifactBytes, long LandingDataBytes,
     long PeakWorkingSetBytes, int ResolvedReferences, int TimelineRows, int CountryRows, int IncidentFilterRows,
-    int DateFilterRows, int CasePartitionRows, string Output);
+    int DateFilterRows, int CasePartitionRows, string Output, double FileReadMs, double ParseMs, double DeserializeMs);

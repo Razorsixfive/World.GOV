@@ -15,10 +15,18 @@ public sealed partial class PortalDataService
 
     public Task EnsureGovernmentLoadedAsync() => _governmentTask ??= LoadGovernmentAsync();
 
+    private void ResetGovernment()
+    {
+        _governmentTask = null;
+        Government = null;
+        Agencies = [];
+        GovernmentError = null;
+    }
+
     private async Task LoadGovernmentAsync()
     {
-        await EnsureLoadedAsync();
         if (Manifest?.Datasets.Contains("government/manifest.json") != true) return;
+        var version = PublicationVersion;
         try
         {
             var manifestRead = http.GetFromJsonAsync<GovernmentManifest>(Versioned("data/government/manifest.json"), JsonOptions);
@@ -30,11 +38,14 @@ public sealed partial class PortalDataService
                 government.Executive.Titles is null || government.Metrics is null || agencies is null ||
                 agencies.Any(x => x is null || !SafeId(x.Id) || x.Operations is null || x.Policies is null))
                 throw new JsonException("Invalid government publication.");
-            Government = government;
-            Agencies = agencies;
+            if (version == PublicationVersion)
+            {
+                Government = government;
+                Agencies = agencies;
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or NotSupportedException)
-        { GovernmentError = "Government data could not be loaded. Historical records remain available."; }
+        { if (version == PublicationVersion) GovernmentError = "Government data could not be loaded. Historical records remain available."; }
     }
 
     public async Task<T?> GetGovernmentDataAsync<T>(string dataset)

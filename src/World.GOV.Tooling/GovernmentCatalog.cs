@@ -7,6 +7,7 @@ namespace World.GOV.Tooling;
 
 public sealed class GovernmentCatalog
 {
+    private const string PatternSchema = "administrative-pattern-v1.schema.json";
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -30,6 +31,83 @@ public sealed class GovernmentCatalog
     public static GovernmentCatalog LoadForContent(ContentCatalog content) =>
         Load(content.RepositoryRoot, null, content);
 
+    public static IReadOnlyList<AdministrativePattern> LoadPatterns(CatalogReadScope scope, List<ValidationIssue> issues)
+    {
+        var patterns = ReadScopedRecords<AdministrativePattern>(scope, issues, "patterns", "*.json", PatternSchema);
+        foreach (var duplicate in patterns.GroupBy(pattern => pattern.Id, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+            issues.Add(new("ERROR", "GOVADMIN001", $"Duplicate pattern: {duplicate.Key}", "government/patterns")
+                { Check = "duplicate", RecordId = duplicate.Key });
+        return patterns;
+    }
+
+    internal static IReadOnlyList<T> ReadScopedRecords<T>(CatalogReadScope scope, List<ValidationIssue> issues,
+        string folder, string pattern, string schemaName)
+    {
+        var records = new List<T>();
+        var directory = Path.Combine(scope.Root, "government", folder);
+        if (!scope.DirectoryExists(directory)) return records;
+        var schema = new ContentSchema(Path.Combine(scope.Root, "schemas", schemaName), scope: scope);
+        var directories = new Stack<string>();
+        directories.Push(directory);
+        var paths = new List<string>();
+        while (directories.TryPop(out var current))
+        {
+            paths.AddRange(scope.Enumerate(current, pattern));
+            foreach (var child in scope.Enumerate(current, "*", directories: true)) directories.Push(child);
+        }
+        foreach (var path in paths.Order(StringComparer.Ordinal))
+        {
+            try { records.Add(ReadRecord<T>(schema, path)); }
+            catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+            {
+                issues.Add(new("ERROR", "GOVADMIN001", error is JsonException ? error.Message : "The government content file could not be read.",
+                    Path.GetRelativePath(scope.Root, path).Replace(Path.DirectorySeparatorChar, '/'))
+                {
+                    Check = error is JsonException ? "structure" : "workspace",
+                    Field = (error as JsonException)?.Path
+                });
+            }
+        }
+        return records;
+    }
+
+    private static T ReadRecord<T>(ContentSchema schema, string path) => schema.Read<T>(path, JsonOptions);
+
+    internal static IEnumerable<ValidationIssue> ValidatePatternLinks(ContentCatalog content,
+        IReadOnlyList<AdministrativePattern> patterns, IReadOnlySet<string> agencyIds,
+        IReadOnlyList<GovernmentScenario> scenarios, IReadOnlyList<ConstitutionalScenario> constitutionalScenarios,
+        CancellationToken token = default)
+    {
+        var byId = patterns.ToLookup(pattern => pattern.Id, StringComparer.Ordinal);
+        foreach (var pattern in patterns)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var incident in pattern.HistoricalIncidents)
+                if (content.FindById(incident) is not { } entry || entry.Id != incident || !entry.Satire.AdministrativePatterns.Contains(pattern.Id))
+                    yield return Issue(pattern.Id, $"historical inspiration must resolve and link back: {incident}.", "historicalIncidents");
+            foreach (var scenario in pattern.Scenarios)
+                if (!scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))) &&
+                    !constitutionalScenarios.Any(x => x.Id == scenario && x.Patterns.Contains(pattern.Id)))
+                    yield return Issue(pattern.Id, $"unknown or unrelated scenario {scenario}.", "scenarios");
+            foreach (var agency in pattern.Agencies)
+                if (!agencyIds.Contains(agency))
+                    yield return Issue(pattern.Id, $"unknown agency {agency}.", "agencies");
+            foreach (var related in pattern.RelatedPatterns)
+                if (!byId.Contains(related))
+                    yield return Issue(pattern.Id, $"unknown pattern {related}.", "relatedPatterns");
+        }
+        foreach (var incident in content.Incidents)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var pattern in incident.Satire.AdministrativePatterns)
+                if (!byId[pattern].Any(x => x.HistoricalIncidents.Contains(incident.Id)))
+                    yield return Issue(incident.Id, $"pattern inspiration must resolve and link back: {pattern}.", "satire.administrativePatterns", incident.SourcePath);
+        }
+
+        static ValidationIssue Issue(string id, string message, string field, string? path = null) =>
+            new("ERROR", "GOVADMIN002", $"{id}: {message}", path) { Check = "reference", Field = field, RecordId = id };
+    }
+
     private static GovernmentCatalog Load(string root, OperationRegistry? operations, ContentCatalog? content)
     {
         var catalog = new GovernmentCatalog { RepositoryRoot = Path.GetFullPath(root) };
@@ -38,7 +116,7 @@ public sealed class GovernmentCatalog
         catalog.Available = true;
         T? Read<T>(string path, string schema)
         {
-            try { return new ContentSchema(Path.Combine(root, "schemas", schema)).Read<T>(path, JsonOptions); }
+            try { return ReadRecord<T>(new ContentSchema(Path.Combine(root, "schemas", schema)), path); }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             { catalog.Errors.Add($"{Path.GetRelativePath(root, path)}: {ex.Message}"); return default; }
         }
@@ -51,7 +129,7 @@ public sealed class GovernmentCatalog
                 if (Read<T>(file, schema) is T item) target.Add(item);
         }
         ReadMany("agencies", "agency.json", "agency-v1.schema.json", catalog.Agencies);
-        ReadMany("patterns", "*.json", "administrative-pattern-v1.schema.json", catalog.Patterns);
+        ReadMany("patterns", "*.json", PatternSchema, catalog.Patterns);
         ReadMany("scenarios", "*.json", "government-scenario-v1.schema.json", catalog.Scenarios);
         if (Directory.Exists(Path.Combine(directory, "constitution", "simulations")))
             ReadMany("constitution/simulations", "*.json", "constitutional-runtime-v1.schema.json", catalog.ConstitutionalScenarios);
@@ -133,24 +211,8 @@ public sealed class GovernmentCatalog
         Unique(Agencies.SelectMany(a => a.IntelligenceDesks).Select(d => d.Id), "synthetic desk");
         foreach (var policy in Agencies.SelectMany(x => x.Policies).Concat(Patterns.SelectMany(x => x.Policies)))
             if (!policies.Contains(policy)) Errors.Add($"Unknown scoped policy {policy}.");
-        foreach (var pattern in Patterns)
-        {
-            foreach (var incident in pattern.HistoricalIncidents)
-                if (content.FindById(incident) is not { } entry || entry.Id != incident || !entry.Satire.AdministrativePatterns.Contains(pattern.Id))
-                    Errors.Add($"{pattern.Id}: historical inspiration must resolve and link back: {incident}.");
-            foreach (var scenario in pattern.Scenarios)
-                if (!Scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))) &&
-                    !ConstitutionalScenarios.Any(x => x.Id == scenario && x.Patterns.Contains(pattern.Id)))
-                    Errors.Add($"{pattern.Id}: unknown or unrelated scenario {scenario}.");
-            foreach (var agency in pattern.Agencies)
-                if (!ids.Contains(agency)) Errors.Add($"{pattern.Id}: unknown agency {agency}.");
-            foreach (var related in pattern.RelatedPatterns)
-                if (!Patterns.Any(x => x.Id == related)) Errors.Add($"{pattern.Id}: unknown pattern {related}.");
-        }
-        foreach (var incident in content.Incidents)
-            foreach (var pattern in incident.Satire.AdministrativePatterns)
-                if (!Patterns.Any(x => x.Id == pattern && x.HistoricalIncidents.Contains(incident.Id)))
-                    Errors.Add($"{incident.Id}: pattern inspiration must resolve and link back: {pattern}.");
+        Errors.AddRange(ValidatePatternLinks(content, Patterns, ids, Scenarios, ConstitutionalScenarios)
+            .Select(issue => issue.Message));
         foreach (var item in Scenarios.SelectMany(x => x.Cases))
         {
             if (item.EventType == ConstitutionalRuntime.Operation || item.Origin == ConstitutionalRuntime.Origin)

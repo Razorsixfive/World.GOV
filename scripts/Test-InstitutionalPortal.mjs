@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import http from "node:http";
@@ -14,6 +14,7 @@ const prefix = "/World.GOV/";
 const scaleData = process.env.WORLDGOV_BROWSER_SCALE_DATA;
 const dataRoot = path.resolve(scaleData || path.join(root, "data"));
 const legacyRoot = process.env.WORLDGOV_BROWSER_LEGACY_DATA && path.resolve(process.env.WORLDGOV_BROWSER_LEGACY_DATA);
+const revision44Root = process.env.WORLDGOV_BROWSER_REV44_DATA && path.resolve(process.env.WORLDGOV_BROWSER_REV44_DATA);
 const json = file => JSON.parse(readFileSync(path.join(dataRoot, file), "utf8"));
 if (scaleData && json("build-report.json").statusSource !== "Synthetic fixture export")
     throw Error("The scale benchmark requires an isolated synthetic export.");
@@ -38,6 +39,18 @@ const server = http.createServer(async (request, response) => {
         response.end(JSON.stringify({ schemaVersion: 1, countryId: "DK", periods: [null], transitions: [] }));
         return;
     }
+    if (asset === "data/catalog/incidents.json" && fixtureMode === "invalid-search") {
+        response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-search" }).end();
+        return;
+    }
+    if (fixtureMode === "new-publication" && ["data/manifest.json", "data/catalog/landing.json"].includes(asset)) {
+        const dataset = json(asset.slice(5));
+        if (asset.endsWith("/manifest.json")) dataset.publicationId = "f".repeat(64);
+        else dataset.recentIncidents[0].title = "Updated publication fixture";
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(dataset));
+        return;
+    }
     if (asset === "data/government/cases/index.json" && ["empty", "invalid"].includes(fixtureMode)) {
         response.setHeader("Content-Type", "application/json");
         response.end(fixtureMode === "empty" ? JSON.stringify({ schemaVersion: 1, count: 0, pageSize: 100, pages: [] }) : "{");
@@ -45,7 +58,9 @@ const server = http.createServer(async (request, response) => {
     }
     if (!path.extname(asset)) response.statusCode = asset ? 404 : 200;
     const dataRequest = asset.startsWith("data/");
-    const allowedRoot = dataRequest ? (fixtureMode === "legacy-history" && legacyRoot || dataRoot) : root;
+    const allowedRoot = dataRequest
+        ? (fixtureMode === "legacy-history" && legacyRoot || fixtureMode === "revision-44" && revision44Root || dataRoot)
+        : root;
     const file = path.resolve(allowedRoot, dataRequest ? asset.slice(5) : path.extname(asset) ? asset : "index.html");
     const relative = path.relative(allowedRoot, file);
     if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(file)) {
@@ -54,6 +69,8 @@ const server = http.createServer(async (request, response) => {
     }
     response.setHeader("Content-Type", types[path.extname(file)] ?? "application/octet-stream");
     if (!path.extname(asset)) { response.end(readFileSync(file, "utf8").replace('<base href="/" />', '<base href="/World.GOV/" />')); return; }
+    if (scaleData) response.setHeader("Cache-Control", dataRequest && !new URL(request.url, "http://localhost").searchParams.has("v")
+        ? "no-store" : "public, max-age=3600");
     createReadStream(file).on("error", () => response.destroy()).pipe(response);
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -85,14 +102,15 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
 function command(method, params = {}, sessionId = session) {
     const id = ++sequence;
     return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => { replies.delete(id); reject(Error(method + " timed out")); }, 15000);
+        const timeout = setTimeout(() => { replies.delete(id); reject(Error(method + " timed out")); },
+            scaleData && method === "Runtime.evaluate" ? 120000 : 15000);
         replies.set(id, message => {
             clearTimeout(timeout);
             replies.delete(id);
-            if (message.error) reject(Error(message.error.message));
+            if (message.error) reject(Error(method + ": " + message.error.message));
             else resolve(message.result);
         });
-        browser.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+        browser.stdio[3].write(JSON.stringify({ id, method, params, sessionId: sessionId ?? undefined }) + "\0");
     });
 }
 async function evaluate(expression) {
@@ -102,7 +120,7 @@ async function evaluate(expression) {
 }
 async function waitFor(expression) {
     for (let i = 0; i < (scaleData ? 1200 : 200); i++) {
-        if (await evaluate(expression)) return;
+        if (await evaluate(`Boolean((${expression}))`)) return;
         await delay(100);
     }
     throw Error("Portal did not render " + expression + " at " + await evaluate("location.href + ' focus: ' + document.activeElement.outerHTML.slice(0, 250)"));
@@ -121,8 +139,10 @@ async function check() {
     await command("Network.enable");
     await command("Emulation.setTouchEmulationEnabled", { enabled: true });
     const go = async route => {
-        await command("Page.navigate", { url: origin + prefix + route });
-        await waitFor("document.querySelector('main h1') && !document.querySelector('.boot-screen, main > [role=status]')");
+        const previousDocument = await evaluate("performance.timeOrigin");
+        const { loaderId } = await command("Page.navigate", { url: origin + prefix + route });
+        if (loaderId) await waitFor(`performance.timeOrigin !== ${previousDocument}`);
+        await waitFor("document.querySelector('main h1') && !document.querySelector('.boot-screen, .dataset-loading, main > [role=status]')");
         await waitFor("document.readyState === 'complete' && document.querySelectorAll('#site-language option').length > 1");
     };
     const open = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
@@ -133,8 +153,20 @@ async function check() {
     })()`);
     const dimensions = (width, height) => command("Emulation.setDeviceMetricsOverride",
         { width, height, deviceScaleFactor: 1, mobile: width <= 480 });
+    const navigate = route => evaluate(`Blazor.navigateTo(new URL(${JSON.stringify(route)}, document.baseURI).href)`);
+    const enter = async () => {
+        await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+        await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    };
     if (scaleData) {
-        await dimensions(390, 844);
+        const constrained = process.env.WORLDGOV_BROWSER_CONSTRAINED === "1";
+        const viewport = constrained ? [390, 844] : [1440, 900];
+        await dimensions(...viewport);
+        if (constrained) {
+            await command("Network.emulateNetworkConditions", { offline: false, latency: 60,
+                downloadThroughput: 1_875_000, uploadThroughput: 625_000, connectionType: "cellular4g" });
+            await command("Emulation.setCPUThrottlingRate", { rate: 2 });
+        }
         await command("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
         const countries = json("manifest.json").countries;
         const country = countries[0];
@@ -144,24 +176,45 @@ async function check() {
             await run();
             return Math.round(performance.now() - start);
         };
-        const homeMs = await time(async () => {
-            await go("");
-            await waitFor("document.querySelector('.incident-list a') !== null");
-        });
-        const landingResponses = received.filter(r => r.url.startsWith(origin + prefix + "data/"));
-        assert.ok(landingResponses.every(r => r.status === 200));
-        const resources = await evaluate(`performance.getEntriesByType('resource').filter(entry =>
-            entry.name.includes('/data/')).map(entry => ({ bytes: entry.decodedBodySize }))`);
+        const landing = async () => {
+            received.length = 0;
+            const previousDocument = await evaluate("performance.timeOrigin");
+            const homeMs = await time(async () => {
+                await go("");
+                await waitFor(`performance.timeOrigin !== ${previousDocument} && document.querySelector('.incident-list a') !== null`);
+            });
+            const responses = received.filter(r => r.url.startsWith(origin + prefix + "data/"));
+            assert.ok(responses.every(r => r.status === 200));
+            const timings = await evaluate(`performance.getEntriesByType('resource').filter(entry =>
+                entry.name.includes('/data/')).map(entry => [entry.transferSize, entry.decodedBodySize])`);
+            return { homeMs, startupMs: await evaluate("performance.getEntriesByType('resource').find(entry => entry.name.includes('/data/manifest.json'))?.startTime"),
+                requests: responses.length, networkRequests: timings.filter(([transfer]) => transfer > 0).length,
+                transferred: timings.reduce((sum, [transfer]) => sum + transfer, 0),
+                decoded: timings.reduce((sum, [, decoded]) => sum + decoded, 0) };
+        };
+        const cold = await landing();
+        const warm = await landing();
         const directoryMs = await time(async () => {
-            await evaluate("Blazor.navigateTo(new URL('countries', document.baseURI).href)");
-            await waitFor(`document.querySelectorAll('.country-card').length === ${countries.length}`);
+            await navigate("countries");
+            const expected = json("manifest.json").datasets.includes("catalog/landing.json") ? Math.min(countries.length, 24) : countries.length;
+            await waitFor(`document.querySelectorAll('.country-card').length === ${expected}`);
         });
         const countryMs = await time(async () => {
             await open(`.country-card a[href="country/${country}"]`);
-            await waitFor(`document.querySelector('main h1')?.textContent.includes('${country}')`);
+            await waitFor(`document.querySelector('main h1')?.textContent.includes('${country}') && document.querySelector('.incident-row')`);
         });
-        await evaluate("Blazor.navigateTo(new URL('incidents', document.baseURI).href)");
-        await waitFor("document.querySelector('.incident-table-row') !== null");
+        const incidentMs = await time(async () => {
+            await navigate("incident/" + incident);
+            await waitFor("document.querySelector('.sources-panel .source-row')");
+        });
+        const historyMs = await time(async () => {
+            await navigate("history/state?country=" + country + "&at=1400");
+            await waitFor("document.querySelector('.historical-result')");
+        });
+        const searchMs = await time(async () => {
+            await navigate("incidents");
+            await waitFor("document.querySelector('.incident-table-row')");
+        });
         const incidentFilterMs = await time(async () => {
             await field(".filter-search input", incident, "input");
             await waitFor(`document.querySelectorAll('.incident-table-row').length === 1 &&
@@ -174,11 +227,37 @@ async function check() {
             await waitFor("document.querySelector('.incident-table-row .incident-date')?.textContent.includes('900')");
         });
         const queue = await evaluate("document.documentElement.scrollWidth");
-        assert.ok(queue <= 391, "The synthetic incident list overflows at 390px.");
+        assert.ok(queue <= viewport[0] + 1, "The synthetic incident list overflows.");
+        const timelineMs = await time(async () => {
+            await navigate("history");
+            await waitFor("document.querySelector('.timeline-entry')");
+        });
+        if (json("manifest.json").datasets.includes("catalog/landing.json") && countries.length > 24) {
+            const first = await evaluate("document.querySelector('.timeline-entry a').getAttribute('href')");
+            await evaluate("document.querySelector('.timeline-panel .pagination button:last-child').focus()");
+            await enter();
+            await waitFor(`document.querySelector('.timeline-entry a').getAttribute('href') !== ${JSON.stringify(first)}`);
+            assert.equal(await evaluate("document.querySelectorAll('.timeline-entry').length"), 24);
+            await navigate("countries");
+            await waitFor("document.querySelectorAll('.country-card').length === 24");
+            await open(".pagination button:last-child");
+            await waitFor(`!document.querySelector('.country-card a[href="country/${country}"]')`);
+            assert.equal(await evaluate("document.querySelectorAll('.country-card').length"), 24);
+        }
         assert.deepEqual(javascriptErrors, []);
-        console.log(JSON.stringify({ countries: countries.length, viewport: "390x844", homeMs, directoryMs, countryMs,
-            incidentFilterMs, dateFilterMs, landingDataRequests: landingResponses.length,
-            landingDataBytes: resources.reduce((sum, item) => sum + item.bytes, 0) }));
+        const { processInfo } = await command("SystemInfo.getProcessInfo", {}, null);
+        const renderers = processInfo.filter(process => process.type === "renderer").map(process => process.id);
+        let rendererPeakBytes;
+        if (renderers.length && process.platform === "win32") {
+            rendererPeakBytes = Number(execFileSync("powershell.exe", ["-NoProfile", "-Command",
+                `(Get-Process -Id ${renderers.join(",")} -ErrorAction SilentlyContinue | Measure-Object PeakWorkingSet64 -Maximum).Maximum`],
+                { encoding: "utf8", windowsHide: true }).trim());
+        } else if (renderers.length && process.platform === "linux") {
+            rendererPeakBytes = Math.max(...renderers.map(id =>
+                Number(readFileSync(`/proc/${id}/status`, "utf8").match(/^VmHWM:\s+(\d+)/m)?.[1]) * 1024));
+        }
+        console.log(JSON.stringify({ countries: countries.length, viewport: viewport.join("x"), constrained, cold, warm,
+            directoryMs, countryMs, incidentMs, historyMs, timelineMs, searchMs, incidentFilterMs, dateFilterMs, rendererPeakBytes }));
         return;
     }
     if (process.env.WORLDGOV_BROWSER_MEASURE === "1") {
@@ -222,7 +301,13 @@ async function check() {
             audit(result.actual <= width + 1, `${route || "/"} ${locale} ${variant} ${width}×${height}: ${result.actual}px (${result.offender})`);
         }
     };
-    for (const locale of process.env.WORLDGOV_BROWSER_INTERACTION_ONLY === "1" ? [] : ["en-US", "da-DK"]) {
+    const interactionOnly = process.env.WORLDGOV_BROWSER_INTERACTION_ONLY === "1";
+    if (interactionOnly) {
+        await go("");
+        await field("#site-language", "da-DK");
+        await waitFor("document.querySelector('main').lang === 'da-DK'");
+    }
+    for (const locale of interactionOnly ? [] : ["en-US", "da-DK"]) {
         await dimensions(1280, 900);
         await go("");
         await field("#site-language", locale);
@@ -286,10 +371,6 @@ async function check() {
         await waitFor("document.querySelector('.historical-result h2')?.textContent.includes('1849-06-05')");
         await field(".government-filters input:first-of-type", "0000");
         await evaluate("document.querySelector('.government-filters input').focus()");
-        const enter = async () => {
-            await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
-            await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-        };
         await enter();
         await waitFor("document.querySelector('main [role=alert]')?.textContent.includes('gyldigt')");
         await field(".government-filters input", "1849");
@@ -318,6 +399,70 @@ async function check() {
         fixtureMode = "invalid-history";
         await go("history/state?country=DK&at=1849");
         await waitFor("document.querySelector('main [role=alert]')?.textContent.includes('kunne ikke indlæses')");
+        fixtureMode = "";
+        await open("main [role=alert] button");
+        await waitFor("document.querySelector('.historical-result')");
+    }
+    if (json("manifest.json").datasets.includes("catalog/landing.json")) {
+        const pathsSince = start => received.slice(start).map(response => new URL(response.url).pathname)
+            .filter(route => route.startsWith(prefix + "data/")).map(route => route.slice(prefix.length + 5)).sort();
+        let start = received.length;
+        await go("");
+        await waitFor("document.querySelector('.incident-list a')");
+        audit(JSON.stringify(pathsSince(start)) === JSON.stringify(["catalog/landing.json", "locales/index.json", "manifest.json"]),
+            "Landing requested a dataset outside its summary, manifest and locale catalog");
+        start = received.length;
+        await go("country/DK");
+        await waitFor("document.querySelector('.incident-list a')");
+        audit(JSON.stringify(pathsSince(start)) === JSON.stringify(["catalog/countries.json", "incidents/DK.json", "locales/index.json", "manifest.json"]),
+            "Country detail requested unrelated data");
+        start = received.length;
+        await go("history/state?country=DK&at=1849");
+        await waitFor("document.querySelector('.historical-result')");
+        const historyPaths = pathsSince(start);
+        audit(JSON.stringify(historyPaths) === JSON.stringify(["catalog/countries.json", "catalog/evidence/DK.json",
+            "history/DK.json", "incidents/DK.json", "locales/index.json", "manifest.json"]),
+            "Unexpected historical state requests: " + historyPaths.join(", "));
+        fixtureMode = "invalid-search";
+        await go("incidents");
+        await waitFor("document.querySelector('main [role=alert] button')");
+        fixtureMode = "";
+        await open("main [role=alert] button");
+        await waitFor("document.querySelector('.incident-table-row')");
+        const firstResult = await evaluate("document.querySelector('.incident-table-row').getAttribute('href')");
+        await evaluate("document.querySelector('.pagination button:last-child').focus()");
+        await enter();
+        await waitFor(`document.querySelector('.incident-table-row').getAttribute('href') !== ${JSON.stringify(firstResult)}`);
+        await field(".filter-panel select", "DE");
+        await waitFor("!document.querySelector('.incident-table-row[href^=\"incident/DK-0965\"]') && document.querySelector('.incident-table-row[href^=\"incident/DE-\"]')");
+        await navigate("history");
+        await waitFor("document.querySelector('.timeline-entry')");
+        await field(".timeline-panel select", "country:DE");
+        await waitFor("!document.querySelector('.timeline-entry a[href=\"incident/DK-0965-001\"]') && document.querySelector('.timeline-entry a[href=\"incident/DE-1940-001\"]')");
+        audit(await evaluate("!!document.querySelector('.timeline-entry a[href=\"incident/DK-1940-001\"]')"), "Country-scoped timeline lost a shared event perspective");
+        await field("#site-language", "en-US");
+        await waitFor("document.querySelector('main').lang === 'en-US'");
+        await navigate("");
+        await waitFor("document.querySelector('.incident-list a')");
+        await navigate("countries");
+        await waitFor("document.querySelector('.country-card')");
+        fixtureMode = "new-publication";
+        await navigate("");
+        await waitFor("document.querySelector('.incident-list a')?.textContent.includes('Updated publication fixture')");
+        fixtureMode = "";
+        await field("#site-language", "da-DK");
+
+        for (const [mode, artifact] of [["revision-44", revision44Root], ["legacy-history", legacyRoot]]) {
+            if (!artifact) continue;
+            fixtureMode = mode;
+            for (const [route, selector] of [["", ".incident-list a"], ["countries", ".country-card"], ["country/DK", ".incident-row"],
+                ["incident/dk-1963-001", ".sources-panel .source-row"], ["history", ".timeline-entry"], ["incidents", ".incident-table-row"],
+                ["history/state?country=DK&at=1849-06-05", ".historical-result"]]) {
+                await go(route);
+                await waitFor(`document.querySelector(${JSON.stringify(selector)})`);
+            }
+            if (mode === "revision-44") await waitFor("document.querySelector('.historical-entry .historical-sources a')");
+        }
         fixtureMode = "";
     }
     {
@@ -420,6 +565,9 @@ async function check() {
     }
     for (const response of received.filter(r => r.status >= 400 && r.url.startsWith(origin + prefix))) {
         const relative = new URL(response.url).pathname.slice(prefix.length);
+        if (response.status === 503 && relative === "data/catalog/incidents.json" &&
+            Object.entries(response.headers).some(([name, value]) => name.toLowerCase() === "x-worldgov-test-failure" && value === "invalid-search"))
+            continue;
         if (path.extname(relative) && !relative.endsWith("/NO-SUCH-CASE.json"))
             failures.add("Missing static asset " + relative);
     }

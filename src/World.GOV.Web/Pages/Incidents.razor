@@ -1,5 +1,5 @@
 @page "/incidents"
-@inject PortalDataService Data
+@inherits PublicationPage
 
 <PageTitle>@T("Incidents") · World.GOV</PageTitle>
 
@@ -9,38 +9,43 @@
     <p>@T("Search documented events and filter by country, period, category, and evidence status.")</p>
 </section>
 
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else
+{
+var filtered = FilteredIncidents();
 <section class="panel filter-panel" aria-label="@T("Incident filters")">
     <label class="filter-field filter-search"><span>@T("Search")</span><input @bind="Search" @bind:event="oninput" @bind:after="ResetPage" placeholder="@T("Title, fact, or incident ID")" /></label>
-    <label class="filter-field"><span>@T("Country")</span><select @bind="CountryFilter" @bind:after="ResetPage"><option value="">@T("All countries")</option>@foreach (var country in Data.Countries){<option value="@country.Id">@country.DisplayName</option>}</select></label>
+    <label class="filter-field"><span>@T("Country")</span><select @bind="CountryFilter" @bind:after="ResetPage"><option value="">@T("All countries")</option>@foreach (var country in Countries){<option value="@country.Id">@country.DisplayName</option>}</select></label>
     <label class="filter-field"><span>@T("Category")</span><select @bind="CategoryFilter" @bind:after="ResetPage"><option value="">@T("All categories")</option>@foreach (var category in Categories){<option value="@category">@T(category)</option>}</select></label>
     <label class="filter-field"><span>@T("Evidence")</span><select @bind="EvidenceFilter" @bind:after="ResetPage"><option value="">@T("All evidence levels")</option>@foreach (var evidence in EvidenceStatuses){<option value="@evidence">@T(evidence)</option>}</select></label>
     <label class="filter-field filter-year"><span>@T("Year")</span><input @bind="YearFilter" @bind:event="oninput" @bind:after="ResetPage" inputmode="numeric" placeholder="@T("e.g. 1953")" /></label>
 </section>
 
-<div class="list-toolbar"><span>@T("{0} matching incidents", FilteredIncidents.Count())</span><span class="muted">@T("Page {0} of {1}", CurrentPage, TotalPages)</span></div>
+<div class="list-toolbar"><span>@T("{0} matching incidents", filtered.Length)</span><span class="muted">@T("Page {0} of {1}", CurrentPage, Math.Max(1, (filtered.Length + PageSize - 1) / PageSize))</span></div>
 
 <section class="panel incident-table-wrap">
     <div class="incident-table incident-table-head" aria-hidden="true"><span>@T("DATE")</span><span>@T("INCIDENT")</span><span>@T("COUNTRY / TYPE")</span><span>@T("EVIDENCE")</span></div>
-    @foreach (var incident in PagedIncidents)
+    @foreach (var incident in filtered.Skip((CurrentPage - 1) * PageSize).Take(PageSize))
     {
+        var translation = incident.ForLocale(SelectedLocale);
         <a class="incident-table incident-table-row" href="@($"incident/{incident.Id}")">
             <span class="incident-date">@incident.Date</span>
-            <span class="incident-title">@IncidentLocalization.Title(incident, SelectedLocale)<small>@incident.Id</small></span>
-            <span>@string.Join(", ", incident.CountryIds) · @T(IncidentLocalization.Category(incident, SelectedLocale))</span>
-            <span><span class="evidence-pill">@T(IncidentLocalization.EvidenceStatus(incident, SelectedLocale))</span></span>
+            <span class="incident-title">@(translation?.Title ?? incident.Title)<small>@incident.Id</small></span>
+            <span>@string.Join(", ", incident.CountryIds) · @T(translation?.Category ?? incident.Category)</span>
+            <span><span class="evidence-pill">@T(translation?.EvidenceStatus ?? incident.EvidenceStatus)</span></span>
         </a>
     }
-    @if (!PagedIncidents.Any())
+    @if (filtered.Length == 0)
     {
         <p class="empty-state">@T("No records match these filters. Widen the search to continue the review.")</p>
     }
 </section>
 
-<nav class="pagination" aria-label="@T("Incident pages")">
-    <button class="button-secondary" @onclick="PreviousPage" disabled="@(CurrentPage <= 1)">@T("Previous")</button>
-    <span>@T("Page {0} / {1}", CurrentPage, TotalPages)</span>
-    <button class="button-secondary" @onclick="NextPage" disabled="@(CurrentPage >= TotalPages)">@T("Next")</button>
-</nav>
+<RecordPager @bind-Page="CurrentPage" Count="@filtered.Length" Size="PageSize" Label="Incident pages" />
+}
 
 @code {
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
@@ -53,25 +58,49 @@
     private string YearFilter { get; set; } = string.Empty;
     private int CurrentPage { get; set; } = 1;
 
-    private IEnumerable<string> Categories => Data.Incidents.Select(item => item.Category).Distinct().OrderBy(item => item, StringComparer.Ordinal);
+    private IReadOnlyList<PublishedCountry> Countries = [];
+    private PublishedIncidentRow[] Rows = [];
+    private IReadOnlyList<string> Categories = [];
+    private (string Country, string Category, string Evidence, string Year, string Search, string Locale)? FilterKey;
+    private PublishedIncidentRow[] FilterResults = [];
     private static readonly string[] EvidenceStatuses = ["Documented", "Interpretive", "Uncertain", "Disputed"];
-    private IEnumerable<GovernmentIncident> FilteredIncidents =>
-        (string.IsNullOrWhiteSpace(CountryFilter) ? Data.Incidents : Data.GetIncidentsByCountry(CountryFilter))
-        .Where(item => string.IsNullOrWhiteSpace(Search) || item.Id.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
-            item.Title.Contains(Search, StringComparison.OrdinalIgnoreCase) || item.Historical.Summary.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
-            IncidentLocalization.Title(item, SelectedLocale).Contains(Search, StringComparison.OrdinalIgnoreCase) || IncidentLocalization.Summary(item, SelectedLocale).Contains(Search, StringComparison.OrdinalIgnoreCase))
-        .Where(item => string.IsNullOrWhiteSpace(CategoryFilter) || item.Category == CategoryFilter)
-        .Where(item => string.IsNullOrWhiteSpace(EvidenceFilter) || item.Historical.EvidenceStatus == EvidenceFilter)
-        .Where(item => string.IsNullOrWhiteSpace(YearFilter) || MatchesYear(item, YearFilter));
 
-    private static bool MatchesYear(GovernmentIncident incident, string yearText) =>
-        int.TryParse(yearText, out var year) && incident.Date.StartYear is int start &&
-        year >= start && year <= (incident.Date.EndYear ?? start);
-    private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredIncidents.Count() / (double)PageSize));
-    private IEnumerable<GovernmentIncident> PagedIncidents => FilteredIncidents.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
+    private PublishedIncidentRow[] FilteredIncidents()
+    {
+        var key = (CountryFilter, CategoryFilter, EvidenceFilter, YearFilter, Search, SelectedLocale);
+        if (FilterKey == key) return FilterResults;
+        var validYear = int.TryParse(YearFilter, out var year);
+        FilterResults = Rows.Where(item => (CountryFilter.Length == 0 || item.CountryIds.Contains(CountryFilter, StringComparer.OrdinalIgnoreCase)) &&
+            (CategoryFilter.Length == 0 || item.Category == CategoryFilter) &&
+            (EvidenceFilter.Length == 0 || item.EvidenceStatus == EvidenceFilter) &&
+            (string.IsNullOrWhiteSpace(YearFilter) || validYear && item.StartYear is int start &&
+                year >= start && year <= (item.EndYear ?? start)) &&
+            (string.IsNullOrWhiteSpace(Search) || MatchesSearch(item))).ToArray();
+        FilterKey = key;
+        CurrentPage = 1;
+        return FilterResults;
+    }
 
-    protected override async Task OnInitializedAsync() => await Data.EnsureLoadedAsync();
+    private bool MatchesSearch(PublishedIncidentRow item)
+    {
+        if (Contains(item.Id) || Contains(item.Title) || Contains(item.Summary)) return true;
+        var translation = item.ForLocale(SelectedLocale);
+        return Contains(translation?.Title) || Contains(translation?.Summary);
+    }
+
+    private bool Contains(string? value) => value?.Contains(Search, StringComparison.OrdinalIgnoreCase) == true;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var countries = Data.GetCountriesAsync(token);
+        var rows = Data.GetSearchAsync(token);
+        await Task.WhenAll(countries, rows);
+        token.ThrowIfCancellationRequested();
+        Countries = await countries;
+        Rows = await rows;
+        Categories = Rows.Select(item => item.Category).Distinct().Order(StringComparer.Ordinal).ToArray();
+        FilterKey = null;
+    }
+
     private void ResetPage() => CurrentPage = 1;
-    private void PreviousPage() => CurrentPage = Math.Max(1, CurrentPage - 1);
-    private void NextPage() => CurrentPage = Math.Min(TotalPages, CurrentPage + 1);
 }

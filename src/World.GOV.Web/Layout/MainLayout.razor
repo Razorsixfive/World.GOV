@@ -55,7 +55,7 @@
 <main class="site-main" id="main-content" tabindex="-1" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
     @if (Data.LoadError is not null)
     {
-        <aside class="notice notice-warning" role="alert"><strong>@T("The record could not be loaded.")</strong><span>@T(Data.LoadError)</span><a href="">@T("Reload portal")</a></aside>
+        <aside class="notice notice-warning" role="alert"><strong>@T("The record could not be loaded.")</strong><span>@T(Data.LoadError)</span><button class="button-secondary" @onclick="() => Navigation.Refresh(forceReload: true)">@T("Reload portal")</button></aside>
     }
     <CascadingValue Value="@SelectedLocale">
         @Body
@@ -119,7 +119,6 @@
     protected override async Task OnInitializedAsync()
     {
         Navigation.LocationChanged += OnLocationChanged;
-        await Data.EnsureLoadedAsync();
         try
         {
             var savedLocale = await JS.InvokeAsync<string?>("localStorage.getItem", LanguageStorageKey);

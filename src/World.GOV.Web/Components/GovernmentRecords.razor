@@ -18,7 +18,7 @@
     {
         <article class="government-row"><time>@item.Event.At.ToString("u")</time><div><a href="@($"government/cases/{item.Event.CaseId}")">@(Cases.FirstOrDefault(c => c.Id == item.Event.CaseId)?.PublicReference ?? item.Event.CaseId) · @item.Event.Recipient</a><p>@T(item.Explanation)</p><small>@T(item.Status)</small></div></article>
     }
-    <GovernmentPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
+    <RecordPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
 }
 else
 {
@@ -48,7 +48,7 @@ else
         }
         </div></article>
     }
-    <GovernmentPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
+    <RecordPager @bind-Page="Page" Count="@rows.Length" Size="PageSize" />
 }
 @code {
     [Parameter] public string Mode { get; set; } = "cases";

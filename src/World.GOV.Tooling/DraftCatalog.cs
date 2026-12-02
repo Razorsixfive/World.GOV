@@ -1,0 +1,259 @@
+using System.Text.Json;
+using World.GOV.Core;
+using World.GOV.Core.Government;
+
+namespace World.GOV.Tooling;
+
+public sealed record DraftTarget(string Kind, string RecordId, string? Country, string? Locale, string Intent);
+public sealed record DraftContent(string DraftId, int Version, DraftTarget Target, JsonElement Record);
+public sealed record DraftChange(string DraftId, int Version, DraftTarget Target, string Status, string? Title,
+    string? AuthoredPath, string? ManifestChange, string[] ChangedFields, int AddedReferenceCount, string[] AddedReferences,
+    int RemovedReferenceCount, string[] RemovedReferences);
+public sealed record DraftEvaluation(string BaseRevision, IReadOnlyList<ValidationIssue> Findings, IReadOnlyList<DraftChange> Changes);
+
+public sealed partial class DraftCatalog
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly CatalogReadSnapshot _snapshot;
+    private readonly ContentCatalog _authored;
+    private readonly IReadOnlyList<AdministrativePattern> _patterns;
+    private readonly HashSet<string> _agencyIds;
+    private readonly IReadOnlyList<GovernmentScenario> _scenarios;
+    private readonly IReadOnlyList<ConstitutionalScenario> _constitutionalScenarios;
+    private readonly IReadOnlyList<ValidationIssue> _baseIssues;
+    private readonly Dictionary<string, ContentSchema> _schemas;
+    public string BaseRevision { get; }
+
+    public DraftCatalog(string root, CancellationToken token)
+    {
+        _snapshot = new(root);
+        var scope = new CatalogReadScope(root, token) { Snapshot = _snapshot };
+        _authored = ContentCatalog.Load(scope);
+        var issues = new List<ValidationIssue>();
+        _patterns = GovernmentCatalog.LoadPatterns(scope, issues);
+        _agencyIds = GovernmentCatalog.ReadScopedRecords<AgencyManifest>(scope, issues, "agencies", "agency.json", "agency-v1.schema.json")
+            .Select(agency => agency.Id).ToHashSet(StringComparer.Ordinal);
+        _scenarios = GovernmentCatalog.ReadScopedRecords<GovernmentScenario>(scope, issues, "scenarios", "*.json", "government-scenario-v1.schema.json");
+        _constitutionalScenarios = GovernmentCatalog.ReadScopedRecords<ConstitutionalScenario>(scope, issues, "constitution/simulations",
+            "*.json", "constitutional-runtime-v1.schema.json");
+        _baseIssues = issues;
+        var schemaFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["incident"] = "incident", ["source"] = "source-registry", ["translation"] = "website-locale",
+            ["administrative-pattern"] = "administrative-pattern", ["constitutional-period"] = "historical-periods"
+        };
+        _schemas = schemaFiles.ToDictionary(pair => pair.Key,
+            pair => new ContentSchema(Path.Combine(root, "schemas", $"{pair.Value}-v1.schema.json"), scope: scope), StringComparer.Ordinal);
+        BaseRevision = _snapshot.Revision;
+    }
+
+    public bool IsCurrent(CancellationToken token) => _snapshot.IsCurrent(token);
+
+    public DraftEvaluation Evaluate(IReadOnlyList<DraftContent> drafts, CancellationToken token)
+    {
+        var findings = new List<ValidationIssue>(_baseIssues);
+        var changes = new List<DraftChange>();
+        var selected = new List<Selection>();
+        var repeated = drafts.GroupBy(draft => Key(draft.Target)).Where(group => group.Count() > 1)
+            .Select(group => group.Key).ToHashSet();
+        foreach (var draft in drafts)
+        {
+            token.ThrowIfCancellationRequested();
+            if (repeated.Contains(Key(draft.Target)))
+            {
+                findings.Add(Issue(draft, "GOVDRAFT003", "Select one draft for each logical record.", "duplicate"));
+                changes.Add(Excluded(draft));
+                continue;
+            }
+            try
+            {
+                var selection = Parse(draft);
+                selected.Add(selection);
+                changes.Add(Describe(selection));
+            }
+            catch (DraftRecordException error)
+            {
+                findings.Add(Issue(draft, error.Code, error.Message, error.Check, error.Field));
+                changes.Add(Excluded(draft));
+            }
+            catch (JsonException error)
+            {
+                findings.Add(Issue(draft, "GOVDRAFT001", error.Message, "structure", error.Path));
+                changes.Add(Excluded(draft));
+            }
+        }
+
+        var catalog = _authored.WithDrafts(
+            Overlay(_authored.Incidents, row => row.Id, selected),
+            Overlay(_authored.Standards, row => (row.Country, row.Id), selected),
+            Overlay(_authored.Sources, row => row.Id, selected),
+            ApplyTranslationEdits(selected),
+            ApplyPeriodEdits(selected));
+        var patterns = Overlay(_patterns, row => row.Id, selected);
+        findings.AddRange(ContentValidator.Validate(catalog, cancellationToken: token, includeLoadLocations: true));
+        findings.AddRange(GovernmentCatalog.ValidatePatternLinks(catalog, patterns, _agencyIds, _scenarios, _constitutionalScenarios, token));
+        var english = catalog.WebsiteLocales.FirstOrDefault(locale => locale.Locale == WebsiteTranslations.EnglishLocale);
+        foreach (var selection in selected.Where(row => row.Value is TranslationEntry))
+            if (english?.Strings.ContainsKey(selection.Draft.Target.RecordId) != true)
+                findings.Add(Issue(selection.Draft, "GOVDRAFT004", "The translation needs an English source key in the authored catalog or this batch.", "reference", "recordId"));
+        var policies = catalog.Standards.Select(row => $"{row.Country}:{row.Id}").ToHashSet(StringComparer.Ordinal);
+        foreach (var pattern in patterns)
+            foreach (var policy in pattern.Policies)
+                if (!policies.Contains(policy))
+                    findings.Add(new("ERROR", "GOVADMIN002", $"Unknown scoped policy {policy}.")
+                        { RecordId = pattern.Id, Check = "reference", Field = "policies" });
+
+        AddReviewFindings(selected, catalog, patterns, findings, token);
+        return new(BaseRevision, findings.OrderBy(row => row.Severity, StringComparer.Ordinal).ThenBy(row => row.Code, StringComparer.Ordinal)
+            .ThenBy(row => row.FilePath, StringComparer.Ordinal).ThenBy(row => row.RecordId, StringComparer.Ordinal)
+            .ThenBy(row => row.Message, StringComparer.Ordinal).ToArray(), changes);
+    }
+
+    private Selection Parse(DraftContent draft)
+    {
+        var target = draft.Target;
+        var id = target.RecordId;
+        var country = target.Country;
+        if (country is not null && _authored.FindCountry(country)?.Id != country)
+            throw RecordError("GOVDRAFT004", "Use an exact registered country ID.", "reference", "country");
+        var raw = draft.Record.GetRawText();
+        var path = DraftPath(draft);
+        switch (target.Kind)
+        {
+            case "incident":
+            {
+                var record = _schemas[target.Kind].ReadJson<GovernmentIncident>(raw, Json);
+                if (record.SourcePath is not null || record.IntroducedInGitCommit is not null)
+                    throw RecordError("GOVDRAFT001", "Remove repository provenance fields from the incident draft.", "structure");
+                var previous = _authored.FindById(id);
+                var matchingOwner = previous is null ? id.StartsWith(country + "-", StringComparison.Ordinal) :
+                    _authored.IncidentManifestOwner(previous) == country;
+                if (!matchingOwner || !record.CountryIds.Contains(country!, StringComparer.Ordinal))
+                    throw RecordError("GOVDRAFT004", "Use the incident's owning manifest country and include it in countryIds.", "reference", "countryIds");
+                return Select(record with { SourcePath = path }, record.Id, previous, previous?.Id, previous?.SourcePath);
+            }
+            case "source":
+            {
+                var wrapper = JsonSerializer.Serialize(new { schemaVersion = 1, sources = new[] { draft.Record } }, Json);
+                var record = _schemas[target.Kind].ReadJson<SourceRegistryFile>(wrapper, Json).Sources[0] with { CountryId = country! };
+                if (!id.StartsWith($"SRC-{country}-", StringComparison.Ordinal))
+                    throw RecordError("GOVDRAFT004", "The source ID must use its registry's country prefix.", "reference", "id");
+                var previous = _authored.FindSource(id);
+                if (previous is not null && previous.CountryId != country)
+                    throw RecordError("GOVDRAFT004", "Use the source's existing registry country.", "reference", "country");
+                return Select(record, record.Id, previous, previous?.Id);
+            }
+            case "standard":
+            {
+                var markdown = OnlyString(draft.Record, "markdown");
+                var record = ContentCatalog.ParseStandard(country!, path, markdown);
+                if (record is null || string.IsNullOrWhiteSpace(record.Title))
+                    throw RecordError("GOVDRAFT001", "Use a Markdown heading in the form '# GOV-ID: Title'.", "structure", "markdown");
+                var previous = _authored.Standards.FirstOrDefault(row => row.Country == country && IdsEqual(row.Id, id));
+                return Select(record, record.Id, previous, previous?.Id, previous?.FilePath);
+            }
+            case "translation":
+            {
+                var text = OnlyString(draft.Record, "value");
+                var locale = _authored.WebsiteLocales.FirstOrDefault(row => row.Locale == target.Locale);
+                if (locale is null)
+                    throw RecordError("GOVDRAFT004", "Use an existing website locale.", "reference", "locale");
+                var wrapped = locale with { Strings = new Dictionary<string, string> { [id] = text } };
+                _schemas[target.Kind].ReadJson<WebsiteLocale>(JsonSerializer.Serialize(wrapped, Json), Json);
+                var exists = locale.Strings.TryGetValue(id, out var previous);
+                return Select(new TranslationEntry(text), id, exists ? new TranslationEntry(previous!) : null,
+                    exists ? id : null, $"locales/{locale.Locale}.json");
+            }
+            case "administrative-pattern":
+            {
+                var record = _schemas[target.Kind].ReadJson<AdministrativePattern>(raw, GovernmentCatalog.JsonOptions);
+                var previous = _patterns.FirstOrDefault(row => IdsEqual(row.Id, id));
+                return Select(record, record.Id, previous, previous?.Id);
+            }
+            case "constitutional-period":
+            {
+                var wrapper = JsonSerializer.Serialize(new { schemaVersion = 1, countryId = country, periods = new[] { draft.Record }, transitions = Array.Empty<object>() }, Json);
+                var record = _schemas[target.Kind].ReadJson<HistoricalDataset>(wrapper, Json).Periods[0];
+                var previous = _authored.FindHistoricalDataset(country!)?.Periods.FirstOrDefault(row => IdsEqual(row.Id, id));
+                return Select(record, record.Id, previous, previous?.Id);
+            }
+            default:
+                throw RecordError("GOVDRAFT001", "Unknown draft record kind.", "structure");
+        }
+
+        Selection Select(object record, string recordId, object? previous, string? previousId, string? authoredPath = null)
+        {
+            if (id != recordId)
+                throw RecordError("GOVDRAFT002", "The record ID must exactly match the staged identity.", "semantic", "id");
+            if (target.Intent == "add" && previous is not null)
+                throw RecordError("GOVDRAFT003", "This ID already exists. Choose an available ID or explicitly stage a replacement.", "duplicate", "id");
+            if (target.Intent == "replace" && previousId != id)
+                throw RecordError("GOVDRAFT004", "Replacing a record requires its exact authored ID.", "reference", "id");
+            return new(draft, record, previous, authoredPath);
+        }
+    }
+
+    private WebsiteLocale[] ApplyTranslationEdits(IReadOnlyList<Selection> selected)
+    {
+        var edits = selected.Where(row => row.Value is TranslationEntry).ToLookup(row => row.Draft.Target.Locale, StringComparer.Ordinal);
+        return _authored.WebsiteLocales.Select(locale =>
+        {
+            if (!edits.Contains(locale.Locale)) return locale;
+            var strings = new Dictionary<string, string>(locale.Strings, StringComparer.Ordinal);
+            foreach (var edit in edits[locale.Locale]) strings[edit.Draft.Target.RecordId] = ((TranslationEntry)edit.Value).Value;
+            return locale with { Strings = strings };
+        }).ToArray();
+    }
+
+    private HistoricalDataset[] ApplyPeriodEdits(IReadOnlyList<Selection> selected)
+    {
+        var edits = selected.Where(row => row.Value is HistoricalPeriod).ToLookup(row => row.Draft.Target.Country!, StringComparer.Ordinal);
+        return _authored.HistoricalDatasets.Select(row => row.CountryId).Concat(edits.Select(group => group.Key))
+            .Distinct(StringComparer.Ordinal).Select(country =>
+            {
+                var history = _authored.FindHistoricalDataset(country) ?? new HistoricalDataset { CountryId = country };
+                return edits.Contains(country) ? history with { Periods = Overlay(history.Periods, row => row.Id, edits[country]) } : history;
+            }).ToArray();
+    }
+
+    private static T[] Overlay<T, TKey>(IReadOnlyList<T> authored, Func<T, TKey> key, IEnumerable<Selection> selected)
+    {
+        var edits = selected.Select(row => row.Value).OfType<T>().ToArray();
+        if (edits.Length == 0) return [.. authored];
+        var keys = edits.Select(key).ToHashSet();
+        return [.. authored.Where(row => !keys.Contains(key(row))), .. edits];
+    }
+
+    private static string OnlyString(JsonElement record, string name)
+    {
+        if (record.EnumerateObject().Count() == 1 && record.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+            return value.GetString()!;
+        throw RecordError("GOVDRAFT001", $"Supply a record containing only the string property '{name}'.", "structure", name);
+    }
+
+    private static (string Kind, string Scope, string Id) Key(DraftTarget target) => target.Kind switch
+    {
+        "standard" or "constitutional-period" => (target.Kind, target.Country!, target.RecordId.ToUpperInvariant()),
+        "translation" => (target.Kind, target.Locale!, target.RecordId),
+        _ => (target.Kind, "", target.RecordId.ToUpperInvariant())
+    };
+
+    private static bool IdsEqual(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
+    private static string DraftPath(DraftContent draft) => $"draft/{draft.DraftId}";
+    private static ValidationIssue Issue(DraftContent draft, string code, string message, string check, string? field = null,
+        string severity = "ERROR") => new(severity, code, message, DraftPath(draft))
+        { Check = check, Field = field, RecordId = draft.Target.RecordId };
+
+    private static DraftRecordException RecordError(string code, string message, string check, string? field = null) =>
+        new(code, message, check, field);
+
+    private sealed class DraftRecordException(string code, string message, string check, string? field) : Exception(message)
+    {
+        public string Code { get; } = code;
+        public string Check { get; } = check;
+        public string? Field { get; } = field;
+    }
+
+    private sealed record Selection(DraftContent Draft, object Value, object? Previous, string? AuthoredPath);
+    private sealed record TranslationEntry(string Value);
+}

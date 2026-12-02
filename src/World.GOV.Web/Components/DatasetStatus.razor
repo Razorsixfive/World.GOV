@@ -1,0 +1,21 @@
+@inject PortalDataService Data
+
+@if (Failed)
+{
+    <aside class="notice notice-warning" role="alert">
+        <strong>@T("The record could not be loaded.")</strong>
+        <button type="button" class="button-secondary" @onclick="Retry">@T("Try again")</button>
+    </aside>
+}
+else
+{
+    <p class="dataset-loading" role="status">@T(LoadingText)</p>
+}
+
+@code {
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+    [Parameter] public string LoadingText { get; set; } = "Loading the historical record…";
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+}

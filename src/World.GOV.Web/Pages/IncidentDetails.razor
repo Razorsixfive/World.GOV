@@ -1,11 +1,11 @@
 @page "/incident/{IncidentId}"
-@inject PortalDataService Data
+@inherits PublicationPage
 
 <PageTitle>@(Incident is null ? "Incident" : LocalizedTitle(Incident)) · World.GOV</PageTitle>
 
-@if (!Ready)
+@if (Loading || Failed)
 {
-    <p role="status">@T("Loading the historical record…")</p>
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
 }
 else if (Incident is null)
 {
@@ -45,7 +45,7 @@ else
                 <div class="panel-heading"><div><p class="eyebrow">@T("SOURCE REGISTER")</p><h2>@T("Sources and evidence")</h2></div><span class="count-badge">@Incident.Historical.Sources.Count</span></div>
                 @foreach (var sourceId in Incident.Historical.Sources)
                 {
-                    var source = Data.FindSource(sourceId);
+                    var source = Details?.Sources.GetValueOrDefault(sourceId);
                     if (source is not null)
                     {
                         <article class="source-row"><div class="source-mark" aria-hidden="true">↗</div><div><a href="@source.Url" target="_blank" rel="noopener noreferrer">@source.Title</a><small>@(source.Publisher ?? T("Publisher not specified")) · @(source.Language ?? T("Language not specified"))</small></div></article>
@@ -60,7 +60,7 @@ else
                     <div class="related-list">
                         @foreach (var relation in Incident.Relations)
                         {
-                            var related = Data.FindIncident(relation.IncidentId);
+                            var related = Details?.Related.GetValueOrDefault(relation.IncidentId);
                             if (related is not null)
                             {
                                 <a class="related-link" href="@($"incident/{related.Id}")"><span>@LocalizedRelationLabel(relation)</span><strong>@LocalizedTitle(related)</strong><small>@related.Id · @relation.Type</small></a>
@@ -94,7 +94,8 @@ else
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     [Parameter] public string IncidentId { get; set; } = string.Empty;
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
-    private GovernmentIncident? Incident => Data.FindIncident(IncidentId);
+    private IncidentPageData? Details;
+    private GovernmentIncident? Incident => Details?.Incident;
     private IncidentTranslation? Translation => GetTranslation(Incident);
     private bool IsEnglishFallback => !SelectedLocale.Equals("en-US", StringComparison.OrdinalIgnoreCase) &&
         (string.IsNullOrWhiteSpace(Translation?.Title) || string.IsNullOrWhiteSpace(Translation?.HistoricalSummary) ||
@@ -104,7 +105,6 @@ else
              archive.ReclassifiedMessage is not null && translated.ReclassifiedMessage is null));
     private bool DeveloperView { get; set; }
     private bool ArchiveUnredacted { get; set; }
-    private bool Ready;
     private string FallbackMessage => T("Some content is not available in {0}; missing text is shown in English (EN).", Data.LanguageName(SelectedLocale, native: true));
     private string CorrectionUrl => Data.Manifest?.RepositoryUrl is string url
         ? $"{url}/issues/new?template=correction.yml&title={Uri.EscapeDataString($"[Correction]: {IncidentId}")}" : "about#corrections";
@@ -117,15 +117,15 @@ else
         if (Translation?.RelationLabels.TryGetValue(relation.IncidentId, out var label) == true) return label;
         return relation.Label;
     }
-    protected override async Task OnInitializedAsync() { await Data.EnsureLoadedAsync(); Ready = true; }
-    private string? PreviousIncidentId;
-    protected override void OnParametersSet()
+    protected override string RequestKey => IncidentId;
+
+    protected override async Task LoadAsync(CancellationToken token)
     {
-        if (!string.Equals(PreviousIncidentId, IncidentId, StringComparison.OrdinalIgnoreCase))
-        {
-            DeveloperView = false;
-            ArchiveUnredacted = false;
-        }
-        PreviousIncidentId = IncidentId;
+        DeveloperView = false;
+        ArchiveUnredacted = false;
+        Details = null;
+        var details = await Data.GetIncidentAsync(IncidentId, token);
+        token.ThrowIfCancellationRequested();
+        Details = details;
     }
 }

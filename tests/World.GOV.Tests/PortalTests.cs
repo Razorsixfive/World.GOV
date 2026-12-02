@@ -19,7 +19,7 @@ public sealed partial class ContentPipelineTests
     {
         var portal = await LoadPortalAsync();
         Assert.Null(portal.LoadError);
-        Assert.Equal("DK-0965-001", portal.Timelines[0].IncidentId);
+        Assert.Equal("DK-0965-001", (await portal.GetTimelineAsync(default))[0].IncidentId);
 
         var html = await RenderPortalPageAsync<History>(portal);
         var jelling = html.IndexOf("href=\"incident/DK-0965-001\"", StringComparison.Ordinal);
@@ -35,12 +35,13 @@ public sealed partial class ContentPipelineTests
         Change(IncidentFile, json => json["countryIds"] = new JsonArray("DK", "DE"));
         var portal = await LoadPortalAsync();
         Assert.Null(portal.LoadError);
-        Assert.Equal(Load().Incidents.Count, portal.Incidents.Count);
-        Assert.Single(portal.Incidents, incident => incident.Id == "DK-1849-001");
-        Assert.Contains(portal.GetIncidentsByCountry("DK"), incident => incident.Id == "DK-1849-001");
-        Assert.Contains(portal.GetIncidentsByCountry("de"), incident => incident.Id == "DK-1849-001");
-        Assert.Equal(new[] { "DE", "DK" }, portal.Timelines
-            .Where(commit => commit.IncidentId == "DK-1849-001").Select(commit => commit.Country).Order());
+        var incidents = await portal.GetSearchAsync(default);
+        Assert.Equal(Load().Incidents.Count, incidents.Length);
+        Assert.Single(incidents, incident => incident.Id == "DK-1849-001");
+        Assert.Contains(await portal.GetCountryIncidentsAsync("DK", default), incident => incident.Id == "DK-1849-001");
+        Assert.Contains(await portal.GetCountryIncidentsAsync("de", default), incident => incident.Id == "DK-1849-001");
+        var entry = Assert.Single(await portal.GetTimelineAsync(default), commit => commit.IncidentId == "DK-1849-001");
+        Assert.Equal(new[] { "DE", "DK" }, entry.Countries);
 
         var countryHtml = await RenderPortalPageAsync<CountryDetails>(portal,
             new Dictionary<string, object?> { [nameof(CountryDetails.CountryId)] = "DE" });
@@ -67,20 +68,21 @@ public sealed partial class ContentPipelineTests
         Change("countries/denmark/country.json", json => json["supportedLocales"]!.AsArray().Add("fr-FR"));
         var portal = await LoadPortalAsync();
         Assert.Null(portal.LoadError);
-        Assert.Contains(portal.Sources, source => source.Language == "de-DE");
-        Assert.Contains(portal.Countries, country => country.SupportedLocales.Contains("fr-FR"));
+        Assert.Contains((await portal.GetCountrySourcesAsync("DE", default)).Values, source => source.Language == "de-DE");
+        Assert.Contains(await portal.GetCountriesAsync(default), country => country.SupportedLocales.Contains("fr-FR"));
         Assert.Equal(new[] { "en-US", "da-DK" }, portal.AvailableLocales);
     }
 
     private async Task<PortalDataService> LoadPortalAsync()
     {
         var output = StaticSiteExporter.Export(Load());
-        using var http = new HttpClient(new ExportedDataHandler(output))
+        var http = new HttpClient(new ExportedDataHandler(output))
         {
             BaseAddress = new Uri("https://worldgov.test/")
         };
+        _portalClients.Add(http);
         var portal = new PortalDataService(http);
-        await portal.EnsureLoadedAsync();
+        await portal.PrepareNavigationAsync(default);
         return portal;
     }
 

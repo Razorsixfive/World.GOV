@@ -10,6 +10,7 @@ namespace World.GOV.Tests;
 public sealed partial class ContentPipelineTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "worldgov-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly List<HttpClient> _portalClients = [];
     private const string IncidentFile = "countries/denmark/incidents/DK-1849-001.json";
 
     public ContentPipelineTests()
@@ -279,6 +280,7 @@ public sealed partial class ContentPipelineTests : IDisposable
 
     public void Dispose()
     {
+        foreach (var client in _portalClients) client.Dispose();
         if (Path.GetFullPath(_root).StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase))
             Directory.Delete(_root, true);
     }

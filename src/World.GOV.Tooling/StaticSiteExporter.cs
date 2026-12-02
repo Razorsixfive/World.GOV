@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using World.GOV.Core;
 using World.GOV.Core.Government;
@@ -11,6 +13,7 @@ public static class StaticSiteExporter
         WriteIndented = true
     };
     private static readonly JsonSerializerOptions FixtureJsonOptions = new(JsonOptions) { NewLine = "\n" };
+    private static readonly JsonSerializerOptions CompactJsonOptions = new(JsonOptions) { WriteIndented = false };
 
     public static string Export(
         ContentCatalog catalog,
@@ -52,7 +55,15 @@ public static class StaticSiteExporter
     {
         var fixture = catalog.IsFixture;
         var json = fixture ? FixtureJsonOptions : JsonOptions;
-        void Write(string relative, object value) => WriteJson(outputRoot, relative, value, json);
+        using var publicationHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        void Write(string relative, object value) => WriteBytes(relative, JsonSerializer.SerializeToUtf8Bytes(value, json));
+        void WriteCompact(string relative, object value) => WriteBytes(relative, JsonSerializer.SerializeToUtf8Bytes(value, CompactJsonOptions));
+        void WriteBytes(string relative, byte[] bytes)
+        {
+            publicationHash.AppendData(Encoding.UTF8.GetBytes(relative + "\0"));
+            publicationHash.AppendData(SHA256.HashData(bytes));
+            WriteFile(outputRoot, relative, bytes);
+        }
         var governmentFiles = government.Available ? GovernmentProjection.Create(government, state, generatedAt) : null;
         Directory.CreateDirectory(outputRoot);
         var countries = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).ToArray();
@@ -73,17 +84,28 @@ public static class StaticSiteExporter
             RegisteredDiagnostics = diagnostics.Sum(group => group.Count())
         };
 
-        Write("manifest.json", new PublishManifest(
+        var orderedIncidents = catalog.Incidents.OrderBy(incident => incident.Date).ThenBy(incident => incident.Id, StringComparer.Ordinal).ToArray();
+        var manifest = new PublishManifest(
             1,
             generatedAt,
             countries.Select(country => country.Id).ToArray(),
             ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json",
-                .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath)],
+                .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath),
+                "catalog/landing.json", "catalog/countries.json", "catalog/incidents.json", "catalog/timeline.json",
+                "catalog/diagnostics.json", "catalog/evidence"],
             fixture ? null : GetRepositoryUrl(),
-            fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME")));
+            fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
+        {
+            IncidentLocales = orderedIncidents.SelectMany(item => item.Translations.Keys)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToArray()
+        };
+        publicationHash.AppendData(JsonSerializer.SerializeToUtf8Bytes(manifest, json));
         Write("countries.json", countries);
         Write("locales/index.json", catalog.WebsiteLocales.OrderBy(locale => locale.Locale, StringComparer.Ordinal).ToArray());
-        Write("sources/index.json", catalog.GetSourceRegistry());
+        var sources = catalog.GetSourceRegistry();
+        Write("sources/index.json", sources);
+        var sourceById = sources.ToDictionary(source => source.Id, StringComparer.OrdinalIgnoreCase);
+        var historyByCountry = histories.ToDictionary(history => history.CountryId, StringComparer.OrdinalIgnoreCase);
         Write("standards/index.json", catalog.Standards
             .OrderBy(standard => standard.Id, StringComparer.Ordinal)
             .Select(standard => new StandardIndexEntry(
@@ -94,13 +116,18 @@ public static class StaticSiteExporter
             .ToArray());
         Write("build-report.json", buildReport);
         foreach (var history in histories) Write(HistoryPath(history), history);
+        WriteCompact("catalog/landing.json", PublishedLanding.Create(buildReport.BuildStatus, orderedIncidents, countries.Length, buildReport.RegisteredDiagnostics));
+        WriteCompact("catalog/countries.json", countries.Select(country => PublishedCountry.From(country, catalog.GetByCountry(country.Id).Count)).ToArray());
+        WriteCompact("catalog/incidents.json", orderedIncidents.Select(incident => PublishedIncidentRow.From(incident, searchable: true)).ToArray());
+        WriteCompact("catalog/timeline.json", orderedIncidents.Select(incident =>
+            PublishedTimelineEntry.From(incident, VirtualHistoryBuilder.Create(incident))).ToArray());
+        WriteCompact("catalog/diagnostics.json", PublishedDiagnostics.Create(countries.SelectMany(country => diagnostics[country.Id]), catalog.FindById));
 
-        foreach (var standard in catalog.Standards)
+        foreach (var standard in catalog.Standards.OrderBy(standard => standard.Id, StringComparer.Ordinal)
+                     .ThenBy(standard => standard.Country, StringComparer.Ordinal))
         {
             var relative = $"standards/docs/{standard.Country}-{standard.Id}.md";
-            var fullPath = Path.Combine(outputRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-            File.WriteAllText(fullPath, standard.Content, new System.Text.UTF8Encoding(false));
+            WriteBytes(relative, Encoding.UTF8.GetBytes(standard.Content));
         }
 
         foreach (var country in countries)
@@ -115,6 +142,13 @@ public static class StaticSiteExporter
             Write($"diagnostics/{country.Id}.json", diagnostics[country.Id]
                 .OrderBy(diagnostic => diagnostic.Id, StringComparer.Ordinal)
                 .ToArray());
+            var sourceIds = countryIncidents.SelectMany(incident => incident.Historical.Sources);
+            if (historyByCountry.TryGetValue(country.Id, out var history))
+                sourceIds = sourceIds.Concat(history.Periods.SelectMany(period => period.Evidence.Sources
+                        .Concat(period.Institutions.Concat(period.Leadership).SelectMany(claim => claim.Evidence.Sources))))
+                    .Concat(history.Transitions.SelectMany(transition => transition.Evidence.Sources));
+            WriteCompact($"catalog/evidence/{country.Id}.json", sourceIds.Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(id => PublishedSourceExcerpt.From(sourceById[id])).OrderBy(source => source.Id, StringComparer.Ordinal).ToArray());
         }
 
         if (governmentFiles is not null)
@@ -123,8 +157,10 @@ public static class StaticSiteExporter
             // The whole site is uploaded only after export/build succeeds; no live deployment happens here.
             var governmentOutput = Path.Combine(outputRoot, "government");
             if (Directory.Exists(governmentOutput)) Directory.Delete(governmentOutput, recursive: true);
-            foreach (var (relative, value) in governmentFiles) Write($"government/{relative}", value);
+            foreach (var (relative, value) in governmentFiles.OrderBy(file => file.Key, StringComparer.Ordinal)) Write($"government/{relative}", value);
         }
+        WriteFile(outputRoot, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest with
+        { PublicationId = Convert.ToHexStringLower(publicationHash.GetHashAndReset()) }, json));
         return outputRoot;
     }
 
@@ -141,11 +177,11 @@ public static class StaticSiteExporter
         IgnoredByPolicy = incident.Satire.IgnoredByPolicy
     };
 
-    private static void WriteJson(string outputRoot, string relativePath, object value, JsonSerializerOptions json)
+    private static void WriteFile(string outputRoot, string relativePath, byte[] bytes)
     {
         var fullPath = Path.Combine(outputRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        File.WriteAllText(fullPath, JsonSerializer.Serialize(value, json), new System.Text.UTF8Encoding(false));
+        File.WriteAllBytes(fullPath, bytes);
     }
 
     private static DateTimeOffset GetGeneratedAt()

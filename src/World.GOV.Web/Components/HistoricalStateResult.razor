@@ -54,7 +54,7 @@
                     <ul>
                         @foreach (var id in period.IncidentIds)
                         {
-                            <li><a href="@($"incident/{id}")">@(Data.FindIncident(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
+                            <li><a href="@($"incident/{id}")">@(Incidents.GetValueOrDefault(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
                         }
                     </ul>
                 }
@@ -68,7 +68,7 @@
         @if (State.Incidents.Count > 0)
         {
             <ul class="historical-incidents">
-                @foreach (var row in State.Incidents)
+                @foreach (var row in State.Incidents.Skip((Page - 1) * PageSize).Take(PageSize))
                 {
                     var incident = row.Incident;
                     <li>
@@ -77,6 +77,10 @@
                     </li>
                 }
             </ul>
+            @if (State.Incidents.Count > PageSize)
+            {
+                <RecordPager @bind-Page="Page" Count="State.Incidents.Count" Size="PageSize" Label="Incident pages" />
+            }
         }
     </section>
 </div>
@@ -86,6 +90,9 @@
     [Parameter, EditorRequired] public HistoricalDataset Dataset { get; set; } = null!;
     [Parameter] public bool DeveloperView { get; set; }
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [CascadingParameter] public IReadOnlyDictionary<string, GovernmentIncident> Incidents { get; set; } = null!;
+    private const int PageSize = 24;
+    private int Page = 1;
 
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
 }

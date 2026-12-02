@@ -2,7 +2,7 @@
 
 Use the stable .NET 10 SDK required by `global.json`. [Dependency maintenance and framework migration](dependency-maintenance.md)
 
-Start with the fixtures for changes to a loader, validator, view or shared contract. The fixture has two invented countries, QAA and QAB. It includes a test implementation of `ICountryModule`, a data-only country, shared events, ancient and modern dates, a range, an uncertain date, sources, standards, pattern links and partial Danish translations. The existing engine generates an intelligence exchange between two fixture offices. Periods and transitions live in `fixture-periods.json` and link to synthetic incidents. That file is test input for future work.
+Start with the fixtures for changes to a loader, validator, view or shared contract. The minimal fixture has two invented countries, QAA and QAB. It includes a test implementation of `ICountryModule`, a data-only country, shared events, ancient and modern dates, a range, an uncertain date, sources, standards, pattern links and partial Danish translations. The existing engine generates an intelligence exchange between two fixture offices. The generated `fixture-periods.json` gives the expected period boundaries and incident links. The minimal profile also includes synthetic historical sidecars.
 
 ## Profiles
 
@@ -25,6 +25,8 @@ The canonical profile reads an existing archive and reports its revision, record
 
 The minimal fixture includes synthetic historical sidecars for QAA and QAB. After generating seed 4202, check `history QAA --at 1400-05-01 --root .artifacts/content-lab/minimal-4202` and compare it with the year `1400`. For authored records and shareable portal links, use the [Historical Time Travel guide](historical-time-travel.md).
 
+The same fixture drives the MCP subprocess walkthrough, including the default read-only mode and the opt-in staging lifecycle. Run `dotnet test World.GOV.sln -c Release --no-build --filter FullyQualifiedName~McpProcessTests` after the Release build for the MCP process checks. [MCP developer guide](mcp.md)
+
 ## Generate, inspect and benchmark
 
 ```powershell
@@ -46,16 +48,21 @@ The generator takes a signed 32-bit seed. Each profile writes to a new directory
 | `large` | 200 | 10,000 |
 | `extreme` | 200 | 50,000 |
 
-The benchmark runs two passes in one process. The first includes JIT startup at each measured stage. The second benefits from JIT and filesystem caches. OS cache state is uncontrolled. Each pass writes to a fresh `published-*` directory within the fixture and prints stage times, counts and byte sizes. The schema measurement covers country, source and incident evaluation. The archive and registry measurements use the small synthetic intelligence scenario. Archive or portal results across larger government-state datasets belong to the later scalability pass.
+The benchmark runs two passes in one process. The first includes JIT startup at each measured stage. The second benefits from JIT and filesystem caches. OS cache state is uncontrolled. Each pass writes to a fresh `published-*` directory within the fixture and prints stage times, counts and byte sizes. JSON file reads, parsing, schema evaluation and deserialization are measured separately for country manifests, incidents, source registries and historical sidecars. The archive and registry measurements use the small synthetic intelligence scenario. Archive or portal results across larger government-state datasets belong to the later scalability pass.
 
-For browser measurements, publish the normal Blazor app locally and point the existing browser harness at a generated export path. The harness serves the data on loopback. Its size figure counts decoded JSON bodies, and its timings include browser and Blazor work plus the polling interval.
+For browser measurements, publish the normal Blazor app locally and point the existing browser harness at a generated export path. Revision 4.5 uses seed 4202 with the small and large profiles. The harness serves uncompressed JSON on loopback. It reports logical responses, network transfers, transferred and decoded bytes, startup and meaningful content timings, route and filter timings, and the maximum renderer working set. A cold browser profile is followed by a warm reload with the HTTP cache enabled. OS caches are uncontrolled.
 
 ```powershell
 dotnet publish src/World.GOV.Web -c Release -o .artifacts/scale-web
 $env:WORLDGOV_BROWSER_SCALE_DATA = '<published directory from benchmark JSON>'
 node scripts/Test-InstitutionalPortal.mjs .artifacts/scale-web/wwwroot '<Edge or Chromium executable>'
+$env:WORLDGOV_BROWSER_CONSTRAINED = '1'
+node scripts/Test-InstitutionalPortal.mjs .artifacts/scale-web/wwwroot '<Edge or Chromium executable>'
 Remove-Item Env:WORLDGOV_BROWSER_SCALE_DATA
+Remove-Item Env:WORLDGOV_BROWSER_CONSTRAINED
 ```
+
+The standard run uses a 1440 × 900 viewport. The constrained run uses 390 × 844, 60 ms network latency, 15 Mbps down, 5 Mbps up and 2× CPU slowdown. Keep prior exports and use the same fixture inputs when comparing revisions. [Revision 4.5 measurements](specifications/revision-4.5-implementation.md#measurements)
 
 The minimal fixture also includes a constitutional simulation linked to its synthetic period records. The [constitutional guide](constitutional-runtime.md) explains the reviewed scenarios and the local CLI.
 
@@ -71,6 +78,6 @@ pwsh -NoProfile -File scripts/Test-PortalDevServer.ps1
 
 The test uses the launcher’s HTTP profile on a temporary loopback port and stops the server on exit.
 
-The full browser regression suite expects the four institutional cases and their scheduled follow-up events. Use the [four-case demonstration instructions](institutional-dysfunction.md#reproducing-the-demonstration) to generate and publish that local fixture. Set `WORLDGOV_BROWSER_MEASURE=1` for the landing-page check on a canonical export. Use the publication verifier for canonical case and receipt coverage. For the historical compatibility check, set `WORLDGOV_BROWSER_LEGACY_DATA` to the data directory of an older local export that predates historical sidecars. By default the harness simulates that manifest against the current data.
+The full browser regression suite expects the four institutional cases and their scheduled follow-up events. Use the [four-case demonstration instructions](institutional-dysfunction.md#reproducing-the-demonstration) to generate and publish that local fixture. Set `WORLDGOV_BROWSER_MEASURE=1` for the landing-page check on a canonical export. Use the publication verifier for canonical case and receipt coverage. Set `WORLDGOV_BROWSER_REV44_DATA` to a Revision 4.4 data directory and `WORLDGOV_BROWSER_LEGACY_DATA` to an export that predates the historical sidecars to exercise both compatibility paths. Without an older export the harness simulates an absent sidecar against the current data.
 
 The [implementation tracker](specifications/implementation-tracker.md) records the current phase and links to previous measurements.

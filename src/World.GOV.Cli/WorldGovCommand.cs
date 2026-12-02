@@ -181,10 +181,8 @@ public static class WorldGovCommand
     {
         if (args.Length > 1 && args[1] == "status")
         {
-            var english = catalog.WebsiteLocales.FirstOrDefault(locale => locale.Locale == "en-US");
-            var total = english?.Strings.Count ?? 0;
-            foreach (var locale in catalog.WebsiteLocales.OrderBy(locale => locale.Locale, StringComparer.Ordinal))
-                Console.WriteLine($"{locale.Locale,-12} {locale.NativeName,-20} {locale.Strings.Count(item => english?.Strings.ContainsKey(item.Key) == true && !string.IsNullOrWhiteSpace(item.Value))}/{total} website strings");
+            foreach (var locale in WebsiteTranslations.GetStatus(catalog.WebsiteLocales))
+                Console.WriteLine($"{locale.Locale,-12} {locale.NativeName,-20} {locale.Translated}/{locale.Total} website strings");
             Console.WriteLine("Missing or blank translations fall back to English. Developer output always remains English.");
             return 0;
         }

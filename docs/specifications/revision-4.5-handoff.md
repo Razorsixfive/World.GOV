@@ -1,5 +1,7 @@
 # Revision 4.5 handoff
 
+This handoff records the original Phase 3C scope. [Implementation and verification report](revision-4.5-implementation.md)
+
 **Prepared** · Phase 3C, Historical Delivery Scalability. Start with [Revision 4.3 §7.1](revision-4.3.md#71-existing-measurements) and [Phase 3C](revision-4.3.md#phase-3c--historical-delivery-scalability). Phase 3B supplies the evidence-backed projection and its version 1 country sidecars. [Projection ADR](../architecture/ADR-006-evidence-backed-historical-projection.md)
 
 ## Starting architecture

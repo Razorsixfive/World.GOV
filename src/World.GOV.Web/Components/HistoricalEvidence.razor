@@ -9,7 +9,7 @@
     @foreach (var id in Evidence.Sources)
     {
         <li>
-            @if (Data.FindSource(id) is { } source)
+            @if (Sources.GetValueOrDefault(id) is { } source)
             {
                 <a href="@source.Url" lang="@source.Language" rel="noopener noreferrer">@source.Title</a>
             }
@@ -23,6 +23,7 @@
 
 @code {
     [Parameter, EditorRequired] public HistoricalContext Evidence { get; set; } = null!;
+    [CascadingParameter] public IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources { get; set; } = null!;
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string T(string english) => Data.Translate(english, SelectedLocale);
 }

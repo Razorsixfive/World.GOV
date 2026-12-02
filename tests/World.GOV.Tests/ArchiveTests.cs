@@ -30,7 +30,7 @@ public sealed partial class ContentPipelineTests
     public async Task ArchiveStartsRedactedAndCanDisplayTheFullMemo()
     {
         var portal = await LoadPortalAsync();
-        var archive = portal.FindIncident("DK-1963-001")!.Satire.Archive!;
+        var archive = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident.Satire.Archive!;
         var parameters = new Dictionary<string, object?> { [nameof(ArchiveDossier.Document)] = archive };
         var redacted = WebUtility.HtmlDecode(await RenderPortalPageAsync<ArchiveDossier>(portal, parameters));
         Assert.Contains("ARCHIVE COPY · FICTION", redacted);
@@ -58,7 +58,7 @@ public sealed partial class ContentPipelineTests
     public async Task DanishArchiveUsesTranslatedPublicTextAndEnglishDeveloperOutput()
     {
         var portal = await LoadPortalAsync();
-        var incident = portal.FindIncident("DK-1963-001")!;
+        var incident = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident;
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<IncidentDetails>(portal,
             new Dictionary<string, object?> { [nameof(IncidentDetails.IncidentId)] = incident.Id }, "da-DK"));
         Assert.Contains("ARKIVKOPI · FIKTION", html);
@@ -81,13 +81,14 @@ public sealed partial class ContentPipelineTests
     {
         Change(ArchiveIncidentFile, json => json["translations"]!["da-DK"]!.AsObject().Remove("archive"));
         var portal = await LoadPortalAsync();
-        var incident = portal.FindIncident("DK-1963-001")!;
+        var details = (await portal.GetIncidentAsync("DK-1963-001", default))!;
+        var incident = details.Incident;
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<IncidentDetails>(portal,
             new Dictionary<string, object?> { [nameof(IncidentDetails.IncidentId)] = incident.Id }, "da-DK"));
         Assert.Contains("Noget indhold findes ikke", html);
         Assert.Contains("class=\"archive-lines\" lang=\"en-US\"", html);
         Assert.Contains(incident.Translations["da-DK"].HistoricalSummary!, html);
-        Assert.Contains(portal.FindSource("SRC-DK-023")!.Url, html);
+        Assert.Contains(details.Sources["SRC-DK-023"].Url, html);
         Assert.Contains(incident.Satire.Archive!.Title, html);
     }
 
@@ -98,7 +99,7 @@ public sealed partial class ContentPipelineTests
     {
         Change(ArchiveIncidentFile, json => json["translations"]!["da-DK"]!["archive"]!.AsObject().Remove(field));
         var portal = await LoadPortalAsync();
-        var incident = portal.FindIncident("DK-1963-001")!;
+        var incident = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident;
         var canonical = incident.Satire.Archive!;
         var translated = incident.Translations["da-DK"].Archive!;
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<ArchiveDossier>(portal,

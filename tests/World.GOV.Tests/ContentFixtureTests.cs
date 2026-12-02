@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using World.GOV.Cli;
 using World.GOV.Core;
 using World.GOV.Core.Government;
@@ -92,6 +93,11 @@ public sealed class ContentFixtureTests : IDisposable
         Assert.All(result.Passes, pass => Assert.Equal(1, pass.CasePartitionRows));
         CompareFiles(result.Passes[0].Output, result.Passes[1].Output);
         Assert.DoesNotContain('\r', File.ReadAllText(Path.Combine(result.Passes[1].Output, "manifest.json")));
+        var differentExport = ContentBenchmark.Run(different).Passes[0].Output;
+        var firstManifest = JsonNode.Parse(File.ReadAllText(Path.Combine(result.Passes[0].Output, "manifest.json")))!;
+        var differentManifest = JsonNode.Parse(File.ReadAllText(Path.Combine(differentExport, "manifest.json")))!;
+        Assert.Equal(firstManifest["generatedAt"]!.ToString(), differentManifest["generatedAt"]!.ToString());
+        Assert.NotEqual(firstManifest["publicationId"]!.ToString(), differentManifest["publicationId"]!.ToString());
     }
 
     [Fact]

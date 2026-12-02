@@ -3,7 +3,7 @@
 <section class="panel community-contribution" id="contribute">
     <p class="eyebrow">@T("COMMUNITY EXPANSION")</p>
     <h2>@T("Help World.GOV Conquer the World")</h2>
-    <p>@T("Registered countries: {0}. Proposed countries remain contribution opportunities until reviewed data is accepted.", Data.Countries.Count)</p>
+    <p>@T("Registered countries: {0}. Proposed countries remain contribution opportunities until reviewed data is accepted.", Data.Manifest?.Countries.Count ?? 0)</p>
     <p>@T("You do not need to be a programmer. Start with one sourced historical event using structured data. Achievements, successful reforms and administrative failures are equally welcome.")</p>
     <p class="muted">@T("Voluntarily mandatory is a fictional slogan. Real participation is voluntary and follows ordinary contributor review.")</p>
     @if (Data.Manifest?.RepositoryUrl is string repository)

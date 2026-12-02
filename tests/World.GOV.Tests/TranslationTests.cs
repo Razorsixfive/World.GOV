@@ -105,7 +105,8 @@ public sealed partial class ContentPipelineTests
         var portal = await LoadPortalAsync();
         Assert.Contains(locale, portal.AvailableLocales);
         Assert.Equal(direction, portal.TextDirection(locale));
-        Assert.Equal("Fixture title", IncidentLocalization.Title(portal.FindIncident("DK-1849-001")!, locale));
+        var details = await portal.GetIncidentAsync("DK-1849-001", default);
+        Assert.Equal("Fixture title", IncidentLocalization.Title(details!.Incident, locale));
     }
 
     [Fact]

@@ -25,7 +25,7 @@ else
         <label>@T("Country")
             <select @bind="SelectedCountry" @bind:after="SelectCountry">
                 <option value="">@T("Choose a country")</option>
-                @foreach (var country in Data.Countries)
+                @foreach (var country in Countries)
                 {
                     <option value="@country.Id">@country.DisplayName</option>
                 }
@@ -52,7 +52,10 @@ else
     }
     else if (HistoryFailed)
     {
-        <p role="alert" class="notice notice-info">@T("Published historical data could not be loaded. Reload to try again.")</p>
+        <aside role="alert" class="notice notice-info">
+            <span>@T("The record could not be loaded.")</span>
+            <button type="button" class="button-secondary" @onclick="ReadHistoryAsync">@T("Try again")</button>
+        </aside>
     }
     else if (Current is { } current && Dataset is { } dataset)
     {
@@ -77,16 +80,24 @@ else
             </section>
         }
         <div class="@(Comparison is null ? "historical-results" : "historical-results historical-comparison")">
+            <CascadingValue Value="Sources">
+            <CascadingValue Value="IncidentLookup">
             <HistoricalStateResult State="current" Dataset="dataset" DeveloperView="DeveloperView" />
             @if (Comparison is { } compared)
             {
                 <HistoricalStateResult State="compared.To" Dataset="dataset" DeveloperView="DeveloperView" />
             }
+            </CascadingValue>
+            </CascadingValue>
         </div>
     }
     else if (InputError is null && Dataset is { } timeline)
     {
-        <HistoricalTransitions Dataset="timeline" />
+        <CascadingValue Value="Sources">
+            <CascadingValue Value="IncidentLookup">
+                <HistoricalTransitions Dataset="timeline" />
+            </CascadingValue>
+        </CascadingValue>
     }
 }
 
@@ -99,11 +110,15 @@ else
     private bool Ready, LoadingHistory, HistoryFailed, DeveloperView;
     private string SelectedCountry = "", SelectedDate = "", SelectedComparison = "";
     private string? InputError;
-    private CountryDefinition? Country;
+    private PublishedCountry? Country;
+    private PublishedCountry[] Countries = [];
+    private IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources = new Dictionary<string, PublishedSourceExcerpt>();
+    private IReadOnlyDictionary<string, GovernmentIncident> IncidentLookup = new Dictionary<string, GovernmentIncident>();
     private HistoricalDataset? Dataset;
     private HistoricalState? Current;
     private HistoricalComparison? Comparison;
     private CancellationTokenSource? HistoryRequest;
+    private (string? Publication, string? Country, string? Date, string? Compare)? PreviousSelection;
 
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     private string TimingLabel(HistoricalTiming? timing) => T(timing switch
@@ -113,10 +128,18 @@ else
         _ => "No projected record"
     });
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync()
+    {
+        var selection = (Data.PublicationVersion, CountryQuery, DateQuery, ComparisonQuery);
+        if (PreviousSelection == selection) return Task.CompletedTask;
+        PreviousSelection = selection;
+        return ReadHistoryAsync();
+    }
+
+    private async Task ReadHistoryAsync()
     {
         HistoryRequest?.Cancel();
-        using var request = new CancellationTokenSource();
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(Data.PublicationLifetime);
         HistoryRequest = request;
         try
         {
@@ -127,31 +150,33 @@ else
             InputError = null;
             HistoryFailed = false;
             LoadingHistory = false;
-            await Data.EnsureLoadedAsync();
-            if (request.IsCancellationRequested) return;
+            Dataset = null;
+            var countries = Data.Manifest is null ? [] : await Data.GetCountriesAsync(request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            Countries = countries;
             Ready = true;
-            Country = string.IsNullOrEmpty(CountryQuery) ? null : Data.FindCountry(CountryQuery);
+            Country = countries.FirstOrDefault(country => country.Id.Equals(CountryQuery, StringComparison.OrdinalIgnoreCase));
             SelectedCountry = Country?.Id ?? "";
             if (Country is not { } country)
             {
-                Dataset = null;
                 if (!string.IsNullOrEmpty(CountryQuery) || DateQuery is not null || ComparisonQuery is not null)
                     InputError = "Choose a country from the registry.";
                 return;
             }
 
             if (!ReadDates(SelectedDate, SelectedComparison, out var from, out var to)) return;
-            if (Dataset?.CountryId != country.Id)
-            {
-                Dataset = null;
-                LoadingHistory = true;
-                var dataset = await Data.GetHistoricalDatasetAsync(country, request.Token);
-                if (request.IsCancellationRequested) return;
-                Dataset = dataset;
-                LoadingHistory = false;
-            }
+            LoadingHistory = true;
+            var historyRead = Data.GetHistoricalDatasetAsync(country.Id, request.Token);
+            var incidentsRead = Data.GetCountryIncidentsAsync(country.Id, request.Token);
+            var sourcesRead = Data.GetCountrySourcesAsync(country.Id, request.Token);
+            await Task.WhenAll(historyRead, incidentsRead, sourcesRead);
+            request.Token.ThrowIfCancellationRequested();
+            Dataset = await historyRead;
+            Sources = await sourcesRead;
+            var incidents = await incidentsRead;
+            IncidentLookup = incidents.ToDictionary(incident => incident.Id, StringComparer.OrdinalIgnoreCase);
+            LoadingHistory = false;
 
-            var incidents = Data.GetIncidentsByCountry(country.Id);
             if (from is not null && to is not null)
             {
                 Comparison = HistoricalProjection.Compare(Dataset, incidents, from, to);
@@ -161,11 +186,12 @@ else
                 Current = HistoricalProjection.AsOf(Dataset, incidents, from);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+        catch (Exception exception) when (PortalDataService.IsReadFailure(exception))
         {
             if (!request.IsCancellationRequested)
             {
                 HistoryFailed = true;
+                Ready = true;
                 LoadingHistory = false;
             }
         }
