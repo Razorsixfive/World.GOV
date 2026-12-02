@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
@@ -33,6 +35,11 @@ jobs:
 
       - name: Export static portal data
         run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
+
+      - name: Smoke test the Blazor development server
+        timeout-minutes: 2
+        shell: pwsh
+        run: ./scripts/Test-PortalDevServer.ps1
 
       - name: Publish static web app
         run: dotnet publish src/World.GOV.Web/World.GOV.Web.csproj --configuration Release --no-restore --output .artifacts/web

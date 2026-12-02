@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "countryId": "DK",
+  "periods": [
+    {
+      "id": "DK-HIST-LATE-ABSOLUTISM",
+      "name": "The closing years of absolute monarchy",
+      "arrangement": "Absolute monarchy",
+      "start": { "startYear": 1848, "month": 1, "day": 1, "precision": "day", "calendar": "gregorian", "displayText": "1 January 1848" },
+      "endExclusive": { "startYear": 1849, "month": 6, "day": 5, "precision": "day", "calendar": "gregorian", "displayText": "5 June 1849" },
+      "evidence": {
+        "summary": "The June Constitution limited the Danish monarch's authority on 5 June 1849.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "The catalog starts this entry in 1848 to illustrate the transition. Absolute monarchy began earlier.",
+        "sources": ["SRC-DK-015"]
+      },
+      "incidentIds": ["DK-1849-001"]
+    },
+    {
+      "id": "DK-HIST-JUNE-CONSTITUTION",
+      "name": "The June Constitution",
+      "arrangement": "Limited monarchy",
+      "start": { "startYear": 1849, "month": 6, "day": 5, "precision": "day", "calendar": "gregorian", "displayText": "5 June 1849" },
+      "endExclusive": { "startYear": 1851, "month": 1, "day": 1, "precision": "day", "calendar": "gregorian", "displayText": "1 January 1851" },
+      "evidence": {
+        "summary": "The June Constitution established a limited monarchy and provided for a parliament.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "This entry covers the adoption of the constitution and the following year. The coverage cutoff in 1851 is editorial.",
+        "sources": ["SRC-DK-015"]
+      },
+      "institutions": [
+        {
+          "name": "Rigsdag",
+          "evidence": {
+            "summary": "The constitution provided for a parliament with two chambers, the Folketing and the Landsting.",
+            "evidenceStatus": "Documented",
+            "sources": ["SRC-DK-015"]
+          }
+        }
+      ],
+      "leadership": [
+        {
+          "name": "Frederik VII",
+          "evidence": {
+            "summary": "Frederik VII remained King of Denmark after signing the constitution.",
+            "evidenceStatus": "Documented",
+            "sources": ["SRC-DK-015", "SRC-DK-038"]
+          }
+        }
+      ],
+      "incidentIds": ["DK-1849-001"]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "DK-HIST-1849-CONSTITUTION",
+      "name": "Adoption of the June Constitution",
+      "date": { "startYear": 1849, "month": 6, "day": 5, "precision": "day", "calendar": "gregorian", "displayText": "5 June 1849" },
+      "evidence": {
+        "summary": "Frederik VII signed Denmark's first constitution.",
+        "evidenceStatus": "Documented",
+        "sources": ["SRC-DK-015"]
+      },
+      "fromPeriodId": "DK-HIST-LATE-ABSOLUTISM",
+      "toPeriodId": "DK-HIST-JUNE-CONSTITUTION",
+      "incidentIds": ["DK-1849-001"]
+    }
+  ]
+}

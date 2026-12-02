@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "countryId": "DE",
+  "periods": [
+    {
+      "id": "DE-HIST-BASIC-LAW-BEFORE-UNITY",
+      "name": "The Federal Republic before reunification",
+      "arrangement": "Federal parliamentary democracy",
+      "start": { "startYear": 1949, "month": 5, "day": 24, "precision": "day", "calendar": "gregorian", "displayText": "24 May 1949" },
+      "endExclusive": { "startYear": 1990, "month": 10, "day": 3, "precision": "day", "calendar": "gregorian", "displayText": "3 October 1990" },
+      "evidence": {
+        "summary": "The Basic Law established the constitutional framework of the Federal Republic of Germany.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "This record covers the Federal Republic. The German Democratic Republic's institutions during the division are outside its scope.",
+        "sources": ["SRC-DE-004", "SRC-DE-008"]
+      },
+      "institutions": [
+        {
+          "name": "Bundestag",
+          "evidence": {
+            "summary": "The Basic Law provides for an elected Bundestag that legislates, elects the chancellor and scrutinizes the government.",
+            "evidenceStatus": "Documented",
+            "sources": ["SRC-DE-004"]
+          }
+        }
+      ],
+      "incidentIds": ["DE-1949-001"]
+    },
+    {
+      "id": "DE-HIST-BASIC-LAW-AFTER-UNITY",
+      "name": "The Federal Republic after reunification",
+      "arrangement": "Federal parliamentary democracy",
+      "start": { "startYear": 1990, "month": 10, "day": 3, "precision": "day", "calendar": "gregorian", "displayText": "3 October 1990" },
+      "endExclusive": { "startYear": 1991, "month": 1, "day": 1, "precision": "day", "calendar": "gregorian", "displayText": "1 January 1991" },
+      "evidence": {
+        "summary": "On reunification, the Basic Law extended to the new Länder under the accession process.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "The catalog covers the reunification and the rest of 1990. The coverage cutoff in 1991 is editorial.",
+        "sources": ["SRC-DE-003", "SRC-DE-004"]
+      },
+      "institutions": [
+        {
+          "name": "Bundestag",
+          "evidence": {
+            "summary": "The elected Bundestag continued under the Basic Law.",
+            "evidenceStatus": "Documented",
+            "sources": ["SRC-DE-003", "SRC-DE-004"]
+          }
+        }
+      ],
+      "incidentIds": ["DE-1990-001"]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "DE-HIST-1949-BASIC-LAW",
+      "name": "The Basic Law takes effect",
+      "date": { "startYear": 1949, "month": 5, "day": 24, "precision": "day", "calendar": "gregorian", "displayText": "24 May 1949" },
+      "evidence": {
+        "summary": "Article 145 placed entry into force at the end of the promulgation day, 23 May 1949. The first day in force was 24 May.",
+        "evidenceStatus": "Documented",
+        "sources": ["SRC-DE-004", "SRC-DE-008"]
+      },
+      "toPeriodId": "DE-HIST-BASIC-LAW-BEFORE-UNITY",
+      "incidentIds": ["DE-1949-001"]
+    },
+    {
+      "id": "DE-HIST-1990-UNITY",
+      "name": "German reunification under the Basic Law",
+      "date": { "startYear": 1990, "month": 10, "day": 3, "precision": "day", "calendar": "gregorian", "displayText": "3 October 1990" },
+      "evidence": {
+        "summary": "The German Democratic Republic acceded to the Federal Republic. Article 9 of the Unification Treaty allowed specified laws to continue under the treaty's conditions.",
+        "evidenceStatus": "Documented",
+        "sources": ["SRC-DE-003", "SRC-DE-007"]
+      },
+      "fromPeriodId": "DE-HIST-BASIC-LAW-BEFORE-UNITY",
+      "toPeriodId": "DE-HIST-BASIC-LAW-AFTER-UNITY",
+      "incidentIds": ["DE-1990-001"]
+    }
+  ]
+}

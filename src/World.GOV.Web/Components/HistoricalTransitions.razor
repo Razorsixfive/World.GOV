@@ -1,0 +1,81 @@
+@inject PortalDataService Data
+
+<section class="panel historical-panel">
+    @if (State is null) { <h2>@T("Constitutional transitions")</h2> }
+    else { <h3>@T("Constitutional transitions")</h3> }
+    @if (Dataset.Transitions.Count == 0)
+    {
+        <p>@T("No constitutional transitions are recorded.")</p>
+    }
+    @if (State is { } state)
+    {
+        <nav class="historical-neighbors" aria-label="@T("Closest recorded transitions")">
+            @foreach (var group in new[] { (Label: "Previous transition", Items: state.Previous), (Label: "Next transition", Items: state.Next) })
+            {
+                <div>
+                    <strong>@T(group.Label)</strong>
+                    @if (group.Items.Count == 0) { <p>@T("None recorded")</p> }
+                    else
+                    {
+                        <ul>
+                            @foreach (var transition in group.Items)
+                            {
+                                <li><a href="@DateUrl(transition)">@T(transition.Name) · @T(transition.Date.DisplayText)</a></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </nav>
+    }
+    @foreach (var (transition, timing) in Entries())
+    {
+        <article class="historical-entry">
+            <h4>@T(transition.Name)</h4>
+            <p>
+                @if (DateUrl(transition) is { } url) { <a href="@url">@T(transition.Date.DisplayText)</a> }
+                else { @T(transition.Date.DisplayText) }
+                @if (timing is { } transitionTiming)
+                {
+                    <span class="evidence-pill">@T(TimingLabel(transitionTiming))</span>
+                }
+            </p>
+            <p>@T("{0} → {1}", PeriodName(transition.FromPeriodId), PeriodName(transition.ToPeriodId))</p>
+            <HistoricalEvidence Evidence="transition.Evidence" />
+            @if (transition.IncidentIds.Count > 0)
+            {
+                <p>@T("Related incidents")</p>
+                <ul>
+                    @foreach (var id in transition.IncidentIds)
+                    {
+                        <li><a href="@($"incident/{id}")">@(Data.FindIncident(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
+                    }
+                </ul>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HistoricalDataset Dataset { get; set; } = null!;
+    [Parameter] public HistoricalState? State { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private string PeriodName(string? id) => T(Dataset.Periods.FirstOrDefault(period => period.Id == id)?.Name ?? "Unknown");
+    private string? DateUrl(HistoricalTransition transition) => HistoricalTime.NavigationDate(transition.Date) is { } date
+        ? $"history/state?country={Dataset.CountryId}&at={date}" : null;
+
+    private IEnumerable<(HistoricalTransition Transition, HistoricalTransitionTiming? Timing)> Entries() =>
+        State is { } state ? state.Transitions.Select(row => (row.Transition, (HistoricalTransitionTiming?)row.Timing))
+            : Dataset.Transitions.OrderBy(item => HistoricalTime.Bounds(item.Date)?.First ?? int.MaxValue)
+                .ThenBy(item => item.Id, StringComparer.Ordinal).Select(item => (item, (HistoricalTransitionTiming?)null));
+
+    private static string TimingLabel(HistoricalTransitionTiming timing) => timing switch
+    {
+        HistoricalTransitionTiming.Past => "Earlier transition",
+        HistoricalTransitionTiming.Within => "Within or overlapping the selection",
+        HistoricalTransitionTiming.Future => "Later transition",
+        _ => "Timing uncertain"
+    };
+}

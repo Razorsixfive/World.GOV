@@ -370,6 +370,16 @@
       "accessedDate": "2026-11-30",
       "language": "da-DK",
       "notes": "Latest official update reviewed: collection pause extended through January 2027; claim retained. Accrued penalties are not described as cash recovered."
+    },
+    {
+      "id": "SRC-DK-038",
+      "title": "Kongerækken",
+      "publisher": "Kongehuset",
+      "url": "https://www.kongehuset.dk/monarkiet-i-danmark/kongerakken",
+      "publishedDate": null,
+      "accessedDate": "2026-12-02",
+      "language": "da-DK",
+      "notes": "The Frederik 7. entry records his reign from 1848 to 1863 and identifies him with the June Constitution."
     }
   ]
 }

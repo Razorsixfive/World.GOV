@@ -1,5 +1,7 @@
 # Developing with a smaller catalog
 
+Use the stable .NET 10 SDK required by `global.json`. [Dependency maintenance and framework migration](dependency-maintenance.md)
+
 Start with the fixtures for changes to a loader, validator, view or shared contract. The fixture has two invented countries, QAA and QAB. It includes a test implementation of `ICountryModule`, a data-only country, shared events, ancient and modern dates, a range, an uncertain date, sources, standards, pattern links and partial Danish translations. The existing engine generates an intelligence exchange between two fixture offices. Periods and transitions live in `fixture-periods.json` and link to synthetic incidents. That file is test input for future work.
 
 ## Profiles
@@ -20,6 +22,8 @@ Focused validation loads the authored graph, validates every input file against 
 For a quick regression run, use `dotnet test World.GOV.sln --filter "FullyQualifiedName~ContentFixtureTests|FullyQualifiedName~ContentPipelineTests"`. Run the full suite before review.
 
 The canonical profile reads an existing archive and reports its revision, record counts, receipts and baselines. Point it at a local copy with `state.json` and its referenced `objects/` files. It checks hashes and schemas without running the scheduler or writing back to the snapshot. See the [operating guide](government-operations.md) for the existing archive format.
+
+The minimal fixture includes synthetic historical sidecars for QAA and QAB. After generating seed 4202, check `history QAA --at 1400-05-01 --root .artifacts/content-lab/minimal-4202` and compare it with the year `1400`. For authored records and shareable portal links, use the [Historical Time Travel guide](historical-time-travel.md).
 
 ## Generate, inspect and benchmark
 
@@ -55,4 +59,18 @@ Remove-Item Env:WORLDGOV_BROWSER_SCALE_DATA
 
 The minimal fixture also includes a constitutional simulation linked to its synthetic period records. The [constitutional guide](constitutional-runtime.md) explains the reviewed scenarios and the local CLI.
 
-The [implementation tracker](specifications/revision-4.1-implementation.md) records the measurements and points to the next phase.
+## Verify the development server
+
+Run the Release build and export before starting the HTTP smoke test. Use PowerShell 7.4 or later on Windows or Linux.
+
+```powershell
+dotnet build World.GOV.sln -c Release
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
+pwsh -NoProfile -File scripts/Test-PortalDevServer.ps1
+```
+
+The test uses the launcher’s HTTP profile on a temporary loopback port and stops the server on exit.
+
+The full browser regression suite expects the four institutional cases and their scheduled follow-up events. Use the [four-case demonstration instructions](institutional-dysfunction.md#reproducing-the-demonstration) to generate and publish that local fixture. Set `WORLDGOV_BROWSER_MEASURE=1` for the landing-page check on a canonical export. Use the publication verifier for canonical case and receipt coverage. For the historical compatibility check, set `WORLDGOV_BROWSER_LEGACY_DATA` to the data directory of an older local export that predates historical sidecars. By default the harness simulates that manifest against the current data.
+
+The [implementation tracker](specifications/implementation-tracker.md) records the current phase and links to previous measurements.

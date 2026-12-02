@@ -185,6 +185,17 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .history-disclaimer { margin-top: -5px; }
 .history-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); align-items: start; gap: 18px; }
 .timeline-panel { padding-bottom: 8px; }
+.historical-results { display: grid; gap: 18px; margin-top: 20px; }
+.historical-comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.historical-result { min-width: 0; overflow-wrap: anywhere; }
+.historical-panel { margin-block: 16px; }
+.historical-entry + .historical-entry { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.historical-entry h4, .historical-entry h5 { margin: 0 0 8px; }
+.historical-sources { margin-block: 8px 14px; }
+.historical-neighbors { display: flex; flex-wrap: wrap; gap: 16px 30px; padding-bottom: 12px; }
+.historical-neighbors > div { flex: 1 1 140px; min-width: 0; }
+.historical-incidents li + li { margin-top: 8px; }
+.historical-incidents .muted { display: block; }
 .inline-select select { min-width: 145px; }
 .timeline-entry { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; padding: 20px 0 22px 19px; border-top: 1px solid #edf1f3; }
 .timeline-entry::before { position: absolute; top: 0; bottom: 0; left: 5px; width: 1px; background: #cbd9df; content: ""; }

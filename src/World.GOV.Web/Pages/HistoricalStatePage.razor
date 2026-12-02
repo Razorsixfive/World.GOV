@@ -1,0 +1,210 @@
+@page "/history/state"
+@inject PortalDataService Data
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<PageTitle>@T("Historical government") · World.GOV</PageTitle>
+
+<section class="page-intro">
+    <h1>@T("Historical government")</h1>
+    <p>@T("Explore documented constitutional periods, institutions and leadership at a selected date. Coverage varies by country and period.")</p>
+    <a class="text-link" href="history">@T("Historical timeline")</a>
+</section>
+
+@if (!Ready)
+{
+    <p role="status">@T("Loading historical government records…")</p>
+}
+else if (Data.LoadError is not null)
+{
+    <p role="alert" class="notice notice-info">@T("Published historical data could not be loaded. Reload to try again.")</p>
+}
+else
+{
+    <form class="government-filters" aria-label="@T("Historical date selection")" @onsubmit="Apply" @onsubmit:preventDefault>
+        <label>@T("Country")
+            <select @bind="SelectedCountry" @bind:after="SelectCountry">
+                <option value="">@T("Choose a country")</option>
+                @foreach (var country in Data.Countries)
+                {
+                    <option value="@country.Id">@country.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>@T("Year or date") <input @bind="SelectedDate" maxlength="11" placeholder="1849-06-05" aria-describedby="historical-date-format" /></label>
+        <label>@T("Compare with (optional)") <input @bind="SelectedComparison" maxlength="11" placeholder="1850" aria-describedby="historical-date-format" /></label>
+        <button type="submit" class="button button-primary">@T("Show historical state")</button>
+    </form>
+    <p id="historical-date-format" class="muted">@T("Enter YYYY or YYYY-MM-DD. For BCE, use a minus sign, for example -0600. The year zero is excluded.")</p>
+
+    @if (InputError is { } error)
+    {
+        <p role="alert" class="notice notice-info">@T(error)</p>
+    }
+    @if (Country is { } countryDetails)
+    {
+        <p><a class="text-link" href="@($"country/{countryDetails.Id}")">@countryDetails.DisplayName</a></p>
+    }
+
+    @if (LoadingHistory)
+    {
+        <p role="status">@T("Loading historical government records…")</p>
+    }
+    else if (HistoryFailed)
+    {
+        <p role="alert" class="notice notice-info">@T("Published historical data could not be loaded. Reload to try again.")</p>
+    }
+    else if (Current is { } current && Dataset is { } dataset)
+    {
+        <div class="view-switch" role="group" aria-label="@T("Historical presentation")">
+            <button type="button" class="@(!DeveloperView ? "selected" : null)" aria-pressed="@(!DeveloperView ? "true" : "false")" @onclick="() => DeveloperView = false">@T("Public view")</button>
+            <button type="button" class="@(DeveloperView ? "selected" : null)" aria-pressed="@(DeveloperView ? "true" : "false")" @onclick="() => DeveloperView = true" lang="en" dir="ltr">Developer view</button>
+        </div>
+        @if (Comparison is { } comparison)
+        {
+            <section class="panel historical-panel">
+                <h2>@T("Recorded period differences")</h2>
+                @if (comparison.Changes.Count == 0) { <p>@T("No differences in the projected period records.")</p> }
+                else
+                {
+                    <ul>
+                        @foreach (var change in comparison.Changes)
+                        {
+                            <li>@T(change.Period.Name) · @T("{0} → {1}", TimingLabel(change.From), TimingLabel(change.To))</li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+        <div class="@(Comparison is null ? "historical-results" : "historical-results historical-comparison")">
+            <HistoricalStateResult State="current" Dataset="dataset" DeveloperView="DeveloperView" />
+            @if (Comparison is { } compared)
+            {
+                <HistoricalStateResult State="compared.To" Dataset="dataset" DeveloperView="DeveloperView" />
+            }
+        </div>
+    }
+    else if (InputError is null && Dataset is { } timeline)
+    {
+        <HistoricalTransitions Dataset="timeline" />
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? DateQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "compare")] public string? ComparisonQuery { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private bool Ready, LoadingHistory, HistoryFailed, DeveloperView;
+    private string SelectedCountry = "", SelectedDate = "", SelectedComparison = "";
+    private string? InputError;
+    private CountryDefinition? Country;
+    private HistoricalDataset? Dataset;
+    private HistoricalState? Current;
+    private HistoricalComparison? Comparison;
+    private CancellationTokenSource? HistoryRequest;
+
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private string TimingLabel(HistoricalTiming? timing) => T(timing switch
+    {
+        HistoricalTiming.Throughout => "Active throughout the selection",
+        HistoricalTiming.Possible => "Possibly active",
+        _ => "No projected record"
+    });
+
+    protected override async Task OnParametersSetAsync()
+    {
+        HistoryRequest?.Cancel();
+        using var request = new CancellationTokenSource();
+        HistoryRequest = request;
+        try
+        {
+            SelectedDate = DateQuery ?? "";
+            SelectedComparison = ComparisonQuery ?? "";
+            Current = null;
+            Comparison = null;
+            InputError = null;
+            HistoryFailed = false;
+            LoadingHistory = false;
+            await Data.EnsureLoadedAsync();
+            if (request.IsCancellationRequested) return;
+            Ready = true;
+            Country = string.IsNullOrEmpty(CountryQuery) ? null : Data.FindCountry(CountryQuery);
+            SelectedCountry = Country?.Id ?? "";
+            if (Country is not { } country)
+            {
+                Dataset = null;
+                if (!string.IsNullOrEmpty(CountryQuery) || DateQuery is not null || ComparisonQuery is not null)
+                    InputError = "Choose a country from the registry.";
+                return;
+            }
+
+            if (!ReadDates(SelectedDate, SelectedComparison, out var from, out var to)) return;
+            if (Dataset?.CountryId != country.Id)
+            {
+                Dataset = null;
+                LoadingHistory = true;
+                var dataset = await Data.GetHistoricalDatasetAsync(country, request.Token);
+                if (request.IsCancellationRequested) return;
+                Dataset = dataset;
+                LoadingHistory = false;
+            }
+
+            var incidents = Data.GetIncidentsByCountry(country.Id);
+            if (from is not null && to is not null)
+            {
+                Comparison = HistoricalProjection.Compare(Dataset, incidents, from, to);
+                Current = Comparison.From;
+            }
+            else if (from is not null)
+                Current = HistoricalProjection.AsOf(Dataset, incidents, from);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            if (!request.IsCancellationRequested)
+            {
+                HistoryFailed = true;
+                LoadingHistory = false;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(HistoryRequest, request)) HistoryRequest = null;
+        }
+    }
+
+    private bool ReadDates(string date, string compare, out HistoricalQuery? from, out HistoricalQuery? to)
+    {
+        from = to = null;
+        if (date.Length == 0 && compare.Length == 0) return true;
+        if (!HistoricalQuery.TryParse(date, out from) || compare.Length > 0 && !HistoricalQuery.TryParse(compare, out to))
+        {
+            InputError = "Enter a valid year or date for each selection.";
+            return false;
+        }
+        return true;
+    }
+
+    private void SelectCountry()
+    {
+        if (SelectedDate.Length == 0 && SelectedComparison.Length == 0) Apply();
+    }
+
+    private void Apply()
+    {
+        InputError = null;
+        if (SelectedCountry.Length == 0)
+        {
+            if (SelectedDate.Length == 0 && SelectedComparison.Length == 0) Navigation.NavigateTo("history/state");
+            else InputError = "Choose a country from the registry.";
+            return;
+        }
+        if (!ReadDates(SelectedDate.Trim(), SelectedComparison.Trim(), out var from, out var to)) return;
+        Navigation.NavigateTo($"history/state?country={Uri.EscapeDataString(SelectedCountry)}" +
+            (from is null ? "" : $"&at={from}") + (to is null ? "" : $"&compare={to}"));
+    }
+
+    public void Dispose() => HistoryRequest?.Cancel();
+}

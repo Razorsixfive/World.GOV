@@ -28,7 +28,7 @@ Discovery also covered the README, contributor and governance guides, changelog,
 
 ## Continuation point
 
-Revision 4.2 is verified. The [Phase 2 implementation report](revision-4.2-implementation.md) lists the checks and the handoff to Historical Time Travel at section 9.2 of the master specification. The entries below record the verified Phase 0 and Phase 1 baseline.
+The [persistent implementation tracker](implementation-tracker.md) records the current phase and handoff. The [Phase 2 implementation report](revision-4.2-implementation.md) documents the next verified increment after the Phase 0 and Phase 1 baseline below.
 
 ## What changed
 

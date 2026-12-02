@@ -17,13 +17,13 @@ The government dashboard running locally with four demo cases.
 
 **The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. Germany covers the occupation of Denmark, the Basic Law, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish. Developer text and GOV standards are in English.
 
-**The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry has 40 administrative patterns. [Patterns and worked examples](docs/institutional-dysfunction.md)
+**The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
 **The code.** A .NET CLI validates the JSON, resolves references and exports the data for the Blazor WebAssembly site. GitHub Actions builds and deploys the site to Pages, runs the simulation, and publishes approved fictional cases in limited batches. The CLI can also run the simulation locally without credentials. A normal local export starts with an empty government. To seed six demo cases on Windows, run `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo`. [Local demo, state storage and publishing limits](docs/government-operations.md#local-demonstration)
 
 ## Requirements
 
-- .NET 10 SDK
+- .NET 10 SDK 10.0.404 or a later stable .NET 10 SDK. [Dependency maintenance](docs/dependency-maintenance.md)
 - Git for authentic `real-history` and `real-blame` commands
 
 ## Build and run locally
@@ -64,6 +64,8 @@ Run a command from the repository root with `dotnet run --project src/World.GOV.
     real-blame countries/denmark/incidents/DK-1849-001.json
 
 Virtual history IDs use the `SIM-` prefix and are explicitly fictional. `history --include-classified` prints a fictional redaction notice and does not access or claim to reveal classified information. Domain diagnostics never determine the technical build exit code.
+
+Use `history DK --at 1849-06-05` to see the documented constitutional period and related records. The portal offers the same as-of view and comparison from country pages and the historical timeline. [Historical Time Travel guide](docs/historical-time-travel.md)
 
 The [constitutional simulations guide](docs/constitutional-runtime.md) shows how to preview a succession, coalition or charter change and save its local audit.
 

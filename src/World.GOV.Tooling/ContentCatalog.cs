@@ -19,6 +19,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     private readonly ILookup<string, GovernmentIncident> _incomingRelations;
     private readonly ILookup<string, GovernmentIncident> _incidentsByPath;
     private readonly HashSet<string> _standardsByCountry;
+    private readonly Dictionary<string, HistoricalDataset> _historyByCountry;
 
     private ContentCatalog(
         string repositoryRoot,
@@ -27,6 +28,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         IReadOnlyList<StandardDocument> standards,
         IReadOnlyList<SourceReference> sources,
         IReadOnlyList<WebsiteLocale> websiteLocales,
+        IReadOnlyList<HistoricalDataset> historicalDatasets,
         IReadOnlyList<string> loadErrors)
     {
         RepositoryRoot = repositoryRoot;
@@ -35,11 +37,13 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         Standards = standards;
         Sources = sources;
         WebsiteLocales = websiteLocales;
+        HistoricalDatasets = historicalDatasets;
         LoadErrors = loadErrors;
         // Keep the first authored row for lookup. Validation still reports duplicate records.
         _countriesById = FirstByKey(countries, item => item.Id);
         _incidentsById = FirstByKey(incidents, item => item.Id);
         _sourcesById = FirstByKey(sources, item => item.Id);
+        _historyByCountry = FirstByKey(historicalDatasets, item => item.CountryId);
         _standardsByCountry = standards.Select(item => $"{item.Country}:{item.Id}").ToHashSet(StringComparer.OrdinalIgnoreCase);
         _incidentsBySource = incidents.SelectMany(item => item.Historical.Sources.Select(id => (id, item)))
             .ToLookup(pair => pair.id, pair => pair.item, StringComparer.OrdinalIgnoreCase);
@@ -58,6 +62,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public IReadOnlyList<StandardDocument> Standards { get; }
     public IReadOnlyList<SourceReference> Sources { get; }
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; }
+    public IReadOnlyList<HistoricalDataset> HistoricalDatasets { get; }
     public IReadOnlyList<string> LoadErrors { get; }
     public bool IsFixture => File.Exists(Path.Combine(RepositoryRoot, ContentFixture.MarkerFile));
 
@@ -101,10 +106,12 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var incidents = new List<GovernmentIncident>();
         var standards = new List<StandardDocument>();
         var sources = new List<SourceReference>();
+        var historicalDatasets = new List<HistoricalDataset>();
         var errors = new List<string>();
         var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure);
         var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure);
         var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure);
+        ContentSchema? historySchema = null;
 
         foreach (var directory in Directory.EnumerateDirectories(countriesRoot).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
@@ -145,6 +152,23 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
                     errors.Add($"Could not read {ToRepoPath(root, sourceRegistryPath)}: {exception.Message}");
+                }
+            }
+
+            var historyPath = Path.Combine(directory, "history.json");
+            if (File.Exists(historyPath))
+            {
+                try
+                {
+                    historySchema ??= new ContentSchema(Path.Combine(root, "schemas", "historical-periods-v1.schema.json"), measure);
+                    var history = historySchema.Read<HistoricalDataset>(historyPath, JsonOptions);
+                    if (history.CountryId != country.Id)
+                        throw new JsonException($"History countryId {history.CountryId} must match its manifest country {country.Id}.");
+                    historicalDatasets.Add(history);
+                }
+                catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+                {
+                    errors.Add($"Could not read {ToRepoPath(root, historyPath)}: {exception.Message}");
                 }
             }
 
@@ -208,9 +232,10 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         }
 
         var websiteLocales = WebsiteTranslations.Load(root, errors);
-        schemaTime = countrySchema.ValidationTime + incidentSchema.ValidationTime + sourceSchema.ValidationTime;
+        schemaTime = countrySchema.ValidationTime + incidentSchema.ValidationTime + sourceSchema.ValidationTime +
+            (historySchema?.ValidationTime ?? TimeSpan.Zero);
         var indexStart = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, errors);
+        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, errors);
         indexTime = measure ? System.Diagnostics.Stopwatch.GetElapsedTime(indexStart) : TimeSpan.Zero;
         return catalog;
     }
@@ -221,6 +246,8 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public GovernmentIncident? FindById(string incidentId) => _incidentsById.GetValueOrDefault(incidentId);
 
     public CountryDefinition? FindCountry(string countryId) => _countriesById.GetValueOrDefault(countryId);
+
+    public HistoricalDataset? FindHistoricalDataset(string countryId) => _historyByCountry.GetValueOrDefault(countryId);
 
     internal bool HasStandard(string countryId, string standardId) => _standardsByCountry.Contains($"{countryId}:{standardId}");
 

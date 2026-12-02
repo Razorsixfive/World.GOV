@@ -49,7 +49,7 @@ public static class ContentFixture
         Directory.CreateDirectory(Path.Combine(root, "schemas"));
         foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
             "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
-            "government-state-v1", "government-archive-v2", "constitutional-runtime-v1" })
+            "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1" })
         {
             var file = schema + ".schema.json";
             var schemaText = File.ReadAllText(Path.Combine(repositoryRoot, "schemas", file));
@@ -136,7 +136,11 @@ public static class ContentFixture
             IncidentId(i * perCountry + 1), IncidentId(i * perCountry + 2))).ToArray();
         Write(root, "fixture-periods.json", periods);
         WriteGovernment(root, IncidentId(0));
-        if (profile == "minimal") WriteConstitution(root, periods[0]);
+        if (profile == "minimal")
+        {
+            WriteConstitution(root, periods[0]);
+            foreach (var period in periods) WriteHistoricalFixture(root, period);
+        }
         Write(root, MarkerFile, new FixtureInfo(profile, seed, countries, incidents));
         // A single rename publishes the completed fixture and fails if another process won the same name.
         Directory.Move(root, destination);
@@ -224,6 +228,41 @@ public static class ContentFixture
             [new("FIX-INT-001", "Synthetic evidence review", "Verify the fixture report.", "FIX-ASSESS", "fixture.detect")
             { Patterns = [Pattern], HistoricalIncidents = [sourceIncident] }]));
     }
+
+    private static void WriteHistoricalFixture(string root, FixturePeriod fixture)
+    {
+        var opening = FixtureBoundary(fixture.StartYear, 1, 1);
+        var transition = FixtureBoundary(fixture.EndYear, 5, 1);
+        var firstId = $"{fixture.Country}-HIST-FIRST";
+        var secondId = $"{fixture.Country}-HIST-SECOND";
+        HistoricalContext Evidence(string source) => new()
+        {
+            Summary = "Synthetic fixture evidence for local development.", EvidenceStatus = "Documented",
+            Sources = [$"SRC-{fixture.Country}-FIXTURE-{source}"]
+        };
+        Write(root, $"countries/{SlugPrefix}{fixture.Country.ToLowerInvariant()}/history.json", new HistoricalDataset
+        {
+            CountryId = fixture.Country,
+            Periods =
+            [
+                new(firstId, "Synthetic opening period", "First fixture arrangement", opening, transition, Evidence("002"))
+                { IncidentIds = [fixture.OpeningIncident] },
+                new(secondId, "Synthetic later period", "Second fixture arrangement", transition, null, Evidence("003"))
+                { IncidentIds = [fixture.TransitionIncident] }
+            ],
+            Transitions =
+            [
+                new($"{fixture.Country}-HIST-TRANSITION", "Synthetic transition", transition, Evidence("003"))
+                { FromPeriodId = firstId, ToPeriodId = secondId, IncidentIds = [fixture.TransitionIncident] }
+            ]
+        });
+    }
+
+    private static HistoricalDate FixtureBoundary(int year, int month, int day) => new()
+    {
+        StartYear = year, Month = month, Day = day, Calendar = "gregorian", Precision = "day",
+        DisplayText = FormattableString.Invariant($"{year:D4}-{month:D2}-{day:D2} (synthetic)")
+    };
 
     private static void WriteConstitution(string root, FixturePeriod period)
     {

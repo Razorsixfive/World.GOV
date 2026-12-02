@@ -13,6 +13,7 @@ const root = path.resolve(webRoot);
 const prefix = "/World.GOV/";
 const scaleData = process.env.WORLDGOV_BROWSER_SCALE_DATA;
 const dataRoot = path.resolve(scaleData || path.join(root, "data"));
+const legacyRoot = process.env.WORLDGOV_BROWSER_LEGACY_DATA && path.resolve(process.env.WORLDGOV_BROWSER_LEGACY_DATA);
 const json = file => JSON.parse(readFileSync(path.join(dataRoot, file), "utf8"));
 if (scaleData && json("build-report.json").statusSource !== "Synthetic fixture export")
     throw Error("The scale benchmark requires an isolated synthetic export.");
@@ -25,14 +26,26 @@ const server = http.createServer(async (request, response) => {
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
     if (asset.startsWith("data/") && dataDelay > 0) await delay(dataDelay);
-    if (asset === "data/government/cases/index.json" && fixtureMode) {
+    if (asset === "data/manifest.json" && fixtureMode === "legacy-history" && !legacyRoot) {
+        const manifest = json("manifest.json");
+        manifest.datasets = manifest.datasets.filter(dataset => !dataset.startsWith("history/"));
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (asset === "data/history/DK.json" && fixtureMode === "invalid-history") {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ schemaVersion: 1, countryId: "DK", periods: [null], transitions: [] }));
+        return;
+    }
+    if (asset === "data/government/cases/index.json" && ["empty", "invalid"].includes(fixtureMode)) {
         response.setHeader("Content-Type", "application/json");
         response.end(fixtureMode === "empty" ? JSON.stringify({ schemaVersion: 1, count: 0, pageSize: 100, pages: [] }) : "{");
         return;
     }
     if (!path.extname(asset)) response.statusCode = asset ? 404 : 200;
     const dataRequest = asset.startsWith("data/");
-    const allowedRoot = dataRequest ? dataRoot : root;
+    const allowedRoot = dataRequest ? (fixtureMode === "legacy-history" && legacyRoot || dataRoot) : root;
     const file = path.resolve(allowedRoot, dataRequest ? asset.slice(5) : path.extname(asset) ? asset : "index.html");
     const relative = path.relative(allowedRoot, file);
     if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(file)) {
@@ -181,7 +194,9 @@ async function check() {
         const { data } = await command("Page.captureScreenshot", { format: "jpeg", quality });
         await writeFile(path.join(screenshots, label + ".jpg"), Buffer.from(data, "base64"));
     };
-    const routes = ["", "start", "countries", "country/DK", "country/DE", "history", "incidents",
+    const historyRoutes = ["history/state", "history/state?country=DK", "history/state?country=DK&at=1849-06-05",
+        "history/state?country=DE&at=1949-05-23&compare=1990-10-03"];
+    const routes = ["", "start", "countries", "country/DK", "country/DE", "history", ...historyRoutes, "incidents",
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
         "government/cases", "government/cases/APP-001", "government/cases/INT-001", "government/cases/EFF-001",
@@ -212,10 +227,28 @@ async function check() {
         await go("");
         await field("#site-language", locale);
         await waitFor(`document.querySelector('main').lang === '${locale}'`);
-        if (locale === "en-US") printLanding();
+        if (locale === "en-US") {
+            printLanding();
+            audit(!received.some(response => response.url.includes("/data/history/")), "Landing fetched constitutional history");
+        }
         for (const route of routes) {
             await go(route);
+            if (route.includes("&at=")) await waitFor("document.querySelector('.historical-results')");
+            if (route === "history/state?country=DK") await waitFor("document.querySelector('.historical-entry')");
             await checkWidths(route, locale);
+            if (route === historyRoutes[2]) {
+                const heading = locale === "da-DK" ? "Historiske oplysninger for 1849-06-05" : "Historical state at 1849-06-05";
+                const leader = locale === "da-DK" ? "Frederik 7." : "Frederik VII";
+                audit(await evaluate(`document.querySelector('.historical-result h2').textContent.trim() === ${JSON.stringify(heading)}
+                    && Array.from(document.querySelectorAll('.historical-entry strong')).some(el => el.textContent === ${JSON.stringify(leader)})
+                    && !!document.querySelector('.historical-entry a[href="incident/DK-1849-001"]')
+                    && !!document.querySelector('.historical-sources a[href*="kongehuset.dk"]')`), "Missing historical source or localized period in " + locale);
+                await open(".view-switch button:last-child");
+                await waitFor("document.querySelector('.historical-result [lang=en] code')?.textContent.includes('worldgov historical checkout DK --at 1849-06-05')");
+                await checkWidths(route, locale, "developer");
+            }
+            if (route === historyRoutes[3])
+                audit(await evaluate("document.querySelectorAll('.historical-comparison .historical-result').length === 2"), "Missing historical comparison");
             if (route === "government/cases/APP-001") {
                 const closingBalance = locale === "da-DK" ? "84,01" : "84.01";
                 audit(await evaluate(`Array.from(document.querySelectorAll('.institutional-findings dd')).some(value => value.textContent === '${closingBalance}')`),
@@ -242,6 +275,50 @@ async function check() {
             }
         }
         console.log(locale + ": " + routes.length + " route samples checked at " + (widths.length + 2) + " viewport sizes.");
+    }
+    {
+        await dimensions(320, 844);
+        await go("country/DK");
+        await waitFor("document.querySelector('main a[href=\"history/state?country=DK\"]')");
+        await open('main a[href="history/state?country=DK"]');
+        await waitFor("document.querySelector('.historical-entry a[href*=\"at=1849-06-05\"]')");
+        await open('.historical-entry a[href*="at=1849-06-05"]');
+        await waitFor("document.querySelector('.historical-result h2')?.textContent.includes('1849-06-05')");
+        await field(".government-filters input:first-of-type", "0000");
+        await evaluate("document.querySelector('.government-filters input').focus()");
+        const enter = async () => {
+            await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+            await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+        };
+        await enter();
+        await waitFor("document.querySelector('main [role=alert]')?.textContent.includes('gyldigt')");
+        await field(".government-filters input", "1849");
+        await field(".government-filters label:nth-of-type(3) input", "1850");
+        await enter();
+        await waitFor("location.search.includes('at=1849&compare=1850') && document.querySelectorAll('.historical-result').length === 2");
+        const navigationTime = await evaluate("performance.timeOrigin");
+        await command("Page.reload");
+        await waitFor(`performance.timeOrigin !== ${navigationTime} && document.querySelectorAll('.historical-result').length === 2`);
+        const history = await command("Page.getNavigationHistory");
+        await command("Page.navigateToHistoryEntry", { entryId: history.entries[history.currentIndex - 1].id });
+        await waitFor("location.search.includes('at=1849-06-05') && document.querySelectorAll('.historical-result').length === 1");
+        await command("Page.navigateToHistoryEntry", { entryId: history.entries[history.currentIndex].id });
+        await waitFor("location.search.includes('compare=1850') && document.querySelectorAll('.historical-result').length === 2");
+        await field("#site-language", "en-US");
+        await waitFor("document.querySelector('.historical-result h2')?.textContent.includes('Historical state at 1849')");
+        await field("#site-language", "da-DK");
+        await waitFor("document.querySelector('.historical-result h2')?.textContent.includes('Historiske oplysninger')");
+        fixtureMode = "legacy-history";
+        const start = received.length;
+        await go("history/state?country=DK&at=1849-06-05");
+        const unknown = legacyRoot ? "Government arrangement unknown." : "Styreformen er ukendt.";
+        await waitFor(`document.querySelector('.historical-results')?.textContent.includes(${JSON.stringify(unknown)})`);
+        audit(!received.slice(start).some(response => response.url.includes("/data/history/")), "Legacy manifest triggered a historical sidecar request");
+        audit(await evaluate("!!document.querySelector('.historical-incidents a[href=\"incident/DK-1849-001\"]')"), "Legacy export lost historical incidents");
+        fixtureMode = "invalid-history";
+        await go("history/state?country=DK&at=1849");
+        await waitFor("document.querySelector('main [role=alert]')?.textContent.includes('kunne ikke indlæses')");
+        fixtureMode = "";
     }
     {
         await go("government/patterns#ADP-034");

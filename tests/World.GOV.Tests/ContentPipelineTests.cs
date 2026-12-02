@@ -52,6 +52,57 @@ public sealed partial class ContentPipelineTests : IDisposable
         Assert.Contains(ContentValidator.Validate(catalog), issue => issue.Code == "GOVDATA028");
     }
 
+    [Fact]
+    public void AuthoredHistoryRejectsBrokenReferencesAndInvalidBoundaries()
+    {
+        Change("countries/denmark/history.json", history =>
+        {
+            var first = history["periods"]![0]!;
+            var second = history["periods"]![1]!;
+            first["id"] = second["id"]!.GetValue<string>();
+            second["start"]!["day"] = 31;
+            second["evidence"]!["sources"] = new JsonArray("SRC-DE-004", "SRC-DK-MISSING");
+            second["evidence"]!["evidenceStatus"] = "Disputed";
+            second["evidence"]!["uncertainty"] = null;
+            second["incidentIds"] = new JsonArray("DE-1949-001");
+        });
+        var issues = ContentValidator.Validate(Load()).Where(issue => issue.Code == "GOVDATA043").ToArray();
+        foreach (var message in new[] { "Duplicate historical record ID", "Invalid start", "SRC-DE-004", "SRC-DK-MISSING",
+                     "requires an explanation", "DE-1949-001", "Unknown linked period" })
+            Assert.Contains(issues, issue => issue.Message.Contains(message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void HistorySidecarIsStrictAndOptionalAndExportIsAdditive()
+    {
+        const string history = "countries/denmark/history.json";
+        var originalCatalog = Load();
+        Assert.NotNull(originalCatalog.FindHistoricalDataset("dk"));
+        var withHistory = StaticSiteExporter.Export(originalCatalog, "with-history");
+        var manifest = File.ReadAllText(Path.Combine(withHistory, "manifest.json"));
+        Assert.Contains("history/DK.json", manifest);
+        Assert.Contains("history/DE.json", manifest);
+        using (var historyJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(withHistory, "history", "DK.json"))))
+        {
+            Assert.Equal("DK-HIST-LATE-ABSOLUTISM", historyJson.RootElement.GetProperty("periods")[0].GetProperty("id").GetString());
+        }
+
+        Change(history, row => row["fictionalOffice"] = "not a history field");
+        Assert.Contains(ContentValidator.Validate(Load()), issue => issue.Code == "GOVDATA001" && issue.Message.Contains(history));
+        Change(history, row => { row.Remove("fictionalOffice"); row["countryId"] = "DE"; });
+        Assert.Contains(ContentValidator.Validate(Load()), issue => issue.Message.Contains("must match its manifest country DK"));
+        File.Delete(Path.Combine(_root, history));
+        File.Delete(Path.Combine(_root, "countries/germany/history.json"));
+        File.Delete(Path.Combine(_root, "schemas/historical-periods-v1.schema.json"));
+        var old = Load();
+        Assert.Empty(ContentValidator.Validate(old));
+        Assert.Null(old.FindHistoricalDataset("DK"));
+        var oldExport = StaticSiteExporter.Export(old, "without-history");
+        Assert.DoesNotContain("history/DK.json", File.ReadAllText(Path.Combine(oldExport, "manifest.json")));
+        foreach (var relative in new[] { "countries.json", "incidents/DK.json", "timelines/DK.json", "diagnostics/DK.json" })
+            Assert.Equal(File.ReadAllBytes(Path.Combine(oldExport, relative)), File.ReadAllBytes(Path.Combine(withHistory, relative)));
+    }
+
     [Theory]
     [InlineData("historical")]
     [InlineData("satire")]

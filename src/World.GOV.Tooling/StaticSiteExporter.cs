@@ -56,6 +56,8 @@ public static class StaticSiteExporter
         var governmentFiles = government.Available ? GovernmentProjection.Create(government, state, generatedAt) : null;
         Directory.CreateDirectory(outputRoot);
         var countries = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).ToArray();
+        var histories = catalog.HistoricalDatasets.OrderBy(dataset => dataset.CountryId, StringComparer.Ordinal).ToArray();
+        static string HistoryPath(HistoricalDataset dataset) => $"history/{dataset.CountryId}.json";
         var diagnostics = catalog.Incidents
             .SelectMany(incident => incident.CountryIds.Select(countryId => ToDiagnostic(incident, countryId)))
             .ToLookup(diagnostic => diagnostic.Country, StringComparer.OrdinalIgnoreCase);
@@ -75,7 +77,8 @@ public static class StaticSiteExporter
             1,
             generatedAt,
             countries.Select(country => country.Id).ToArray(),
-            ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json", .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>()],
+            ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json",
+                .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath)],
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME")));
         Write("countries.json", countries);
@@ -90,6 +93,7 @@ public static class StaticSiteExporter
                 $"standards/docs/{standard.Country}-{standard.Id}.md"))
             .ToArray());
         Write("build-report.json", buildReport);
+        foreach (var history in histories) Write(HistoryPath(history), history);
 
         foreach (var standard in catalog.Standards)
         {

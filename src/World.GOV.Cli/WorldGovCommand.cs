@@ -23,7 +23,7 @@ public static class WorldGovCommand
             var catalog = ContentCatalog.Load(root);
             if (catalog.IsFixture)
             {
-                if (command is not ("countries" or "incident" or "history" or "trace" or "blame" or "diagnostics" or "standards"))
+                if (command is not ("countries" or "incident" or "history" or "historical" or "trace" or "blame" or "diagnostics" or "standards"))
                     throw new InvalidOperationException("For generated data use an explicit content fixture command.");
                 ContentFixture.Open(ContentCatalog.FindRepositoryRoot(), root);
             }
@@ -34,6 +34,7 @@ public static class WorldGovCommand
                 "countries" => ListCountries(catalog, args),
                 "incident" => ShowIncident(catalog, args),
                 "history" => ShowHistory(catalog, args),
+                "historical" => HistoricalCommand.Run(catalog, args),
                 "trace" or "blame" => ShowTrace(catalog, args),
                 "diagnostics" => ShowDiagnostics(catalog, args),
                 "standards" => ListStandards(catalog, args),
@@ -111,6 +112,8 @@ public static class WorldGovCommand
 
     private static int ShowHistory(ContentCatalog catalog, string[] args)
     {
+        if (args.Contains("--at", StringComparer.OrdinalIgnoreCase))
+            return HistoricalCommand.Run(catalog, ["historical", "show", .. args.Skip(1)], show: true);
         var countryId = args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : "DK";
         var history = catalog.GetHistory(countryId);
         if (history.Count == 0)
@@ -317,6 +320,9 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov countries list [--root PATH]");
         Console.WriteLine("  worldgov incident show <id> [--view developer] [--root PATH]");
         Console.WriteLine("  worldgov history [country-id] [--year YYYY] [--include-classified] [--root PATH]");
+        Console.WriteLine("  worldgov history <country-id> --at YYYY[-MM-DD] [--root PATH]");
+        Console.WriteLine("  worldgov historical compare <country-id> --from DATE --to DATE [--root PATH]");
+        Console.WriteLine("  worldgov historical checkout <country-id> --at DATE [--root PATH]");
         Console.WriteLine("  worldgov blame <incident-id|country-id|COUNTRY/Government> [--root PATH]");
         Console.WriteLine("  worldgov trace <incident-id> [--root PATH]");
         Console.WriteLine("  worldgov diagnostics [country-id] [--root PATH]");

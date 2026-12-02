@@ -31,6 +31,8 @@ Check the incident and standard indexes before adding a file. If another record 
 
 The CLI checks data structure and URL format. Reviewers check that links work and that the sources support the account. [Editorial policy](docs/editorial-policy.md)
 
+To contribute a constitutional period or transition, add an optional country `history.json` with its own supported bounds and evidence. Reuse existing incident and source IDs. [Historical Time Travel guide](docs/historical-time-travel.md#contributing-a-period)
+
 Use Denmark.NET as the example if your country needs an executable fictional policy. [Optional C# extension](docs/contributing/country-module.md#optional-executable-extension) · [Denmark.NET](src/Denmark.NET/README.md)
 
 ## Code and data

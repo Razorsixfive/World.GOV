@@ -1,6 +1,6 @@
 # Revision 4.2 implementation report
 
-Phase 2 of the [master specification](revision-4.0.md) covers the Government Runtime. The [persistent implementation tracker](revision-4.1-implementation.md) links here from the Revision 4.1 baseline.
+Phase 2 of the [master specification](revision-4.0.md) covers the Government Runtime. The [persistent implementation tracker](implementation-tracker.md) links the verified increments and the current continuation point.
 
 **Status** · Phase 2 verified on 2 December 2026.
 
@@ -68,6 +68,6 @@ The runtime uses local .NET tooling and static publication. There are no new hos
 
 ## Continuation point
 
-Begin Phase 3 at section 9.2 of the master specification. Design the read-only date-boundary projection using documented constitutional periods for Denmark and Germany. Reuse the dated arrangement contracts and the fixture's opening and transition records. Start with boundary, unknown-date and source-provenance tests before adding the selector or CLI.
+The [Revision 4.3 continuation specification](revision-4.3.md#18-implementation-order) places Phase 3A before the Historical Time Travel work in Phase 3B. Follow the [persistent implementation tracker](implementation-tracker.md) for the exact continuation point.
 
 Suggested commit message · `feat(government): add the fictional constitutional runtime`

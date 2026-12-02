@@ -150,6 +150,7 @@ public static partial class ContentValidator
             }
         }
 
+        ValidateHistoricalDatasets(catalog, countryId, issues);
         return issues.OrderBy(issue => issue.Severity, StringComparer.Ordinal).ThenBy(issue => issue.Code, StringComparer.Ordinal).ThenBy(issue => issue.FilePath, StringComparer.Ordinal).ToArray();
     }
 

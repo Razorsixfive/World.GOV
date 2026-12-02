@@ -1,0 +1,91 @@
+@inject PortalDataService Data
+
+<div class="historical-result">
+    <h2>@T("Historical state at {0}", State.Query)</h2>
+    @if (DeveloperView)
+    {
+        <section class="panel historical-panel" lang="en" dir="ltr">
+            <h3>Historical checkout</h3>
+            <p><code>worldgov historical checkout @Dataset.CountryId --at @State.Query</code></p>
+            <p>Read-only projection from published historical records.</p>
+            <ul>
+                @foreach (var row in State.Periods)
+                {
+                    <li><code>@row.Period.Id</code> · @row.Timing · @string.Join(", ", row.Period.Evidence.Sources)</li>
+                }
+                @foreach (var row in State.Transitions)
+                {
+                    <li><code>@row.Transition.Id</code> · @row.Timing · @(row.Transition.FromPeriodId ?? "Unknown") → @(row.Transition.ToPeriodId ?? "Unknown")</li>
+                }
+            </ul>
+        </section>
+    }
+    <section class="panel historical-panel">
+        <h3>@T("Constitutional periods")</h3>
+        @if (State.HasPossibleCoverageGap)
+        {
+            <p class="notice notice-info">@(State.Periods.Count == 0 ? T("Government arrangement unknown.") : T("Coverage is uncertain for some or all of the selection."))</p>
+        }
+        @if (State.Periods.Count > 1)
+        {
+            <p>@T("Several records may apply to parts of this selection or describe overlapping arrangements.")</p>
+        }
+        @foreach (var row in State.Periods)
+        {
+            var period = row.Period;
+            <article class="historical-entry">
+                <h4>@T(period.Name)</h4>
+                <p><strong>@T(period.Arrangement)</strong> <span class="evidence-pill">@T(row.Timing == HistoricalTiming.Throughout ? "Active throughout the selection" : "Possibly active")</span></p>
+                <p>@T("From {0}", T(period.Start.DisplayText)) · @(period.EndExclusive is { } end ? T("Until {0} (exclusive)", T(end.DisplayText)) : T("Open end"))</p>
+                <HistoricalEvidence Evidence="period.Evidence" />
+                @foreach (var group in new[] { (Label: "Institutions", Claims: period.Institutions), (Label: "Leadership", Claims: period.Leadership) })
+                {
+                    <h5>@T(group.Label)</h5>
+                    @if (group.Claims.Count == 0) { <p>@T("Unknown")</p> }
+                    @foreach (var claim in group.Claims)
+                    {
+                        <p><strong>@T(claim.Name)</strong></p>
+                        <HistoricalEvidence Evidence="claim.Evidence" />
+                    }
+                }
+                @if (period.IncidentIds.Count > 0)
+                {
+                    <p>@T("Related incidents")</p>
+                    <ul>
+                        @foreach (var id in period.IncidentIds)
+                        {
+                            <li><a href="@($"incident/{id}")">@(Data.FindIncident(id) is { } incident ? IncidentLocalization.Title(incident, SelectedLocale) : id)</a></li>
+                        }
+                    </ul>
+                }
+            </article>
+        }
+    </section>
+    <HistoricalTransitions Dataset="Dataset" State="State" />
+    <section class="panel historical-panel">
+        <h3>@T("Incidents by the selected time")</h3>
+        @if (State.Incidents.Count == 0) { <p>@T("None recorded")</p> }
+        @if (State.Incidents.Count > 0)
+        {
+            <ul class="historical-incidents">
+                @foreach (var row in State.Incidents)
+                {
+                    var incident = row.Incident;
+                    <li>
+                        <a href="@($"incident/{incident.Id}")">@IncidentLocalization.Title(incident, SelectedLocale)</a>
+                        <span class="muted">@incident.Date · @T(row.Timing == HistoricalTiming.Throughout ? "Already occurred" : "Possibly occurred by this time")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HistoricalState State { get; set; } = null!;
+    [Parameter, EditorRequired] public HistoricalDataset Dataset { get; set; } = null!;
+    [Parameter] public bool DeveloperView { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+}

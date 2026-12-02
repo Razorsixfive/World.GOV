@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Revision 4.4 adds evidence-backed historical periods and transitions for Denmark and Germany, as-of queries, comparison, and read-only virtual checkout. The bilingual portal supports shareable date and comparison links. [Historical Time Travel guide](docs/historical-time-travel.md)
+- Revision 4.3 sets a security-serviced .NET 10 SDK baseline, aligns Blazor runtime and development server patches, adds a development-server smoke check to CI and groups related Dependabot servicing updates.
+- Revision 4.2 adds reviewed fictional constitutional simulations, append-only transition receipts and a bilingual simulation registry. [Implementation report](docs/specifications/revision-4.2-implementation.md)
+- Revision 4.1 adds indexed content lookup, focused validation, deterministic fixtures, scale benchmarks and read-only canonical archive inspection. [Implementation report](docs/specifications/revision-4.1-implementation.md)
+
 ### Proposed 1.0.0 · Government Operational. Problems Remain Unresolved.
 
 - Add compact mobile navigation, visible keyboard focus and correctly announced Public/Developer and archive disclosure states.

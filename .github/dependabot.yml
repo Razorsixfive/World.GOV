@@ -4,7 +4,24 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      blazor-servicing:
+        patterns:
+          - 'Microsoft.AspNetCore.Components.*'
+        update-types: [minor, patch]
+      test-tooling:
+        patterns:
+          - 'Microsoft.NET.Test.Sdk'
+          - 'xunit*'
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      pages-actions:
+        patterns:
+          - 'actions/configure-pages'
+          - 'actions/upload-pages-artifact'
+          - 'actions/deploy-pages'
+        update-types: [minor, patch]
