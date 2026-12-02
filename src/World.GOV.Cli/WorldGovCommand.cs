@@ -18,8 +18,15 @@ public static class WorldGovCommand
         try
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
-            var catalog = ContentCatalog.Load(root);
             var command = args[0].ToLowerInvariant();
+            if (command == "content") return Task.FromResult(ContentCommand.Run(root, args, option => ReadOption(args, option)));
+            var catalog = ContentCatalog.Load(root);
+            if (catalog.IsFixture)
+            {
+                if (command is not ("countries" or "incident" or "history" or "trace" or "blame" or "diagnostics" or "standards"))
+                    throw new InvalidOperationException("For generated data use an explicit content fixture command.");
+                ContentFixture.Open(ContentCatalog.FindRepositoryRoot(), root);
+            }
             var exitCode = command switch
             {
                 "validate" => Validate(catalog),
@@ -49,7 +56,7 @@ public static class WorldGovCommand
     private static int Validate(ContentCatalog catalog)
     {
         var issues = ContentValidator.Validate(catalog).ToList();
-        issues.AddRange(GovernmentCatalog.Load(catalog.RepositoryRoot).Errors.Select(error => new ValidationIssue("ERROR", "GOVADMIN001", error)));
+        issues.AddRange(GovernmentCatalog.LoadForContent(catalog).Errors.Select(error => new ValidationIssue("ERROR", "GOVADMIN001", error)));
         foreach (var issue in issues)
         {
             var location = string.IsNullOrWhiteSpace(issue.FilePath) ? string.Empty : $" ({issue.FilePath})";
@@ -301,6 +308,11 @@ public static class WorldGovCommand
     {
         Console.WriteLine("World.GOV CLI — sourced history and clearly labeled satire");
         Console.WriteLine("  worldgov validate [--root PATH]");
+        Console.WriteLine("  worldgov content generate <minimal|small|medium|large|extreme> [--seed N]");
+        Console.WriteLine("  worldgov content validate-fixture --fixture PATH");
+        Console.WriteLine("  worldgov content benchmark --fixture PATH");
+        Console.WriteLine("  worldgov content validate-country <id> [--root PATH]");
+        Console.WriteLine("  worldgov content check-canonical --archive PATH");
         Console.WriteLine("  worldgov export [--root PATH] [--output PATH] [--build-status succeeded|failed]");
         Console.WriteLine("  worldgov countries list [--root PATH]");
         Console.WriteLine("  worldgov incident show <id> [--view developer] [--root PATH]");
@@ -316,6 +328,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government status|validate|agencies list|agency show ID|patterns list");
         Console.WriteLine("  worldgov government bootstrap [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government scenario list|run ID [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government constitution list|run ID [--dry-run] [--state LOCAL-PATH]");
         Console.WriteLine("  worldgov government run [--agency ID|--all] [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government tick [--dry-run] [--at ISO_TIMESTAMP] [--agency ID] [--state PATH]");
         Console.WriteLine("  worldgov government remote initialize|migrate|pull|run|publish|forks|observe [--state PATH] [--allow-write]");

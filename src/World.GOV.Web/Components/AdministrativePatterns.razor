@@ -38,7 +38,11 @@
                 <p>@T("Related patterns") · @foreach (var id in pattern.RelatedPatterns) { <a href="@($"government/patterns#{id}")" @onclick="ClearFilters">@id</a><text> </text> }</p>
             }
             @foreach (var incident in pattern.HistoricalIncidents) { <p><a href="@($"incident/{incident}")">@T("Historical inspiration") · @incident</a></p> }
-            @if (pattern.Scenarios.Count > 0)
+            @foreach (var simulation in pattern.Scenarios.Where(x => x.StartsWith("constitution-", StringComparison.Ordinal)))
+            {
+                <p><a href="@($"government/constitutions#{simulation}")">@T("Open constitutional simulation")</a></p>
+            }
+            @if (pattern.Scenarios.Any(x => !x.StartsWith("constitution-", StringComparison.Ordinal)))
             {
                 <p><a href="@($"government/cases?pattern={pattern.Id}")">@T("Explore published scenario cases")</a> · @T("Scenario configuration does not imply a production execution.")</p>
             }

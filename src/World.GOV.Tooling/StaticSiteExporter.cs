@@ -1,5 +1,6 @@
 using System.Text.Json;
 using World.GOV.Core;
+using World.GOV.Core.Government;
 
 namespace World.GOV.Tooling;
 
@@ -9,6 +10,7 @@ public static class StaticSiteExporter
     {
         WriteIndented = true
     };
+    private static readonly JsonSerializerOptions FixtureJsonOptions = new(JsonOptions) { NewLine = "\n" };
 
     public static string Export(
         ContentCatalog catalog,
@@ -16,6 +18,8 @@ public static class StaticSiteExporter
         string? buildStatus = null,
         string? governmentStatePath = null)
     {
+        if (catalog.IsFixture)
+            throw new InvalidOperationException("The standard export refuses synthetic fixture catalogs. Use the isolated content benchmark.");
         var validationIssues = ContentValidator.Validate(catalog);
         var errors = validationIssues.Where(issue => issue.Severity == "ERROR").ToArray();
         if (errors.Length > 0)
@@ -26,42 +30,58 @@ public static class StaticSiteExporter
         if (!outputRoot.StartsWith(repositoryRoot, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Export output must stay inside the World.GOV repository.");
 
-        var government = GovernmentCatalog.Load(catalog.RepositoryRoot);
+        var government = GovernmentCatalog.LoadForContent(catalog);
         government.ThrowIfInvalid();
         if (governmentStatePath is not null && !File.Exists(governmentStatePath))
             throw new FileNotFoundException("Requested government state does not exist.", governmentStatePath);
-        var state = governmentStatePath is null ? new World.GOV.Core.Government.GovernmentState() :
+        var state = governmentStatePath is null ? new GovernmentState() :
             new GovernmentStateStore(governmentStatePath, Path.Combine(catalog.RepositoryRoot, "schemas", "government-state-v1.schema.json"), government).Load();
-        var generatedAt = GetGeneratedAt();
+        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus);
+    }
+
+    internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state)
+    {
+        if (!catalog.IsFixture) throw new InvalidOperationException("Fixture marker required.");
+        ContentFixture.RequirePlainDirectories(catalog.RepositoryRoot);
+        var output = Path.Combine(catalog.RepositoryRoot, $"published-{Guid.NewGuid():N}");
+        return WriteExport(catalog, government, state, output, ContentFixture.Epoch, null);
+    }
+
+    private static string WriteExport(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
+        string outputRoot, DateTimeOffset generatedAt, string? buildStatus)
+    {
+        var fixture = catalog.IsFixture;
+        var json = fixture ? FixtureJsonOptions : JsonOptions;
+        void Write(string relative, object value) => WriteJson(outputRoot, relative, value, json);
         var governmentFiles = government.Available ? GovernmentProjection.Create(government, state, generatedAt) : null;
         Directory.CreateDirectory(outputRoot);
         var countries = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).ToArray();
         var diagnostics = catalog.Incidents
             .SelectMany(incident => incident.CountryIds.Select(countryId => ToDiagnostic(incident, countryId)))
-            .ToArray();
+            .ToLookup(diagnostic => diagnostic.Country, StringComparer.OrdinalIgnoreCase);
         var buildReport = new BuildReport
         {
             BuildStatus = NormalizeBuildStatus(buildStatus),
-            StatusSource = string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
+            StatusSource = fixture ? "Synthetic fixture export" : string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
                 ? "GitHub Actions build step"
                 : string.IsNullOrWhiteSpace(buildStatus) ? "Local export; no build result supplied" : "Local CLI build-status option",
             GeneratedAt = generatedAt,
-            Commit = Environment.GetEnvironmentVariable("GITHUB_SHA"),
-            Workflow = Environment.GetEnvironmentVariable("GITHUB_WORKFLOW"),
-            RegisteredDiagnostics = diagnostics.Length
+            Commit = fixture ? null : Environment.GetEnvironmentVariable("GITHUB_SHA"),
+            Workflow = fixture ? null : Environment.GetEnvironmentVariable("GITHUB_WORKFLOW"),
+            RegisteredDiagnostics = diagnostics.Sum(group => group.Count())
         };
 
-        WriteJson(outputRoot, "manifest.json", new PublishManifest(
+        Write("manifest.json", new PublishManifest(
             1,
             generatedAt,
             countries.Select(country => country.Id).ToArray(),
             ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json", .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>()],
-            GetRepositoryUrl(),
-            Environment.GetEnvironmentVariable("GITHUB_REF_NAME")));
-        WriteJson(outputRoot, "countries.json", countries);
-        WriteJson(outputRoot, "locales/index.json", catalog.WebsiteLocales.OrderBy(locale => locale.Locale, StringComparer.Ordinal).ToArray());
-        WriteJson(outputRoot, "sources/index.json", catalog.GetSourceRegistry());
-        WriteJson(outputRoot, "standards/index.json", catalog.Standards
+            fixture ? null : GetRepositoryUrl(),
+            fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME")));
+        Write("countries.json", countries);
+        Write("locales/index.json", catalog.WebsiteLocales.OrderBy(locale => locale.Locale, StringComparer.Ordinal).ToArray());
+        Write("sources/index.json", catalog.GetSourceRegistry());
+        Write("standards/index.json", catalog.Standards
             .OrderBy(standard => standard.Id, StringComparer.Ordinal)
             .Select(standard => new StandardIndexEntry(
                 standard.Id,
@@ -69,7 +89,7 @@ public static class StaticSiteExporter
                 standard.Title,
                 $"standards/docs/{standard.Country}-{standard.Id}.md"))
             .ToArray());
-        WriteJson(outputRoot, "build-report.json", buildReport);
+        Write("build-report.json", buildReport);
 
         foreach (var standard in catalog.Standards)
         {
@@ -85,11 +105,10 @@ public static class StaticSiteExporter
                 .OrderBy(incident => incident.Date)
                 .ThenBy(incident => incident.Id, StringComparer.Ordinal)
                 .ToArray();
-            WriteJson(outputRoot, $"incidents/{country.Id}.json", countryIncidents);
-            WriteJson(outputRoot, $"timelines/{country.Id}.json", VirtualHistoryBuilder.Create(countryIncidents)
+            Write($"incidents/{country.Id}.json", countryIncidents);
+            Write($"timelines/{country.Id}.json", VirtualHistoryBuilder.Create(countryIncidents)
                 .Select(commit => commit with { Country = country.Id }).ToArray());
-            WriteJson(outputRoot, $"diagnostics/{country.Id}.json", diagnostics
-                .Where(diagnostic => string.Equals(diagnostic.Country, country.Id, StringComparison.OrdinalIgnoreCase))
+            Write($"diagnostics/{country.Id}.json", diagnostics[country.Id]
                 .OrderBy(diagnostic => diagnostic.Id, StringComparer.Ordinal)
                 .ToArray());
         }
@@ -100,7 +119,7 @@ public static class StaticSiteExporter
             // The whole site is uploaded only after export/build succeeds; no live deployment happens here.
             var governmentOutput = Path.Combine(outputRoot, "government");
             if (Directory.Exists(governmentOutput)) Directory.Delete(governmentOutput, recursive: true);
-            foreach (var (relative, value) in governmentFiles) WriteJson(outputRoot, $"government/{relative}", value);
+            foreach (var (relative, value) in governmentFiles) Write($"government/{relative}", value);
         }
         return outputRoot;
     }
@@ -118,11 +137,11 @@ public static class StaticSiteExporter
         IgnoredByPolicy = incident.Satire.IgnoredByPolicy
     };
 
-    private static void WriteJson(string outputRoot, string relativePath, object value)
+    private static void WriteJson(string outputRoot, string relativePath, object value, JsonSerializerOptions json)
     {
         var fullPath = Path.Combine(outputRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        File.WriteAllText(fullPath, JsonSerializer.Serialize(value, JsonOptions), new System.Text.UTF8Encoding(false));
+        File.WriteAllText(fullPath, JsonSerializer.Serialize(value, json), new System.Text.UTF8Encoding(false));
     }
 
     private static DateTimeOffset GetGeneratedAt()

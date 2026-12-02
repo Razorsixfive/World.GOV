@@ -42,6 +42,16 @@ public sealed partial class ContentPipelineTests : IDisposable
         Assert.Contains(catalog.GetBlame("DK-1973-001"), item => item.Country == "DE");
     }
 
+    [Fact]
+    public void FocusedSemanticValidationKeepsCrossCountryLookups()
+    {
+        Change("countries/germany/incidents/DE-1990-001.json", json => json["relations"]![0]!["incidentId"] = "DK-1973-999");
+        var catalog = Load();
+        Assert.DoesNotContain(ContentValidator.Validate(catalog, "DK"), issue => issue.Code == "GOVDATA028");
+        Assert.Contains(ContentValidator.Validate(catalog, "DE"), issue => issue.Code == "GOVDATA028");
+        Assert.Contains(ContentValidator.Validate(catalog), issue => issue.Code == "GOVDATA028");
+    }
+
     [Theory]
     [InlineData("historical")]
     [InlineData("satire")]

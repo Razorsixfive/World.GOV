@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "id": "constitution-federal-coalition",
+  "title": "A Majority on Paper",
+  "effective": "2100-01-01",
+  "opening": {
+    "id": "federal-charter",
+    "systems": [
+      "RepresentativeDemocracy",
+      "Federal",
+      "Coalition"
+    ],
+    "institutions": [
+      "assembly",
+      "court",
+      "cabinet",
+      "north-office",
+      "south-office",
+      "archive"
+    ],
+    "laws": [
+      "audit-act"
+    ],
+    "requiredCeremonies": [],
+    "offices": [
+      {
+        "id": "assembly",
+        "role": "Legislature",
+        "institution": "assembly",
+        "grants": [
+          {
+            "power": "Legislate",
+            "scope": "central"
+          },
+          {
+            "power": "Election",
+            "scope": "central"
+          },
+          {
+            "power": "Coalition",
+            "scope": "central"
+          },
+          {
+            "power": "Confidence",
+            "scope": "central"
+          },
+          {
+            "power": "Amend",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "court",
+        "role": "Judiciary",
+        "institution": "court",
+        "grants": [
+          {
+            "power": "Judge",
+            "scope": "central"
+          },
+          {
+            "power": "Succession",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "cabinet",
+        "role": "HeadOfGovernment",
+        "institution": "cabinet",
+        "grants": [
+          {
+            "power": "Executive",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "north",
+        "role": "RegionalExecutive",
+        "institution": "north-office",
+        "grants": [
+          {
+            "power": "Executive",
+            "scope": "north"
+          }
+        ]
+      },
+      {
+        "id": "south",
+        "role": "RegionalExecutive",
+        "institution": "south-office",
+        "grants": [
+          {
+            "power": "Executive",
+            "scope": "south"
+          }
+        ]
+      }
+    ],
+    "election": {
+      "office": "cabinet",
+      "termDays": 4,
+      "quorum": 2,
+      "requireMajority": true,
+      "electors": [
+        "sim-ink",
+        "sim-seal",
+        "sim-paper"
+      ],
+      "candidates": [
+        "sim-first",
+        "sim-second"
+      ]
+    },
+    "coalition": {
+      "confidenceThreshold": 6,
+      "parties": [
+        {
+          "id": "sim-archive",
+          "seats": 4,
+          "requirements": {
+            "retention": "permanent"
+          }
+        },
+        {
+          "id": "sim-renewal",
+          "seats": 3,
+          "requirements": {
+            "retention": "expire"
+          }
+        },
+        {
+          "id": "sim-records",
+          "seats": 3,
+          "requirements": {
+            "retention": "permanent"
+          }
+        }
+      ]
+    }
+  },
+  "officeholders": [
+    {
+      "office": "assembly",
+      "person": "sim-clerk"
+    },
+    {
+      "office": "court",
+      "person": "sim-judge"
+    },
+    {
+      "office": "cabinet",
+      "person": "sim-first"
+    },
+    {
+      "office": "north",
+      "person": "sim-north-lead"
+    },
+    {
+      "office": "south",
+      "person": "sim-south-lead"
+    }
+  ],
+  "historicalIncidents": [
+    "DE-1949-001"
+  ],
+  "patterns": [
+    "ADP-020",
+    "ADP-044",
+    "ADP-045",
+    "ADP-046"
+  ],
+  "commands": [
+    {
+      "id": "tied-election",
+      "effective": "2100-01-05",
+      "action": "Election",
+      "actor": "sim-clerk",
+      "ballots": [
+        {
+          "elector": "sim-ink",
+          "candidate": "sim-first"
+        },
+        {
+          "elector": "sim-seal",
+          "candidate": "sim-second"
+        }
+      ]
+    },
+    {
+      "id": "certified-election",
+      "effective": "2100-01-05",
+      "action": "Election",
+      "actor": "sim-clerk",
+      "ballots": [
+        {
+          "elector": "sim-ink",
+          "candidate": "sim-second"
+        },
+        {
+          "elector": "sim-seal",
+          "candidate": "sim-second"
+        },
+        {
+          "elector": "sim-paper",
+          "candidate": "sim-first"
+        }
+      ]
+    },
+    {
+      "id": "cross-region-denied",
+      "effective": "2100-01-05",
+      "action": "UsePower",
+      "actor": "sim-north-lead",
+      "grant": {
+        "power": "Executive",
+        "scope": "south"
+      }
+    },
+    {
+      "id": "within-region-authorized",
+      "effective": "2100-01-05",
+      "action": "UsePower",
+      "actor": "sim-north-lead",
+      "grant": {
+        "power": "Executive",
+        "scope": "north"
+      }
+    },
+    {
+      "id": "coalition-conflict",
+      "effective": "2100-01-05",
+      "action": "FormCoalition",
+      "actor": "sim-clerk",
+      "agreement": {
+        "parties": [
+          "sim-archive",
+          "sim-renewal"
+        ],
+        "compromises": {},
+        "approvals": [
+          "sim-archive",
+          "sim-renewal"
+        ]
+      }
+    },
+    {
+      "id": "coalition-compromise",
+      "effective": "2100-01-05",
+      "action": "FormCoalition",
+      "actor": "sim-clerk",
+      "agreement": {
+        "parties": [
+          "sim-archive",
+          "sim-renewal"
+        ],
+        "compromises": {
+          "retention": "renewable"
+        },
+        "approvals": [
+          "sim-archive",
+          "sim-renewal"
+        ]
+      }
+    },
+    {
+      "id": "confidence-retained",
+      "effective": "2100-01-06",
+      "action": "Confidence",
+      "actor": "sim-clerk",
+      "support": [
+        "sim-archive",
+        "sim-renewal"
+      ]
+    },
+    {
+      "id": "coalition-ends",
+      "effective": "2100-01-06",
+      "action": "EndCoalition",
+      "actor": "sim-clerk"
+    },
+    {
+      "id": "minority-administration",
+      "effective": "2100-01-06",
+      "action": "FormCoalition",
+      "actor": "sim-clerk",
+      "agreement": {
+        "parties": [
+          "sim-archive"
+        ],
+        "compromises": {},
+        "approvals": [
+          "sim-archive"
+        ]
+      }
+    },
+    {
+      "id": "minority-blocked",
+      "effective": "2100-01-06",
+      "action": "UsePower",
+      "actor": "sim-second",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "minority-supported",
+      "effective": "2100-01-06",
+      "action": "UsePower",
+      "actor": "sim-second",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      },
+      "support": [
+        "sim-records"
+      ]
+    },
+    {
+      "id": "confidence-lost",
+      "effective": "2100-01-07",
+      "action": "Confidence",
+      "actor": "sim-clerk",
+      "support": [
+        "sim-archive"
+      ]
+    }
+  ]
+}

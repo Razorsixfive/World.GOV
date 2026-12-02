@@ -12,8 +12,11 @@ public static partial class ContentValidator
     private static readonly HashSet<string> DatePrecisions = new(StringComparer.OrdinalIgnoreCase)
         { "day", "month", "year", "range", "approximate", "unknown" };
 
-    public static IReadOnlyList<ValidationIssue> Validate(ContentCatalog catalog)
+    public static IReadOnlyList<ValidationIssue> Validate(ContentCatalog catalog, string? countryId = null)
     {
+        if (countryId is not null && catalog.FindCountry(countryId) is null)
+            throw new ArgumentException($"Unknown country {countryId}.");
+
         var issues = new List<ValidationIssue>();
         issues.AddRange(WebsiteTranslations.Validate(catalog.WebsiteLocales));
         foreach (var error in catalog.LoadErrors)
@@ -29,15 +32,9 @@ public static partial class ContentValidator
         foreach (var duplicate in catalog.Incidents.GroupBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
             issues.Add(new ValidationIssue("ERROR", "GOVDATA005", $"Duplicate incident id: {duplicate.Key}"));
 
-        var countriesById = catalog.Countries
-            .GroupBy(country => country.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var incidentsById = catalog.Incidents
-            .GroupBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var standardsByCountry = catalog.Standards
-            .GroupBy(standard => standard.Country, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Select(standard => standard.Id).ToHashSet(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+        if (!catalog.IsFixture && (catalog.Countries.Any(country => country.Slug.StartsWith(ContentFixture.SlugPrefix, StringComparison.OrdinalIgnoreCase)) ||
+            catalog.Incidents.Any(incident => incident.Tags.Contains(ContentFixture.Tag, StringComparer.OrdinalIgnoreCase))))
+            issues.Add(new ValidationIssue("ERROR", "GOVDATA042", "Synthetic development content belongs in an isolated fixture catalog."));
 
         foreach (var country in catalog.Countries)
         {
@@ -76,7 +73,8 @@ public static partial class ContentValidator
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA024", $"Source {source.Id} needs a title and valid HTTPS URL: {source.Url}", $"countries/{source.CountryId}/sources.json"));
         }
 
-        foreach (var incident in catalog.Incidents)
+        IEnumerable<GovernmentIncident> incidents = countryId is null ? catalog.Incidents : catalog.GetByCountry(countryId);
+        foreach (var incident in incidents)
         {
             if (incident.SchemaVersion != 1)
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA030", $"Incident {incident.Id} uses unsupported schemaVersion {incident.SchemaVersion}; version 1 is supported.", incident.SourcePath));
@@ -89,21 +87,14 @@ public static partial class ContentValidator
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA031", "Incident id country must appear in countryIds.", incident.SourcePath));
             if (incident.Historical.EvidenceStatus != "Documented" && string.IsNullOrWhiteSpace(incident.Historical.Uncertainty))
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA032", "Non-documented evidence needs an explanation of uncertainty or interpretation.", incident.SourcePath));
-            foreach (var countryId in incident.CountryIds)
+            foreach (var referencedCountry in incident.CountryIds)
             {
-                if (!countriesById.TryGetValue(countryId, out var country))
-                {
-                    issues.Add(new ValidationIssue("ERROR", "GOVDATA015", $"Incident {incident.Id} refers to unknown country {countryId}.", incident.SourcePath));
-                    continue;
-                }
+                if (catalog.FindCountry(referencedCountry) is null)
+                    issues.Add(new ValidationIssue("ERROR", "GOVDATA015", $"Incident {incident.Id} refers to unknown country {referencedCountry}.", incident.SourcePath));
             }
 
-            var incidentStandards = incident.CountryIds
-                .Where(countriesById.ContainsKey)
-                .SelectMany(countryId => standardsByCountry.TryGetValue(countryId, out var standards) ? standards : [])
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var standardId in incident.Satire.Standards)
-                if (!incidentStandards.Contains(standardId))
+                if (!incident.CountryIds.Any(id => catalog.FindCountry(id) is not null && catalog.HasStandard(id, standardId)))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA017", $"Incident {incident.Id} references missing standard {standardId} for its countryIds.", incident.SourcePath));
 
             ValidateDate(incident, issues);
@@ -152,7 +143,7 @@ public static partial class ContentValidator
             {
                 if (string.Equals(relation.IncidentId, incident.Id, StringComparison.OrdinalIgnoreCase))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA027", $"Incident {incident.Id} cannot relate to itself.", incident.SourcePath));
-                else if (!incidentsById.ContainsKey(relation.IncidentId))
+                else if (catalog.FindById(relation.IncidentId) is null)
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA028", $"Incident {incident.Id} references missing related incident {relation.IncidentId}.", incident.SourcePath));
                 if (string.IsNullOrWhiteSpace(relation.Type) || string.IsNullOrWhiteSpace(relation.Label))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA029", $"Incident {incident.Id} relation to {relation.IncidentId} needs a type and label.", incident.SourcePath));

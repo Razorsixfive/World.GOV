@@ -52,7 +52,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         var catalog = Catalog();
         Assert.Empty(catalog.Errors);
         Assert.Equal(7, catalog.Agencies.Count);
-        Assert.Equal(Enumerable.Range(1, 40).Select(n => $"ADP-{n:D3}"), catalog.Patterns.Select(p => p.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(Enumerable.Range(1, 48).Select(n => $"ADP-{n:D3}"), catalog.Patterns.Select(p => p.Id).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(GovernmentEngine).Assembly.GetReferencedAssemblies(), x => x.Name == "Denmark.NET");
     }
 

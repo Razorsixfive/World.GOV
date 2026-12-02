@@ -1,0 +1,110 @@
+@inject PortalDataService Data
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<section class="panel">
+    <p>@T("These fictional examples use invented officeholders and dates. Follow the historical links for the documented events.")</p>
+    @if (Scenarios.Count == 0)
+    {
+        <p class="empty-state">@T("No constitutional simulations have been published.")</p>
+    }
+    @foreach (var scenario in Scenarios)
+    {
+        var target = Fragment == "#" + scenario.Id;
+        <details class="government-pattern" id="@scenario.Id" open="@target" @key="scenario.Id">
+            @if (target)
+            {
+                <summary @ref="FragmentSummary">@T(scenario.Title)</summary>
+            }
+            else
+            {
+                <summary>@T(scenario.Title)</summary>
+            }
+            <p>@T("Opening systems") · @Systems(scenario.OpeningSystems)</p>
+            <ol>
+                @foreach (var entry in scenario.Transitions)
+                {
+                    <li>
+                        <time datetime="@entry.Effective.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@Date(entry.Effective)</time>
+                        · @Outcome(entry.Outcome) · <code>@entry.Version</code>
+                        <span class="muted"> · @Systems(entry.Systems)</span>
+                    </li>
+                }
+            </ol>
+            @if (scenario.HistoricalIncidents.Count > 0)
+            {
+                <p>@T("Historical inspiration") ·
+                    @foreach (var incident in scenario.HistoricalIncidents) { <a href="@($"incident/{incident}")">@incident</a><text> </text> }
+                </p>
+            }
+            @if (scenario.Patterns.Count > 0)
+            {
+                <p>@T("Related patterns") ·
+                    @foreach (var pattern in scenario.Patterns) { <a href="@($"government/patterns#{pattern}")">@pattern</a><text> </text> }
+                </p>
+            }
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<PublicConstitutionalScenario> Scenarios { get; set; } = [];
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private ElementReference FragmentSummary;
+    private string? OpenedFragment;
+    private string Fragment => Navigation.ToAbsoluteUri(Navigation.Uri).Fragment;
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        var uri = Navigation.ToAbsoluteUri(args.Location);
+        if (Navigation.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)) == "government/constitutions")
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var fragment = Fragment;
+        if (fragment == OpenedFragment) return;
+        OpenedFragment = fragment;
+        if (Scenarios.Any(x => "#" + x.Id == fragment)) await FragmentSummary.FocusAsync();
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+    private string T(string text) => Data.Translate(text, SelectedLocale);
+    private string Systems(IEnumerable<GovernmentSystem> systems) => string.Join(", ", systems.Select(SystemLabel));
+    private string SystemLabel(GovernmentSystem value) => value switch
+    {
+        GovernmentSystem.AbsoluteMonarchy => T("Absolute monarchy"),
+        GovernmentSystem.Anarchy => T("Anarchy"),
+        GovernmentSystem.Coalition => T("Coalition government"),
+        GovernmentSystem.ConstitutionalMonarchy => T("Constitutional monarchy"),
+        GovernmentSystem.Dictatorship => T("Dictatorship"),
+        GovernmentSystem.Federal => T("Federal system"),
+        GovernmentSystem.RepresentativeDemocracy => T("Representative democracy"),
+        _ => value.ToString()
+    };
+    private string Outcome(ConstitutionalOutcome value) => value switch
+    {
+        ConstitutionalOutcome.AbdicationRecorded => T("Abdication recorded"),
+        ConstitutionalOutcome.AccessionRecorded => T("Accession recorded"),
+        ConstitutionalOutcome.AuthorityDenied => T("Authority denied"),
+        ConstitutionalOutcome.Authorized => T("Action authorized"),
+        ConstitutionalOutcome.CeremonyRetained => T("Required ceremony retained"),
+        ConstitutionalOutcome.CoalitionConflict => T("Coalition terms conflict"),
+        ConstitutionalOutcome.CoalitionEnded => T("Coalition ended"),
+        ConstitutionalOutcome.CoalitionFormed => T("Coalition formed"),
+        ConstitutionalOutcome.ConfidenceLost => T("Confidence lost"),
+        ConstitutionalOutcome.ConfidenceRetained => T("Confidence retained"),
+        ConstitutionalOutcome.ConstitutionMigrated => T("New charter took effect"),
+        ConstitutionalOutcome.ConstitutionRolledBack => T("Previous powers restored"),
+        ConstitutionalOutcome.ElectionPending => T("Election unresolved"),
+        ConstitutionalOutcome.ElectionResolved => T("Election certified"),
+        ConstitutionalOutcome.InstitutionalFork => T("Institutional fork recorded"),
+        ConstitutionalOutcome.MinoritySupportRequired => T("Outside support required"),
+        ConstitutionalOutcome.RegencyEstablished => T("Regency appointed"),
+        ConstitutionalOutcome.SuccessionCrisis => T("Succession crisis"),
+        _ => value.ToString()
+    };
+    private string Date(DateOnly date) => date.ToString("d", System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale));
+}

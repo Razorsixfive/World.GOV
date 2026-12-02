@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-048",
+  "name": "Partial Constitutional Rollback",
+  "classification": "Fictional constitutional simulation",
+  "intent": "A previous distribution of authority is restored through a new charter.",
+  "motivation": "A previous distribution of authority is restored through a new charter.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Rollback with retained state",
+  "diagnostic": "ConstitutionalRollbackIncomplete",
+  "behavior": "A previous distribution of authority is restored through a new charter.",
+  "example": "review.Record(\"ConstitutionalRollbackIncomplete\");",
+  "fictionalOutcome": "Previous governance has been restored with selected modern dependencies.",
+  "actualConsequence": "Laws, institutions and earlier decisions survive the rollback and fictional fork.",
+  "failureMode": "A replacement charter still has to account for inherited records.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-028",
+    "ADP-047"
+  ],
+  "scenarios": [
+    "constitution-monarchy"
+  ]
+}

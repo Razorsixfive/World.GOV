@@ -76,6 +76,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Require(state.Pending.Count <= catalog.Configuration.Limits.PendingMessages, "pending queue exceeds limit");
         Require(state.CanonicalRepository is null || state.CanonicalRepository == catalog.Configuration.Repository, "canonical state belongs to a different repository");
         Require(state.CanonicalRepository is null || (state.Cases.All(x => x.Origin != "Seeded demonstration") && state.Reports.All(x => x.Origin != "Seeded demonstration")), "demonstrations are not canonical state");
+        ValidateConstitutionalCases(state, catalog);
         foreach (var item in state.Cases)
         {
             Unique(item.Funding.Select(x => x.Id)); Unique(item.Evidence.Select(x => x.Id)); Unique(item.Committees.Select(x => x.Id));
@@ -166,5 +167,60 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Require(state.Revolutions.All(x => x.RepositoryId > 0 &&
             System.Text.RegularExpressions.Regex.IsMatch(x.Name, "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") &&
             x.Url == "https://github.com/" + x.Name && x.Classification == "Independent Administrative Territory"), "invalid fork metadata");
+    }
+
+    private static void ValidateConstitutionalCases(GovernmentState state, GovernmentCatalog catalog)
+    {
+        var localCases = state.Cases.Where(x => x.Origin == ConstitutionalRuntime.Origin ||
+            catalog.ConstitutionalTimelines.ContainsKey(x.Id)).ToDictionary(x => x.Id, StringComparer.Ordinal);
+        var decisions = state.Audit.Where(x => x.Operation == ConstitutionalRuntime.Operation ||
+            x.Event.Type == ConstitutionalRuntime.Operation || x.ConstitutionalTransition is not null).ToLookup(x => x.Event.CaseId);
+        var queued = state.Pending.Where(x => x.Type == ConstitutionalRuntime.Operation).ToLookup(x => x.CaseId);
+        void Require(bool condition)
+        {
+            if (!condition) throw new InvalidOperationException("Invalid government state: constitutional simulation history or provenance.");
+        }
+        Require((localCases.Count == 0 || state.CanonicalRepository is null) &&
+            decisions.All(x => localCases.ContainsKey(x.Key)) && queued.All(x => localCases.ContainsKey(x.Key)));
+        foreach (var item in localCases.Values)
+        {
+            var scenario = catalog.ConstitutionalScenarios.SingleOrDefault(x => x.CaseId == item.Id);
+            Require(catalog.ConstitutionalTimelines.ContainsKey(item.Id) && item.Origin == ConstitutionalRuntime.Origin &&
+                !item.ApprovedForPublicRelease && item.AssignedAgency == ConstitutionalRuntime.Agency &&
+                scenario is not null && item.Title == scenario.Title && item.Patterns.SequenceEqual(scenario.Patterns) &&
+                item.HistoricalIncidents.SequenceEqual(scenario.HistoricalIncidents));
+            var expected = catalog.ConstitutionalTimelines[item.Id];
+            var completed = decisions[item.Id].OrderBy(x => x.Event.Depth).ToArray();
+            var reports = state.Reports.Where(x => x.CaseId == item.Id).ToDictionary(x => x.Id, StringComparer.Ordinal);
+            Require(completed.Length <= expected.Count && completed.Length == state.Audit.Count(x => x.Event.CaseId == item.Id) &&
+                reports.Count == completed.Length && !state.Reports.Any(x => x.CaseId == item.Id && x.ApprovedForPublicRelease) &&
+                queued[item.Id].Count() == (completed.Length < expected.Count ? 1 : 0) &&
+                queued[item.Id].Count() == state.Pending.Count(x => x.CaseId == item.Id));
+            string? parent = null;
+            var at = item.CreatedAt;
+            string ValidateEvent(AdministrativeEvent message, int step)
+            {
+                var id = parent is null ? GovernmentEngine.StableId(item.Id, "initial") :
+                    GovernmentEngine.StableId(parent, ConstitutionalRuntime.Agency, ConstitutionalRuntime.Operation);
+                Require(message.Id == id && message.Type == ConstitutionalRuntime.Operation && message.Depth == step &&
+                    message.Recipient == ConstitutionalRuntime.Agency && message.CorrelationId == item.Id &&
+                    message.Sender == (parent is null ? "EXECUTIVE" : ConstitutionalRuntime.Agency) &&
+                    message.CausationId == parent && message.At == at && !message.ScheduledForLater);
+                return id;
+            }
+            for (var i = 0; i < completed.Length; i++)
+            {
+                var decision = completed[i];
+                parent = ValidateEvent(decision.Event, i);
+                var reportId = GovernmentEngine.StableId(decision.Id, "report");
+                Require(decision.Operation == ConstitutionalRuntime.Operation && decision.Finding is null &&
+                    reports.TryGetValue(reportId, out var report) && report.Agency == ConstitutionalRuntime.Agency &&
+                    report.At == at && report.Origin == ConstitutionalRuntime.Origin &&
+                    JsonSerializer.Serialize(decision.ConstitutionalTransition, GovernmentCatalog.JsonOptions) ==
+                    JsonSerializer.Serialize(expected[i], GovernmentCatalog.JsonOptions));
+                at = at.AddSeconds(1);
+            }
+            if (queued[item.Id].SingleOrDefault() is { } pending) ValidateEvent(pending, completed.Length);
+        }
     }
 }

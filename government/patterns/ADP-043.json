@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-043",
+  "name": "Succession Crisis",
+  "classification": "Fictional constitutional simulation",
+  "intent": "The succession desk checks for one eligible claimant under the charter.",
+  "motivation": "The succession desk checks for one eligible claimant under the charter.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Ambiguous dependency resolution",
+  "diagnostic": "SovereignDependencyResolutionFailed",
+  "behavior": "The succession desk checks for one eligible claimant under the charter.",
+  "example": "review.Record(\"SovereignDependencyResolutionFailed\");",
+  "fictionalOutcome": "A regent will hold the seal while the claims are reviewed.",
+  "actualConsequence": "The office stays vacant when nobody qualifies or several claims remain equally valid.",
+  "failureMode": "Automatic installation would give the office to an unauthorized claimant.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-041",
+    "ADP-042"
+  ],
+  "scenarios": [
+    "constitution-monarchy",
+    "constitution-royal-crisis",
+    "constitution-vacant-crown"
+  ]
+}

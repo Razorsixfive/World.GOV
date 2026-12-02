@@ -1,0 +1,737 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://world.gov.invalid/schemas/constitutional-runtime-v1.schema.json",
+  "title": "World.GOV fictional constitutional scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "effective",
+    "opening",
+    "officeholders",
+    "historicalIncidents",
+    "patterns",
+    "commands"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1
+    },
+    "effective": {
+      "$ref": "#/$defs/date"
+    },
+    "opening": {
+      "$ref": "#/$defs/arrangement"
+    },
+    "officeholders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/holder"
+      },
+      "minItems": 0,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "historicalIncidents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+      },
+      "minItems": 0,
+      "maxItems": 12,
+      "uniqueItems": true
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^ADP-[0-9]{3}$"
+      },
+      "minItems": 0,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/command"
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z][a-z0-9-]{0,59}$"
+    },
+    "synthetic": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^sim-[a-z0-9][a-z0-9-]{0,54}$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "action": {
+      "enum": [
+        "UsePower",
+        "Abdicate",
+        "Accession",
+        "Regency",
+        "Election",
+        "FormCoalition",
+        "EndCoalition",
+        "Confidence",
+        "Migrate",
+        "Revolution",
+        "Rollback"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "Authorized",
+        "AuthorityDenied",
+        "AbdicationRecorded",
+        "AccessionRecorded",
+        "SuccessionCrisis",
+        "RegencyEstablished",
+        "ElectionResolved",
+        "ElectionPending",
+        "CoalitionFormed",
+        "CoalitionConflict",
+        "CoalitionEnded",
+        "MinoritySupportRequired",
+        "ConfidenceRetained",
+        "ConfidenceLost",
+        "ConstitutionMigrated",
+        "CeremonyRetained",
+        "InstitutionalFork",
+        "ConstitutionRolledBack"
+      ]
+    },
+    "system": {
+      "enum": [
+        "AbsoluteMonarchy",
+        "ConstitutionalMonarchy",
+        "RepresentativeDemocracy",
+        "Dictatorship",
+        "Federal",
+        "Coalition",
+        "Anarchy"
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "power",
+        "scope"
+      ],
+      "properties": {
+        "power": {
+          "enum": [
+            "Ceremony",
+            "SignLaw",
+            "Legislate",
+            "Executive",
+            "Judge",
+            "Succession",
+            "Election",
+            "Coalition",
+            "Confidence",
+            "Amend"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "office": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "institution",
+        "grants"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "enum": [
+            "HeadOfState",
+            "HeadOfGovernment",
+            "Legislature",
+            "Judiciary",
+            "RegionalExecutive",
+            "Peer"
+          ]
+        },
+        "institution": {
+          "$ref": "#/$defs/id"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/grant"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      }
+    },
+    "succession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "office",
+        "order",
+        "claims",
+        "regents",
+        "regentGrants"
+      ],
+      "properties": {
+        "office": {
+          "$ref": "#/$defs/id"
+        },
+        "order": {
+          "enum": [
+            "UniqueEligible",
+            "Ranked"
+          ]
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "person",
+              "house",
+              "eligible",
+              "priority"
+            ],
+            "properties": {
+              "person": {
+                "$ref": "#/$defs/synthetic"
+              },
+              "house": {
+                "$ref": "#/$defs/synthetic"
+              },
+              "eligible": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "regents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "regentGrants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/grant"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      }
+    },
+    "election": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "office",
+        "termDays",
+        "quorum",
+        "requireMajority",
+        "electors",
+        "candidates"
+      ],
+      "properties": {
+        "office": {
+          "$ref": "#/$defs/id"
+        },
+        "termDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "quorum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "requireMajority": {
+          "type": "boolean"
+        },
+        "electors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true
+        }
+      }
+    },
+    "coalition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confidenceThreshold",
+        "parties"
+      ],
+      "properties": {
+        "confidenceThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16000
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "seats",
+              "requirements"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/synthetic"
+              },
+              "seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "requirements": {
+                "type": "object",
+                "maxProperties": 16,
+                "propertyNames": {
+                  "$ref": "#/$defs/id"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          },
+          "minItems": 2,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      }
+    },
+    "arrangement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "systems",
+        "institutions",
+        "laws",
+        "requiredCeremonies",
+        "offices"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system"
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "institutions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true
+        },
+        "laws": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 24,
+          "uniqueItems": true
+        },
+        "requiredCeremonies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "offices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/office"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "succession": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/succession"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "election": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/election"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coalition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coalition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "holder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "office",
+        "person"
+      ],
+      "properties": {
+        "office": {
+          "$ref": "#/$defs/id"
+        },
+        "person": {
+          "$ref": "#/$defs/synthetic"
+        }
+      }
+    },
+    "agreement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parties",
+        "compromises",
+        "approvals"
+      ],
+      "properties": {
+        "parties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "compromises": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "approvals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "effective",
+        "action",
+        "actor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "effective": {
+          "$ref": "#/$defs/date"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "actor": {
+          "$ref": "#/$defs/synthetic"
+        },
+        "grant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/grant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ballots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "elector",
+              "candidate"
+            ],
+            "properties": {
+              "elector": {
+                "$ref": "#/$defs/synthetic"
+              },
+              "candidate": {
+                "$ref": "#/$defs/synthetic"
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 24,
+          "uniqueItems": true
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/agreement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/synthetic"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "arrangement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/arrangement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arrangement",
+        "effective",
+        "officeholders",
+        "institutionalRegister",
+        "lawRegister",
+        "regent",
+        "termEnds",
+        "coalition"
+      ],
+      "properties": {
+        "arrangement": {
+          "$ref": "#/$defs/arrangement"
+        },
+        "effective": {
+          "$ref": "#/$defs/date"
+        },
+        "officeholders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/holder"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "institutionalRegister": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 312,
+          "uniqueItems": true
+        },
+        "lawRegister": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 312,
+          "uniqueItems": true
+        },
+        "regent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/synthetic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "termEnds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coalition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/agreement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario",
+        "command",
+        "outcome",
+        "before",
+        "after",
+        "details"
+      ],
+      "properties": {
+        "scenario": {
+          "$ref": "#/$defs/id"
+        },
+        "command": {
+          "$ref": "#/$defs/command"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "before": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "after": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

@@ -11,7 +11,11 @@ const [webRoot, executable, screenshots] = process.argv.slice(2);
 if (!webRoot || !executable) throw Error("Usage: node scripts/Test-InstitutionalPortal.mjs <published-wwwroot> <chromium-executable> [screenshots-directory]");
 const root = path.resolve(webRoot);
 const prefix = "/World.GOV/";
-const json = file => JSON.parse(readFileSync(path.join(root, "data", file), "utf8"));
+const scaleData = process.env.WORLDGOV_BROWSER_SCALE_DATA;
+const dataRoot = path.resolve(scaleData || path.join(root, "data"));
+const json = file => JSON.parse(readFileSync(path.join(dataRoot, file), "utf8"));
+if (scaleData && json("build-report.json").statusSource !== "Synthetic fixture export")
+    throw Error("The scale benchmark requires an isolated synthetic export.");
 const firstRecord = family => json("government/" + json("government/" + family + "/index.json").pages[0].path)[0];
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml" };
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
@@ -27,8 +31,11 @@ const server = http.createServer(async (request, response) => {
         return;
     }
     if (!path.extname(asset)) response.statusCode = asset ? 404 : 200;
-    const file = path.resolve(root, path.extname(asset) ? asset : "index.html");
-    if (path.relative(root, file).startsWith("..") || !existsSync(file)) {
+    const dataRequest = asset.startsWith("data/");
+    const allowedRoot = dataRequest ? dataRoot : root;
+    const file = path.resolve(allowedRoot, dataRequest ? asset.slice(5) : path.extname(asset) ? asset : "index.html");
+    const relative = path.relative(allowedRoot, file);
+    if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(file)) {
         response.writeHead(404).end();
         return;
     }
@@ -81,7 +88,7 @@ async function evaluate(expression) {
     return result.value;
 }
 async function waitFor(expression) {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < (scaleData ? 1200 : 200); i++) {
         if (await evaluate(expression)) return;
         await delay(100);
     }
@@ -113,6 +120,54 @@ async function check() {
     })()`);
     const dimensions = (width, height) => command("Emulation.setDeviceMetricsOverride",
         { width, height, deviceScaleFactor: 1, mobile: width <= 480 });
+    if (scaleData) {
+        await dimensions(390, 844);
+        await command("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
+        const countries = json("manifest.json").countries;
+        const country = countries[0];
+        const incident = json(`incidents/${country}.json`)[0].id;
+        const time = async run => {
+            const start = performance.now();
+            await run();
+            return Math.round(performance.now() - start);
+        };
+        const homeMs = await time(async () => {
+            await go("");
+            await waitFor("document.querySelector('.incident-list a') !== null");
+        });
+        const landingResponses = received.filter(r => r.url.startsWith(origin + prefix + "data/"));
+        assert.ok(landingResponses.every(r => r.status === 200));
+        const resources = await evaluate(`performance.getEntriesByType('resource').filter(entry =>
+            entry.name.includes('/data/')).map(entry => ({ bytes: entry.decodedBodySize }))`);
+        const directoryMs = await time(async () => {
+            await evaluate("Blazor.navigateTo(new URL('countries', document.baseURI).href)");
+            await waitFor(`document.querySelectorAll('.country-card').length === ${countries.length}`);
+        });
+        const countryMs = await time(async () => {
+            await open(`.country-card a[href="country/${country}"]`);
+            await waitFor(`document.querySelector('main h1')?.textContent.includes('${country}')`);
+        });
+        await evaluate("Blazor.navigateTo(new URL('incidents', document.baseURI).href)");
+        await waitFor("document.querySelector('.incident-table-row') !== null");
+        const incidentFilterMs = await time(async () => {
+            await field(".filter-search input", incident, "input");
+            await waitFor(`document.querySelectorAll('.incident-table-row').length === 1 &&
+                document.querySelector('.incident-table-row').getAttribute('href') === 'incident/${incident}'`);
+        });
+        await field(".filter-search input", "", "input");
+        await waitFor("document.querySelectorAll('.incident-table-row').length > 1");
+        const dateFilterMs = await time(async () => {
+            await field(".filter-year input", "900", "input");
+            await waitFor("document.querySelector('.incident-table-row .incident-date')?.textContent.includes('900')");
+        });
+        const queue = await evaluate("document.documentElement.scrollWidth");
+        assert.ok(queue <= 391, "The synthetic incident list overflows at 390px.");
+        assert.deepEqual(javascriptErrors, []);
+        console.log(JSON.stringify({ countries: countries.length, viewport: "390x844", homeMs, directoryMs, countryMs,
+            incidentFilterMs, dateFilterMs, landingDataRequests: landingResponses.length,
+            landingDataBytes: resources.reduce((sum, item) => sum + item.bytes, 0) }));
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_MEASURE === "1") {
         await go("");
         await waitFor("document.querySelectorAll('.incident-list a').length > 0");
@@ -134,7 +189,7 @@ async function check() {
         "government/reports/" + firstRecord("reports").id, "government/investigations", "government/budgets",
         "government/deadlines", "government/news", "government/transparency",
         "government/documents/" + firstRecord("documents").id, "government/revolutions", "government/community",
-        "government/patterns", "government/cases/NO-SUCH-CASE", "not-found"];
+        "government/patterns", "government/constitutions", "government/cases/NO-SUCH-CASE", "not-found"];
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
     const checkWidths = async (route, locale, variant = "") => {
         for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
@@ -166,6 +221,19 @@ async function check() {
                 audit(await evaluate(`Array.from(document.querySelectorAll('.institutional-findings dd')).some(value => value.textContent === '${closingBalance}')`),
                     "Incorrect " + locale + " formatting for the fictional closing balance");
             }
+            if (route === "government/constitutions") {
+                await go("government/constitutions#constitution-federal-coalition");
+                await waitFor("document.querySelector('#constitution-federal-coalition')?.open");
+                const title = locale === "da-DK" ? "Et flertal på papiret" : "A Majority on Paper";
+                const outcome = locale === "da-DK" ? "Koalitionens vilkår er uforenelige" : "Coalition terms conflict";
+                audit(await evaluate(`document.querySelector('#constitution-federal-coalition summary').textContent.trim() === ${JSON.stringify(title)}
+                    && Array.from(document.querySelectorAll('#constitution-federal-coalition li')).some(el => el.textContent.includes(${JSON.stringify(outcome)}))`),
+                    "Missing localized constitutional demonstration: " + locale);
+                await checkWidths(route, locale, "expanded");
+                await dimensions(320, 844);
+                await open('#constitution-federal-coalition a[href="incident/DE-1949-001"]');
+                await waitFor("location.pathname.endsWith('/incident/DE-1949-001')");
+            }
             if (route.startsWith("incident/DK-")) {
                 await open(".view-switch button:last-child");
                 await waitFor("document.querySelector('.view-switch button:last-child').classList.contains('selected')");
@@ -195,11 +263,31 @@ async function check() {
         }
     }
     await field("input[type=search]", "", "input");
-    await waitFor("document.querySelectorAll('.government-pattern').length === 40");
+    await waitFor("document.querySelectorAll('.government-pattern').length === 48");
     await evaluate("document.querySelectorAll('.government-pattern, .government-pattern details').forEach(section => section.open = true)");
     await checkWidths("government/patterns", "da-DK", "expanded");
     await go("");
     await field("#site-language", "en-US");
+    audit(await evaluate("!!document.querySelector('link[rel=stylesheet][href^=\"css/app.css?v=\"]')?.sheet"),
+        "The versioned portal stylesheet did not load.");
+    for (const width of [1920, 1024, 821, 820, 390]) {
+        await dimensions(width, 900);
+        const visibility = await evaluate(`(() => {
+            const visible = selector => document.querySelector(selector).getClientRects().length > 0;
+            return { menu: visible('.site-menu-toggle'), nav: visible('#primary-navigation'),
+                history: visible('#nav-history'), developer: visible('#nav-developer') };
+        })()`);
+        audit(visibility.menu === (width <= 820) && visibility.nav === (width > 820), "Wrong header navigation at " + width + "px.");
+        audit(!visibility.history && !visibility.developer, "A header dropdown starts open at " + width + "px.");
+    }
+    await dimensions(1920, 900);
+    await open("#primary-navigation button[aria-controls=nav-history]");
+    await waitFor("document.querySelector('#nav-history').getClientRects().length > 0");
+    await open("#primary-navigation button[aria-controls=nav-developer]");
+    await waitFor("document.querySelector('#nav-developer').getClientRects().length > 0");
+    audit(await evaluate("document.querySelector('#nav-history').getClientRects().length === 0"), "Opening Developer should close Historical records.");
+    await open("main h1");
+    await waitFor("document.querySelector('#nav-developer').getClientRects().length === 0");
     await dimensions(320, 580);
     for (const selector of ["#primary-navigation button[aria-controls=nav-history]", "#primary-navigation button[aria-controls=nav-developer]"]) {
         if (await evaluate("!!document.querySelector('.site-menu-toggle')")) {

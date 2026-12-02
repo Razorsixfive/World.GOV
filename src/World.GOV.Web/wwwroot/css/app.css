@@ -386,6 +386,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .government-report { white-space: pre-wrap; overflow-wrap: anywhere; }
 .government-pattern { border-top: 1px solid #dfe7eb; padding: 16px 0; }
 .government-pattern summary { cursor: pointer; font-weight: 600; }
+.constitution-heading { overflow-wrap: anywhere; hyphens: auto; }
 .government-pattern code { white-space: normal; overflow-wrap: anywhere; }
 .incident-title, .incident-table-row > * { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) {

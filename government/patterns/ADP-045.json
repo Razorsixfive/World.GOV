@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-045",
+  "name": "Minority Government Dependency",
+  "classification": "Fictional constitutional simulation",
+  "intent": "A minority cabinet requests outside votes for each executive decision.",
+  "motivation": "A minority cabinet requests outside votes for each executive decision.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Conditional authorization",
+  "diagnostic": "ParliamentaryDependencyUnavailable",
+  "behavior": "A minority cabinet requests outside votes for each executive decision.",
+  "example": "review.Record(\"ParliamentaryDependencyUnavailable\");",
+  "fictionalOutcome": "Temporary support is available by arrangement.",
+  "actualConsequence": "Executive authority is withheld until the supporting seats meet the threshold.",
+  "failureMode": "An expired agreement leaves the cabinet unable to act.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-044"
+  ],
+  "scenarios": [
+    "constitution-federal-coalition"
+  ]
+}

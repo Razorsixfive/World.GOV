@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-041",
+  "name": "Hereditary Dependency Injection",
+  "classification": "Fictional constitutional simulation",
+  "intent": "The crown passes to the eligible claimant with the highest precedence.",
+  "motivation": "The crown passes to the eligible claimant with the highest precedence.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Predetermined dependency selection",
+  "diagnostic": "CompetencyValidationSkipped",
+  "behavior": "The crown passes to the eligible claimant with the highest precedence.",
+  "example": "review.Record(\"CompetencyValidationSkipped\");",
+  "fictionalOutcome": "The registry guarantees compatibility by inheritance.",
+  "actualConsequence": "Succession follows a reviewed ranking and skips an ineligible claimant.",
+  "failureMode": "A family claim can outrank experience.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-010"
+  ],
+  "scenarios": [
+    "constitution-monarchy"
+  ]
+}

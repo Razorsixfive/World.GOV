@@ -17,6 +17,8 @@ This is political satire about a software project. It does not describe the hist
 
 The machine-readable executive profile and articles are in [government.json](../government.json). Forks may configure a different fictional executive. Configuration grants no actual privileges. Authorized maintainers may disable, change or remove every agency regardless of fictional objections.
 
+The [constitutional simulations guide](../../docs/constitutional-runtime.md) covers the reviewed monarchy, parliamentary and federal examples. Their officeholders, decisions and charters are fictional.
+
 ## Constitutional right to revolution
 
 A fork may call itself a Forked Republic, Independent Administrative Territory, Separatist State, Government in Exile or Autonomous Administrative Region. These are fictional classifications of public repositories, not descriptions of people. No permission from this fictional administration is needed to exercise the rights granted by the MIT license. No comments or issues are created in forks by this implementation.

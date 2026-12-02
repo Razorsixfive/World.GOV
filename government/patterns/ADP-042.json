@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-042",
+  "name": "Constitutional Permission Sandbox",
+  "classification": "Fictional constitutional simulation",
+  "intent": "The royal seal can attest an approved law and carry out ceremonial duties.",
+  "motivation": "The royal seal can attest an approved law and carry out ceremonial duties.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Scoped capabilities",
+  "diagnostic": "RootAccessIsCeremonial",
+  "behavior": "The royal seal can attest an approved law and carry out ceremonial duties.",
+  "example": "review.Record(\"RootAccessIsCeremonial\");",
+  "fictionalOutcome": "The crown retains full ceremonial authority.",
+  "actualConsequence": "The cabinet holds executive power. A regent receives only the powers named in the succession rule.",
+  "failureMode": "A ceremonial signature cannot authorize an executive action.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-010"
+  ],
+  "scenarios": [
+    "constitution-monarchy",
+    "constitution-royal-crisis",
+    "constitution-vacant-crown"
+  ]
+}

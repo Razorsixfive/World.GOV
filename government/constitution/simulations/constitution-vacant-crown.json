@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "id": "constitution-vacant-crown",
+  "title": "A Crown Without a Claim",
+  "effective": "2100-01-01",
+  "opening": {
+    "id": "crisis-charter",
+    "systems": [
+      "ConstitutionalMonarchy",
+      "RepresentativeDemocracy"
+    ],
+    "institutions": [
+      "crown",
+      "court",
+      "assembly",
+      "cabinet",
+      "archive"
+    ],
+    "laws": [
+      "records-act",
+      "continuity-act"
+    ],
+    "requiredCeremonies": [
+      "annual-seal"
+    ],
+    "offices": [
+      {
+        "id": "crown",
+        "role": "HeadOfState",
+        "institution": "crown",
+        "grants": [
+          {
+            "power": "Ceremony",
+            "scope": "central"
+          },
+          {
+            "power": "SignLaw",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "assembly",
+        "role": "Legislature",
+        "institution": "assembly",
+        "grants": [
+          {
+            "power": "Legislate",
+            "scope": "central"
+          },
+          {
+            "power": "Election",
+            "scope": "central"
+          },
+          {
+            "power": "Coalition",
+            "scope": "central"
+          },
+          {
+            "power": "Confidence",
+            "scope": "central"
+          },
+          {
+            "power": "Amend",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "court",
+        "role": "Judiciary",
+        "institution": "court",
+        "grants": [
+          {
+            "power": "Judge",
+            "scope": "central"
+          },
+          {
+            "power": "Succession",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "cabinet",
+        "role": "HeadOfGovernment",
+        "institution": "cabinet",
+        "grants": [
+          {
+            "power": "Executive",
+            "scope": "central"
+          }
+        ]
+      }
+    ],
+    "succession": {
+      "office": "crown",
+      "order": "UniqueEligible",
+      "claims": [
+        {
+          "person": "sim-ineligible",
+          "house": "sim-house-ledger",
+          "eligible": false,
+          "priority": 0
+        }
+      ],
+      "regents": [
+        "sim-regent"
+      ],
+      "regentGrants": [
+        {
+          "power": "Ceremony",
+          "scope": "central"
+        }
+      ]
+    },
+    "election": {
+      "office": "cabinet",
+      "termDays": 4,
+      "quorum": 2,
+      "requireMajority": true,
+      "electors": [
+        "sim-ink",
+        "sim-seal",
+        "sim-paper"
+      ],
+      "candidates": [
+        "sim-first",
+        "sim-second"
+      ]
+    }
+  },
+  "officeholders": [
+    {
+      "office": "crown",
+      "person": "sim-sovereign"
+    },
+    {
+      "office": "assembly",
+      "person": "sim-clerk"
+    },
+    {
+      "office": "court",
+      "person": "sim-judge"
+    },
+    {
+      "office": "cabinet",
+      "person": "sim-first"
+    }
+  ],
+  "historicalIncidents": [],
+  "patterns": [
+    "ADP-042",
+    "ADP-043"
+  ],
+  "commands": [
+    {
+      "id": "abdication",
+      "effective": "2100-01-01",
+      "action": "Abdicate",
+      "actor": "sim-sovereign"
+    },
+    {
+      "id": "claims-review",
+      "effective": "2100-01-02",
+      "action": "Accession",
+      "actor": "sim-judge"
+    },
+    {
+      "id": "unauthorized-regent",
+      "effective": "2100-01-02",
+      "action": "Regency",
+      "actor": "sim-clerk",
+      "subject": "sim-regent"
+    },
+    {
+      "id": "regent-confirmed",
+      "effective": "2100-01-03",
+      "action": "Regency",
+      "actor": "sim-judge",
+      "subject": "sim-regent"
+    },
+    {
+      "id": "ceremonial-authority",
+      "effective": "2100-01-03",
+      "action": "UsePower",
+      "actor": "sim-regent",
+      "grant": {
+        "power": "Ceremony",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "regent-executive",
+      "effective": "2100-01-03",
+      "action": "UsePower",
+      "actor": "sim-regent",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    }
+  ]
+}

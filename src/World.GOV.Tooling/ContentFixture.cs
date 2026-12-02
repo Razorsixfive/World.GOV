@@ -1,0 +1,262 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using World.GOV.Core;
+using World.GOV.Core.Government;
+
+namespace World.GOV.Tooling;
+
+/// <summary>Deterministic local inputs for the existing loaders. Nothing is written under countries or government in the checkout.</summary>
+public static class ContentFixture
+{
+    internal const string MarkerFile = ".worldgov-fixture.json";
+    internal const string SlugPrefix = "synthetic-fixture-";
+    internal const string Tag = "worldgov-synthetic-fixture";
+    internal static readonly DateTimeOffset Epoch = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    internal const string Scenario = "fixture-intelligence";
+    private const string Standard = "GOV-FIXTURE-001";
+    private const string Pattern = "ADP-901";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true, NewLine = "\n", DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { type =>
+            {
+                if (type.Type != typeof(HistoricalDate)) return;
+                foreach (var property in type.Properties) property.ShouldSerialize = (_, _) => true;
+            } }
+        }
+    };
+    private static readonly string[] Regions = ["Europe", "Africa", "Asia", "North America", "South America", "Oceania", "Antarctica"];
+
+    public static string Generate(string repositoryRoot, string profile, int seed)
+    {
+        var (countries, incidents) = profile switch
+        {
+            "minimal" => (2, 10), "small" => (10, 100), "medium" => (50, 1_000),
+            "large" => (200, 10_000), "extreme" => (200, 50_000),
+            _ => throw new ArgumentException("Choose minimal, small, medium, large or extreme.")
+        };
+        var lab = LabRoot(repositoryRoot);
+        var destination = Path.Combine(lab, FormattableString.Invariant($"{profile}-{seed}"));
+        RequirePlainDirectories(destination);
+        if (Directory.Exists(destination) || File.Exists(destination))
+            throw new IOException($"Fixture destination already exists: {destination}. Choose another seed or move the old fixture.");
+        var root = Path.Combine(lab, $".pending-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(Path.Combine(root, "schemas"));
+        foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
+            "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
+            "government-state-v1", "government-archive-v2", "constitutional-runtime-v1" })
+        {
+            var file = schema + ".schema.json";
+            var schemaText = File.ReadAllText(Path.Combine(repositoryRoot, "schemas", file));
+            WriteText(root, "schemas/" + file, schemaText.ReplaceLineEndings("\n"));
+        }
+
+        var perCountry = incidents / countries;
+        var ids = Enumerable.Range(0, countries).Select(n => $"Q{(char)('A' + n / 26)}{(char)('A' + n % 26)}").ToArray();
+        int Year(int row) => (row % perCountry) switch
+        {
+            0 => -600,
+            1 => 900,
+            2 => 1400,
+            _ => 1800 + (int)(Mix(seed, row) % 224)
+        };
+        string IncidentId(int row) => FormattableString.Invariant($"{ids[row / perCountry]}-{Math.Abs(Year(row)):D4}-{(row % perCountry) + 1:D3}");
+        for (var country = 0; country < countries; country++)
+        {
+            var id = ids[country];
+            var peer = ids[(country + 1) % countries];
+            var slug = SlugPrefix + id.ToLowerInvariant();
+            var relative = "countries/" + slug;
+            var files = new List<string>(perCountry);
+            var sources = new List<SourceReference>(perCountry);
+            for (var index = 0; index < perCountry; index++)
+            {
+                var row = country * perCountry + index;
+                var incidentId = IncidentId(row);
+                var label = FormattableString.Invariant($"Synthetic fixture {id} #{index + 1}");
+                var source = FormattableString.Invariant($"SRC-{id}-FIXTURE-{index + 1:D3}");
+                var date = MakeDate(index, Year(row));
+                var shared = index % 5 == 0;
+                var relation = shared ? ((country + 1) % countries) * perCountry : row - 1;
+                var path = $"incidents/{incidentId}.json";
+                files.Add(path);
+                sources.Add(new()
+                {
+                    Id = source, Title = label, Url = $"https://worldgov-fixture.invalid/sources/{source}", Language = "en-US",
+                    Publisher = "Synthetic fixture publisher", PublishedDate = "2026-01-01", AccessedDate = "2026-01-01",
+                    Notes = "Reserved test URL. No historical source is asserted."
+                });
+                Write(root, $"{relative}/{path}", new GovernmentIncident
+                {
+                    Id = incidentId, CountryIds = shared ? [id, peer] : [id],
+                    Regions = [Regions[(int)(Mix(seed, row) % (uint)Regions.Length)]], Date = date,
+                    Category = index % 2 == 0 ? "Political" : "PublicAdministration", Title = label,
+                    Historical = new()
+                    {
+                        Summary = "Synthetic development data. This record describes an invented institution and event.",
+                        Sources = [source], EvidenceStatus = date.Circa ? "Uncertain" : "Documented",
+                        Uncertainty = date.Circa ? "The approximate date is part of the fixture." : null
+                    },
+                    Satire = new()
+                    {
+                        CommitMessage = "test(fixture): rehearse a fictional transition",
+                        DiagnosticId = "GOV901", DiagnosticMessage = "Synthetic fixture diagnostic.",
+                        Standards = [Standard], AdministrativePatterns = row == 0 ? [Pattern] : []
+                    },
+                    Tags = [Tag],
+                    Relations = [new() { IncidentId = IncidentId(relation), Type = "Context", Label = "Related synthetic event" }],
+                    Translations = index % 3 == 0
+                        ? new Dictionary<string, IncidentTranslation> { ["da-DK"] = new() { Title = $"Syntetisk testdata {id} {incidentId}" } }
+                        : new Dictionary<string, IncidentTranslation>()
+                });
+            }
+
+            var standardPath = $"standards/{Standard}.md";
+            WriteText(root, $"{relative}/{standardPath}", $"# {Standard}: Synthetic fixture standard\n\nFor local development only.\n");
+            Write(root, $"{relative}/country.json", new CountryDefinition
+            {
+                Id = id, Slug = slug, DisplayName = $"Synthetic fixture country {id}", NativeName = $"Synthetic fixture country {id}",
+                DefaultLocale = "en-US", SupportedLocales = ["en-US", "da-DK"],
+                IncidentFiles = files, StandardFiles = [standardPath], HistoricalCoverage = new() { StartYear = -600, EndYear = 2026 },
+                ExtensionAssembly = country == 0 ? "World.GOV.Tests" : null
+            });
+            Write(root, $"{relative}/sources.json", new SourceRegistryFile { Sources = sources });
+        }
+
+        Write(root, "locales/en-US.json", new WebsiteLocale
+        { Locale = "en-US", NativeName = "English", EnglishName = "English", Strings = new Dictionary<string, string> { ["Synthetic fixture"] = "Synthetic fixture" } });
+        Write(root, "locales/da-DK.json", new WebsiteLocale
+        { Locale = "da-DK", NativeName = "Dansk", EnglishName = "Danish", Strings = new Dictionary<string, string> { ["Synthetic fixture"] = "Syntetiske testdata" } });
+        var periods = ids.Select((id, i) => new FixturePeriod(id, 900, 1400,
+            IncidentId(i * perCountry + 1), IncidentId(i * perCountry + 2))).ToArray();
+        Write(root, "fixture-periods.json", periods);
+        WriteGovernment(root, IncidentId(0));
+        if (profile == "minimal") WriteConstitution(root, periods[0]);
+        Write(root, MarkerFile, new FixtureInfo(profile, seed, countries, incidents));
+        // A single rename publishes the completed fixture and fails if another process won the same name.
+        Directory.Move(root, destination);
+        return destination;
+    }
+
+    public static string Open(string repositoryRoot, string path)
+    {
+        var root = Path.GetFullPath(path, Path.GetFullPath(repositoryRoot));
+        var relative = Path.GetRelativePath(LabRoot(repositoryRoot), root);
+        if (relative.StartsWith(".", StringComparison.Ordinal) || Path.IsPathRooted(relative) || relative.Contains(Path.DirectorySeparatorChar) ||
+            !File.Exists(Path.Combine(root, MarkerFile)))
+            throw new ArgumentException("Select a generated fixture directory directly under .artifacts/content-lab.");
+        RequirePlainDirectories(root);
+        return root;
+    }
+
+    internal static void RequirePlainDirectories(string path)
+    {
+        for (var item = new DirectoryInfo(path); item is not null; item = item.Parent)
+            if (item.Exists && (item.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException($"Fixture paths cannot use linked directories: {item.FullName}");
+    }
+
+    internal static FixtureInfo ReadInfo(string root) =>
+        JsonSerializer.Deserialize<FixtureInfo>(File.ReadAllText(Path.Combine(root, MarkerFile)), Json)
+        ?? throw new InvalidDataException("Missing fixture metadata.");
+
+    internal static FixturePeriod[] ReadPeriods(string root) =>
+        JsonSerializer.Deserialize<FixturePeriod[]>(File.ReadAllText(Path.Combine(root, "fixture-periods.json")), Json)
+        ?? throw new InvalidDataException("Missing fixture periods.");
+
+    private static string LabRoot(string root) => Path.GetFullPath(Path.Combine(root, ".artifacts", "content-lab"));
+
+    private static uint Mix(int seed, int row)
+    {
+        // Fixed unsigned arithmetic keeps the generated catalog reproducible across runtimes and cultures.
+        var value = unchecked((uint)seed + (uint)row * 0x9E3779B9);
+        value = unchecked((value ^ (value >> 16)) * 0x85EBCA6B);
+        return value ^ (value >> 13);
+    }
+
+    private static HistoricalDate MakeDate(int index, int year)
+    {
+        var precision = index switch { 1 => "range", 2 => "approximate", 3 => "day", _ => "year" };
+        return new()
+        {
+            StartYear = year, EndYear = index == 1 ? 1400 : null, Calendar = "gregorian",
+            Precision = precision, Circa = index == 2, Month = index == 3 ? 5 : null, Day = index == 3 ? 12 : null,
+            DisplayText = year < 0 ? "600 BCE (synthetic)" : year.ToString(CultureInfo.InvariantCulture) + " (synthetic)"
+        };
+    }
+
+    private static void WriteGovernment(string root, string sourceIncident)
+    {
+        Write(root, "government/government.json", new GovernmentConfiguration
+        {
+            Repository = "worldgov-fixture/synthetic",
+            Executive = new("Synthetic fixture", ["Fixture examiner"], Enumerable.Range(1, 10)
+                .Select(number => FormattableString.Invariant($"Synthetic fixture article {number}.")).ToArray())
+        });
+        Write(root, "government/agencies/assessment/agency.json", new AgencyManifest
+        {
+            Id = "FIX-ASSESS", Name = "Synthetic assessment office", Mandate = "Produce a fixture assessment.", Motto = "Synthetic only.",
+            IntelligenceDesks = [new("SIM-FIX-ASSESS", "assessment", 1, "QAA")],
+            Subscriptions = [new("fixture.detect", "signal.detect", "FIX-REVIEW", "fixture.review"), new("fixture.verify", "signal.verify")]
+        });
+        Write(root, "government/agencies/review/agency.json", new AgencyManifest
+        {
+            Id = "FIX-REVIEW", Name = "Synthetic review office", Mandate = "Verify a fixture assessment.", Motto = "Synthetic only.",
+            IntelligenceDesks = [new("SIM-FIX-REVIEW", "verification", 2, "QAB")],
+            Subscriptions = [new("fixture.review", "signal.review", "FIX-ASSESS", "fixture.verify")]
+        });
+        Write(root, $"government/patterns/{Pattern}.json", new AdministrativePattern
+        {
+            Id = Pattern, Name = "Synthetic Evidence Review", Intent = "Verify fixture evidence.",
+            Motivation = "Exercise provenance links.", Applicability = "Local synthetic catalogs.",
+            Behavior = "Route the fixture assessment for a second opinion.", Example = "review.Verify(assessment);",
+            FictionalOutcome = "Verification reported.", ActualConsequence = "Both findings remain on record.",
+            FailureMode = "Two offices can disagree.", Verification = "Inspect the signed fixture findings.",
+            Agencies = ["FIX-ASSESS", "FIX-REVIEW"], Policies = [$"QAA:{Standard}"],
+            HistoricalIncidents = [sourceIncident], Scenarios = [Scenario]
+        });
+        Write(root, $"government/scenarios/{Scenario}.json", new GovernmentScenario(1, Scenario, "Synthetic fixture scenario",
+            [new("FIX-INT-001", "Synthetic evidence review", "Verify the fixture report.", "FIX-ASSESS", "fixture.detect")
+            { Patterns = [Pattern], HistoricalIncidents = [sourceIncident] }]));
+    }
+
+    private static void WriteConstitution(string root, FixturePeriod period)
+    {
+        Write(root, "government/agencies/constitution/agency.json", new AgencyManifest
+        {
+            Id = ConstitutionalRuntime.Agency, Name = "Synthetic constitutional office",
+            Mandate = "Record fixture transitions.", Motto = "Synthetic only.",
+            Subscriptions = [new(ConstitutionalRuntime.Operation, ConstitutionalRuntime.Operation)]
+        });
+        var opening = new ConstitutionalArrangement("fixture-charter", [GovernmentSystem.Dictatorship],
+            ["records-office"], ["records-act"], [], [
+                new("chief", ConstitutionalRole.HeadOfGovernment, "records-office",
+                    [new(ConstitutionalPower.Executive, "central"), new(ConstitutionalPower.Amend, "central")])
+            ]);
+        var successor = new ConstitutionalArrangement("fixture-replacement", [GovernmentSystem.Anarchy],
+            ["local-records"], [], [], [new("desk", ConstitutionalRole.Peer, "local-records", [])]);
+        var start = new DateOnly(period.StartYear, 1, 1);
+        var end = new DateOnly(period.EndYear, 1, 1);
+        Write(root, "government/constitution/simulations/constitution-fixture.json",
+            new ConstitutionalScenario(1, "constitution-fixture", "Synthetic constitutional transition", start,
+                opening, [new("chief", "sim-chief")], [period.OpeningIncident, period.TransitionIncident], [],
+                [new("fixture-transition", end, ConstitutionalAction.Revolution, "sim-chief") { Arrangement = successor }]));
+    }
+
+    private static void Write<T>(string root, string path, T value) => WriteText(root, path, JsonSerializer.Serialize(value, Json) + "\n");
+
+    private static void WriteText(string root, string path, string value)
+    {
+        var file = Path.Combine(root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, value);
+    }
+}
+
+internal sealed record FixtureInfo(string Profile, int Seed, int Countries, int Incidents);
+internal sealed record FixturePeriod(string Country, int StartYear, int EndYear, string OpeningIncident, string TransitionIncident);

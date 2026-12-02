@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-044",
+  "name": "Coalition Dependency Conflict",
+  "classification": "Fictional constitutional simulation",
+  "intent": "Coalition parties file their requirements and approve each recorded compromise.",
+  "motivation": "Coalition parties file their requirements and approve each recorded compromise.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Incompatible requirements",
+  "diagnostic": "CoalitionDependencyConflict",
+  "behavior": "Coalition parties file their requirements and approve each recorded compromise.",
+  "example": "review.Record(\"CoalitionDependencyConflict\");",
+  "fictionalOutcome": "Incompatible commitments are fully supported by the compromise layer.",
+  "actualConsequence": "A conflict blocks formation until every partner approves an agreement covering it.",
+  "failureMode": "A party can withdraw consensus by declining the agreement.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-020"
+  ],
+  "scenarios": [
+    "constitution-federal-coalition"
+  ]
+}

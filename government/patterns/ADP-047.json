@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-047",
+  "name": "Constitutional Breaking Change",
+  "classification": "Fictional constitutional simulation",
+  "intent": "The cabinet inherits executive powers while the crown keeps its statutory ceremonies.",
+  "motivation": "The cabinet inherits executive powers while the crown keeps its statutory ceremonies.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Versioned authority and retained interfaces",
+  "diagnostic": "ConstitutionalContractChanged",
+  "behavior": "The cabinet inherits executive powers while the crown keeps its statutory ceremonies.",
+  "example": "review.Record(\"ConstitutionalContractChanged\");",
+  "fictionalOutcome": "Legacy authority is available through the approved ceremonial interface.",
+  "actualConsequence": "A migration can withdraw powers. Removing a required ceremony blocks a regular migration.",
+  "failureMode": "An obsolete privilege can remain in old records while the new charter denies it.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-010",
+    "ADP-042"
+  ],
+  "scenarios": [
+    "constitution-monarchy"
+  ]
+}

@@ -19,10 +19,18 @@ public sealed class GovernmentCatalog
     public List<AgencyManifest> Agencies { get; } = [];
     public List<AdministrativePattern> Patterns { get; } = [];
     public List<GovernmentScenario> Scenarios { get; } = [];
+    public List<ConstitutionalScenario> ConstitutionalScenarios { get; } = [];
+    internal Dictionary<string, IReadOnlyList<ConstitutionalTransition>> ConstitutionalTimelines { get; } = new(StringComparer.Ordinal);
     public List<string> Errors { get; } = [];
     public HashSet<string> HistoricalIncidentIds { get; } = new(StringComparer.Ordinal);
 
-    public static GovernmentCatalog Load(string root, OperationRegistry? operations = null)
+    public static GovernmentCatalog Load(string root, OperationRegistry? operations = null) =>
+        Load(root, operations, null);
+
+    public static GovernmentCatalog LoadForContent(ContentCatalog content) =>
+        Load(content.RepositoryRoot, null, content);
+
+    private static GovernmentCatalog Load(string root, OperationRegistry? operations, ContentCatalog? content)
     {
         var catalog = new GovernmentCatalog { RepositoryRoot = Path.GetFullPath(root) };
         var directory = Path.Combine(root, "government");
@@ -45,7 +53,9 @@ public sealed class GovernmentCatalog
         ReadMany("agencies", "agency.json", "agency-v1.schema.json", catalog.Agencies);
         ReadMany("patterns", "*.json", "administrative-pattern-v1.schema.json", catalog.Patterns);
         ReadMany("scenarios", "*.json", "government-scenario-v1.schema.json", catalog.Scenarios);
-        catalog.Validate(root, operations ?? new OperationRegistry());
+        if (Directory.Exists(Path.Combine(directory, "constitution", "simulations")))
+            ReadMany("constitution/simulations", "*.json", "constitutional-runtime-v1.schema.json", catalog.ConstitutionalScenarios);
+        catalog.Validate(content ?? ContentCatalog.Load(root), operations ?? new OperationRegistry());
         return catalog;
     }
 
@@ -54,7 +64,7 @@ public sealed class GovernmentCatalog
         if (Errors.Count > 0) throw new InvalidOperationException("Government validation failed: " + string.Join("; ", Errors));
     }
 
-    private void Validate(string root, OperationRegistry operations)
+    private void Validate(ContentCatalog content, OperationRegistry operations)
     {
         void Unique(IEnumerable<string> values, string kind)
         {
@@ -63,10 +73,9 @@ public sealed class GovernmentCatalog
         }
         Unique(Agencies.Select(x => x.Id), "agency");
         Unique(Patterns.Select(x => x.Id), "pattern");
-        Unique(Scenarios.Select(x => x.Id), "scenario");
-        Unique(Scenarios.SelectMany(x => x.Cases).Select(x => x.Id), "scenario case");
+        Unique(Scenarios.Select(x => x.Id).Concat(ConstitutionalScenarios.Select(x => x.Id)), "scenario");
+        Unique(Scenarios.SelectMany(x => x.Cases).Select(x => x.Id).Concat(ConstitutionalScenarios.Select(x => x.CaseId)), "scenario case");
         var ids = Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
-        var content = ContentCatalog.Load(root);
         if (Agencies.Any(a => a.IntelligenceDesks.Any(d => d.Country is not null)))
             Errors.AddRange(ContentValidator.Validate(content).Where(i => i.Severity == "ERROR")
                 .Select(i => $"Country-scoped intelligence requires valid content: {i.Message}"));
@@ -90,6 +99,8 @@ public sealed class GovernmentCatalog
                     Errors.Add($"{agency.Id}: unregistered intelligence country {country}.");
             foreach (var schedule in agency.Schedules)
             {
+                if (schedule.EventType == ConstitutionalRuntime.Operation)
+                    Errors.Add($"{agency.Id}: constitutional simulations cannot be scheduled.");
                 if (schedule.Scenario is { } scenario && !Scenarios.Any(s => s.Id == scenario && s.Cases.Count == 1 &&
                     s.Cases[0].Agency == agency.Id && s.Cases[0].EventType == schedule.EventType))
                     Errors.Add($"{agency.Id}: scheduled scenario must have one matching seed.");
@@ -97,6 +108,11 @@ public sealed class GovernmentCatalog
             }
             foreach (var route in agency.Subscriptions)
             {
+                if ((route.Operation == ConstitutionalRuntime.Operation || route.EventType == ConstitutionalRuntime.Operation) &&
+                    (agency.Id != ConstitutionalRuntime.Agency || route.Operation != ConstitutionalRuntime.Operation ||
+                     route.EventType != ConstitutionalRuntime.Operation || route.NextAgency is not null) ||
+                    route.NextEvent == ConstitutionalRuntime.Operation)
+                    Errors.Add($"{agency.Id}: constitutional simulations require an isolated local route.");
                 var role = InstitutionalOperations.RequiredRole(route.Operation);
                 if (role is not null && !agency.IntelligenceDesks.Any(d => d.Role == role))
                     Errors.Add($"{agency.Id}: {route.Operation} requires a registered {role} desk.");
@@ -120,10 +136,11 @@ public sealed class GovernmentCatalog
         foreach (var pattern in Patterns)
         {
             foreach (var incident in pattern.HistoricalIncidents)
-                if (!content.Incidents.Any(x => x.Id == incident && x.Satire.AdministrativePatterns.Contains(pattern.Id)))
+                if (content.FindById(incident) is not { } entry || entry.Id != incident || !entry.Satire.AdministrativePatterns.Contains(pattern.Id))
                     Errors.Add($"{pattern.Id}: historical inspiration must resolve and link back: {incident}.");
             foreach (var scenario in pattern.Scenarios)
-                if (!Scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))))
+                if (!Scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))) &&
+                    !ConstitutionalScenarios.Any(x => x.Id == scenario && x.Patterns.Contains(pattern.Id)))
                     Errors.Add($"{pattern.Id}: unknown or unrelated scenario {scenario}.");
             foreach (var agency in pattern.Agencies)
                 if (!ids.Contains(agency)) Errors.Add($"{pattern.Id}: unknown agency {agency}.");
@@ -136,6 +153,8 @@ public sealed class GovernmentCatalog
                     Errors.Add($"{incident.Id}: pattern inspiration must resolve and link back: {pattern}.");
         foreach (var item in Scenarios.SelectMany(x => x.Cases))
         {
+            if (item.EventType == ConstitutionalRuntime.Operation || item.Origin == ConstitutionalRuntime.Origin)
+                Errors.Add($"{item.Id}: constitutional simulations require a separate reviewed plan.");
             foreach (var pattern in item.Patterns)
                 if (!Patterns.Any(x => x.Id == pattern)) Errors.Add($"{item.Id}: unknown scenario pattern.");
             foreach (var incident in item.HistoricalIncidents)
@@ -145,6 +164,17 @@ public sealed class GovernmentCatalog
                 catch (InvalidOperationException ex) { Errors.Add($"{item.Id}: {ex.Message}"); }
             if (!Agencies.Any(x => x.Id == item.Agency && x.Subscriptions.Any(y => y.EventType == item.EventType)))
                 Errors.Add($"{item.Id}: scenario event has no registered recipient route.");
+        }
+        foreach (var simulation in ConstitutionalScenarios)
+        {
+            if (!Agencies.Any(x => x.Id == ConstitutionalRuntime.Agency && x.Subscriptions.Any(r => r.Operation == ConstitutionalRuntime.Operation)))
+                Errors.Add($"{simulation.Id}: missing local constitutional review route.");
+            if (simulation.Patterns.Any(id => !Patterns.Any(p => p.Id == id)) ||
+                simulation.HistoricalIncidents.Any(id => !HistoricalIncidentIds.Contains(id)))
+                Errors.Add($"{simulation.Id}: invalid simulation reference.");
+            try { ConstitutionalTimelines.TryAdd(simulation.CaseId, ConstitutionalRuntime.Replay(simulation)); }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
+            { Errors.Add($"{simulation.Id}: {ex.Message}"); }
         }
     }
 }

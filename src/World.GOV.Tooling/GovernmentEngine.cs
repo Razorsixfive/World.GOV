@@ -23,10 +23,17 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         if (!config.Enabled && !demonstration) return new(state, 0, "Disabled");
         if (agencyFilter is not null && !catalog.Agencies.Any(x => x.Id == agencyFilter)) throw new ArgumentException("Unknown agency filter.");
         var limits = config.Limits;
+        var constitutional = catalog.ConstitutionalScenarios.SingleOrDefault(x => x.Id == scenarioId);
+        if (constitutional is not null && (!demonstration || state.CanonicalRepository is not null))
+            throw new InvalidOperationException("Constitutional simulations require explicit local demonstration state.");
         if (scenarioId is not null)
         {
-            var scenario = catalog.Scenarios.SingleOrDefault(x => x.Id == scenarioId) ?? throw new ArgumentException($"Unknown scenario: {scenarioId}");
-            var newCases = scenario.Cases.Where(x => state.Cases.All(y => y.Id != x.Id)).ToArray();
+            IReadOnlyList<ScenarioCase> seeds = constitutional is null
+                ? (catalog.Scenarios.SingleOrDefault(x => x.Id == scenarioId) ?? throw new ArgumentException($"Unknown scenario: {scenarioId}")).Cases
+                : [new(constitutional.CaseId, constitutional.Title, "Review the fictional constitutional transition.",
+                    ConstitutionalRuntime.Agency, ConstitutionalRuntime.Operation, ConstitutionalRuntime.Origin)
+                { Patterns = constitutional.Patterns, HistoricalIncidents = constitutional.HistoricalIncidents }];
+            var newCases = seeds.Where(x => state.Cases.All(y => y.Id != x.Id)).ToArray();
             if (newCases.Length > limits.CasesPerRun || state.Pending.Count + newCases.Length > limits.PendingMessages)
                 throw new InvalidOperationException("Scenario exceeds actual case or queue limits.");
             foreach (var seed in newCases)
@@ -40,7 +47,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     OriginalDeadline = deadline, CurrentDeadline = deadline, AssignedAgency = seed.Agency,
                     Patterns = seed.Patterns, HistoricalIncidents = seed.HistoricalIncidents,
                     Procurement = seed.Procurement is null ? null : new(seed.Procurement, []),
-                    ApprovedForPublicRelease = true, Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
+                    ApprovedForPublicRelease = constitutional is null, Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
                 });
                 state.Pending.Add(new(StableId(seed.Id, "initial"), seed.EventType, "EXECUTIVE", seed.Agency, at, seed.Id, seed.Id, null, 0));
             }
@@ -60,7 +67,9 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.Pending.RemoveAt(0);
             if (processed.Contains(message.Id)) continue;
             var agency = catalog.Agencies.Single(x => x.Id == message.Recipient);
-            if ((message.ScheduledForLater && message.At > at) || !agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
+            var localConstitutionalReview = message.Type == ConstitutionalRuntime.Operation;
+            if ((localConstitutionalReview ? constitutional?.CaseId != message.CaseId : constitutional is not null) ||
+                (message.ScheduledForLater && message.At > at) || !agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
                 counts.GetValueOrDefault(agency.Id) >= agency.OperationsPerRun || message.Depth > limits.MessageDepth ||
                 (!config.InterdepartmentalOperations && message.Sender != "EXECUTIVE" && message.Sender != message.Recipient))
             {
@@ -71,6 +80,14 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             var index = state.Cases.FindIndex(x => x.Id == message.CaseId);
             var original = state.Cases[index];
             var context = new OperationContext(original, message);
+            if (localConstitutionalReview)
+            {
+                var transition = catalog.ConstitutionalTimelines[original.Id][message.Depth];
+                // Returned state must not share mutable JSON collections with the reviewed catalog.
+                var receipt = JsonSerializer.Deserialize<ConstitutionalTransition>(
+                    JsonSerializer.SerializeToUtf8Bytes(transition, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions);
+                context = context with { ConstitutionalTransition = receipt };
+            }
             if (InstitutionalOperations.Handles(route.Operation))
             {
                 context = context with
@@ -110,7 +127,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 ParticipatingAgencies = original.ParticipatingAgencies.Append(agency.Id).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Policies = original.Policies.Concat(agency.Policies).Distinct().Order(StringComparer.Ordinal).ToArray()
             };
-            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies) { Finding = outcome.Finding });
+            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies)
+            { Finding = outcome.Finding, ConstitutionalTransition = outcome.ConstitutionalTransition });
             var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
                 $"{agency.Id} — {original.Title}", GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
                 outcome.Case.Classification, original.Origin, original.ApprovedForPublicRelease);
@@ -122,15 +140,22 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.ProcessedEvents.Add(message.Id);
             counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
             completed++;
-            if (route.NextAgency is not null && route.NextEvent is not null)
+            var nextAgency = route.NextAgency;
+            var nextEvent = route.NextEvent;
+            if (localConstitutionalReview && message.Depth + 1 < catalog.ConstitutionalTimelines[original.Id].Count)
+            {
+                nextAgency = agency.Id;
+                nextEvent = message.Type;
+            }
+            if (nextAgency is not null && nextEvent is not null)
             {
                 if (state.Pending.Count + deferred.Count >= limits.PendingMessages) throw new InvalidOperationException("Pending queue limit exceeded; run rolled back.");
                 // Keep the next message durable even when depth or per-run limits prevent execution.
                 var nextAt = route.NextDay
                     ? new DateTimeOffset((message.At > at ? message.At : at).UtcDateTime.Date.AddDays(1), TimeSpan.Zero)
                     : message.At.AddSeconds(1);
-                state.Pending.Add(new(StableId(message.Id, route.NextAgency, route.NextEvent), route.NextEvent, agency.Id,
-                    route.NextAgency, nextAt, message.CaseId, message.CorrelationId, message.Id, message.Depth + 1) { ScheduledForLater = route.NextDay });
+                state.Pending.Add(new(StableId(message.Id, nextAgency, nextEvent), nextEvent, agency.Id,
+                    nextAgency, nextAt, message.CaseId, message.CorrelationId, message.Id, message.Depth + 1) { ScheduledForLater = route.NextDay });
             }
         }
         state.Pending.AddRange(deferred);

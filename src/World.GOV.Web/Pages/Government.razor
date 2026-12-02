@@ -7,7 +7,7 @@
 @inject PortalDataService Data
 
 <PageTitle>@T("Government") · World.GOV</PageTitle>
-<section class="page-intro"><p class="eyebrow">WORLD.GOV</p><h1>@T(ViewHeading)</h1><p>@T("Engineering excellence. Administrative incompetence. Both by design.")</p></section>
+<section class="page-intro"><p class="eyebrow">WORLD.GOV</p><h1 class="@(Section == "constitutions" ? "constitution-heading" : null)">@T(ViewHeading)</h1><p>@T("Engineering excellence. Administrative incompetence. Both by design.")</p></section>
 <GovernmentNavigation />
 @if (Loading)
 {
@@ -159,6 +159,10 @@ else
         }
         <section class="notice notice-info"><span>@T("Fictional metrics do not describe technical build health.")</span><a href="build">@T("View actual build status")</a></section>
     }
+    else if (Section == "constitutions")
+    {
+        <ConstitutionalSimulations Scenarios="Constitutions" />
+    }
     else { <p class="empty-state">@T("Record not found.")</p> }
     @if (Registry is not null && Registry.Count > LoadedCount)
     {
@@ -182,7 +186,7 @@ else
         "activity" => "Activity", "investigations" => "Investigations", "budgets" => "Financial reporting",
         "deadlines" => "Deadline registry", "reports" => "Reports", "transparency" => "Transparency",
         "news" => "Official news", "revolutions" => "Revolutions", "community" => "Community expansion",
-        "patterns" => "Administrative patterns",
+        "patterns" => "Administrative patterns", "constitutions" => "Constitutional simulations",
         _ when CaseId is not null => "Cases",
         _ when AgencyId is not null => "Agencies",
         _ when ReportId is not null => "Reports",
@@ -201,6 +205,7 @@ else
     private int ReportPage = 1, ForkPage = 1;
     private void ResetReportPage() => ReportPage = 1;
     private RevolutionRegistry? Revolutions;
+    private IReadOnlyList<PublicConstitutionalScenario> Constitutions = [];
     private PublicCase? Case;
     private GovernmentReport? Report;
     private PublicDocument? Document;
@@ -259,6 +264,11 @@ else
                 else if (Section is "reports" or "news" or "transparency") { var value = await Data.GetGovernmentBatchAsync<PublicReportIndex>(RegistryName, 0); if (sequence == LoadSequence) { Reports = value.Items; Registry = value.Index; } }
                 else if (Section == "revolutions") { var value = await Required<RevolutionRegistry>("revolutions.json"); if (sequence == LoadSequence) Revolutions = value; }
                 else if (Section == "patterns") { var value = await Required<AdministrativePattern[]>("patterns.json"); if (sequence == LoadSequence) Patterns = value; }
+                else if (Section == "constitutions")
+                {
+                    var value = await Data.GetGovernmentDataAsync<PublicConstitutionalScenario[]>("constitutions.json");
+                    if (sequence == LoadSequence) Constitutions = value ?? [];
+                }
             }
         }
         catch (InvalidDataException) { if (sequence == LoadSequence) Error = "The selected government dataset could not be loaded."; }

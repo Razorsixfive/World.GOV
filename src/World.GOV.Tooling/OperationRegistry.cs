@@ -29,6 +29,7 @@ public sealed class OperationRegistry
         Register(new DecisionOperation("revolution.assess", "Under Review", "A public independent repository has been observed. Its constitutional right to independence is recognized; no actual threat is asserted."));
         Register(new DecisionOperation("revolution.announce", "Administratively Resolved", "Official fictional proclamation: territorial fragmentation has been successfully decentralized. No message is sent to the independent repository."));
         foreach (var operation in InstitutionalOperations.All) Register(operation);
+        Register(new ConstitutionalOperation());
         foreach (var extension in extensions ?? []) Register(extension);
     }
 
@@ -44,6 +45,21 @@ public sealed class OperationRegistry
     {
         public string Id => id;
         public OperationOutcome Execute(OperationContext context) => new(GovernmentCaseRecords.Apply(id, context) with { Status = status }, explanation);
+    }
+
+    private sealed class ConstitutionalOperation : IAdministrativeOperation
+    {
+        public string Id => ConstitutionalRuntime.Operation;
+
+        public OperationOutcome Execute(OperationContext context)
+        {
+            var transition = context.ConstitutionalTransition ??
+                throw new InvalidOperationException("Constitutional review requires a reviewed local plan.");
+            return new(context.Case, $"Constitutional simulation recorded {transition.Outcome} for {transition.Command.Id}.")
+            {
+                ConstitutionalTransition = transition
+            };
+        }
     }
 
     private sealed class BudgetOperation : IAdministrativeOperation

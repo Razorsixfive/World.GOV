@@ -40,7 +40,7 @@ public sealed partial class PortalDataService
     public async Task<T?> GetGovernmentDataAsync<T>(string dataset)
     {
         // Callers use fixed dataset names or validated record identifiers, never supplied URLs.
-        if (!Regex.IsMatch(dataset, "^((cases|reports|documents)/(index|pages/[0-9]{6}|[A-Z][A-Z0-9-]{1,79})|activity|activity-cases|patterns|revolutions)\\.json$"))
+        if (!Regex.IsMatch(dataset, "^((cases|reports|documents)/(index|pages/[0-9]{6}|[A-Z][A-Z0-9-]{1,79})|activity|activity-cases|patterns|revolutions|constitutions)\\.json$"))
             throw new ArgumentException("Invalid government dataset path.");
         try
         {
@@ -61,6 +61,12 @@ public sealed partial class PortalDataService
                 AdministrativeDecision[] entries => entries.All(x => x?.Event is not null && x.Explanation is not null),
                 PublicReportIndex[] entries => entries.All(x => x is not null && SafeId(x.Id) && SafeId(x.CaseId)),
                 AdministrativePattern[] entries => entries.All(x => x is not null && SafeId(x.Id) && x.Agencies is not null && x.Policies is not null),
+                PublicConstitutionalScenario[] entries => entries.All(x => x is not null && x.Id is not null && x.Title is not null &&
+                    Regex.IsMatch(x.Id, "^[a-z][a-z0-9-]{0,59}$") && x.Patterns is not null && x.Patterns.All(SafeId) &&
+                    x.HistoricalIncidents is not null && x.HistoricalIncidents.All(SafeId) && x.OpeningSystems is not null &&
+                    x.OpeningSystems.All(Enum.IsDefined) && x.Transitions is not null && x.Transitions.Count is >= 1 and <= 12 &&
+                    x.Transitions.All(t => t is not null && t.Version is not null && Enum.IsDefined(t.Outcome) &&
+                        t.Systems is not null && t.Systems.All(Enum.IsDefined))),
                 GovernmentReport report => SafeId(report.Id) && SafeId(report.CaseId) && report.Body is not null,
                 PublicDocument document => SafeId(document.Id) && SafeId(document.CaseId) && document.Body is not null,
                 PublicIndex index => index.SchemaVersion == 1 && index.PageSize == 100 && index.Count >= 0 && index.Pages is not null &&

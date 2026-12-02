@@ -1,0 +1,727 @@
+{
+  "schemaVersion": 1,
+  "id": "constitution-monarchy",
+  "title": "The Crown and the Cabinet",
+  "effective": "2100-01-01",
+  "opening": {
+    "id": "charter-one",
+    "systems": [
+      "AbsoluteMonarchy"
+    ],
+    "institutions": [
+      "crown",
+      "court",
+      "assembly",
+      "cabinet",
+      "archive"
+    ],
+    "laws": [
+      "records-act"
+    ],
+    "requiredCeremonies": [
+      "annual-seal"
+    ],
+    "offices": [
+      {
+        "id": "crown",
+        "role": "HeadOfState",
+        "institution": "crown",
+        "grants": [
+          {
+            "power": "Executive",
+            "scope": "central"
+          },
+          {
+            "power": "Ceremony",
+            "scope": "central"
+          },
+          {
+            "power": "SignLaw",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "assembly",
+        "role": "Legislature",
+        "institution": "assembly",
+        "grants": [
+          {
+            "power": "Legislate",
+            "scope": "central"
+          },
+          {
+            "power": "Election",
+            "scope": "central"
+          },
+          {
+            "power": "Coalition",
+            "scope": "central"
+          },
+          {
+            "power": "Confidence",
+            "scope": "central"
+          },
+          {
+            "power": "Amend",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "court",
+        "role": "Judiciary",
+        "institution": "court",
+        "grants": [
+          {
+            "power": "Judge",
+            "scope": "central"
+          },
+          {
+            "power": "Succession",
+            "scope": "central"
+          }
+        ]
+      },
+      {
+        "id": "cabinet",
+        "role": "HeadOfGovernment",
+        "institution": "cabinet",
+        "grants": []
+      }
+    ],
+    "succession": {
+      "office": "crown",
+      "order": "Ranked",
+      "claims": [
+        {
+          "person": "sim-ineligible",
+          "house": "sim-house-ledger",
+          "eligible": false,
+          "priority": 0
+        },
+        {
+          "person": "sim-heir",
+          "house": "sim-house-ledger",
+          "eligible": true,
+          "priority": 1
+        },
+        {
+          "person": "sim-junior",
+          "house": "sim-house-ledger",
+          "eligible": true,
+          "priority": 2
+        }
+      ],
+      "regents": [
+        "sim-regent"
+      ],
+      "regentGrants": [
+        {
+          "power": "Ceremony",
+          "scope": "central"
+        }
+      ]
+    }
+  },
+  "officeholders": [
+    {
+      "office": "crown",
+      "person": "sim-sovereign"
+    },
+    {
+      "office": "assembly",
+      "person": "sim-clerk"
+    },
+    {
+      "office": "court",
+      "person": "sim-judge"
+    },
+    {
+      "office": "cabinet",
+      "person": "sim-first"
+    }
+  ],
+  "historicalIncidents": [
+    "DK-1849-001"
+  ],
+  "patterns": [
+    "ADP-010",
+    "ADP-028",
+    "ADP-041",
+    "ADP-042",
+    "ADP-043",
+    "ADP-047",
+    "ADP-048"
+  ],
+  "commands": [
+    {
+      "id": "original-executive",
+      "effective": "2100-01-01",
+      "action": "UsePower",
+      "actor": "sim-sovereign",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "abdication",
+      "effective": "2100-01-02",
+      "action": "Abdicate",
+      "actor": "sim-sovereign"
+    },
+    {
+      "id": "ranked-accession",
+      "effective": "2100-01-02",
+      "action": "Accession",
+      "actor": "sim-judge"
+    },
+    {
+      "id": "preserve-seal",
+      "effective": "2100-01-03",
+      "action": "Migrate",
+      "actor": "sim-clerk",
+      "arrangement": {
+        "id": "discarded-draft",
+        "systems": [
+          "ConstitutionalMonarchy",
+          "RepresentativeDemocracy"
+        ],
+        "institutions": [
+          "crown",
+          "court",
+          "assembly",
+          "cabinet",
+          "archive"
+        ],
+        "laws": [
+          "records-act",
+          "continuity-act"
+        ],
+        "requiredCeremonies": [],
+        "offices": [
+          {
+            "id": "crown",
+            "role": "HeadOfState",
+            "institution": "crown",
+            "grants": [
+              {
+                "power": "Ceremony",
+                "scope": "central"
+              },
+              {
+                "power": "SignLaw",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "assembly",
+            "role": "Legislature",
+            "institution": "assembly",
+            "grants": [
+              {
+                "power": "Legislate",
+                "scope": "central"
+              },
+              {
+                "power": "Election",
+                "scope": "central"
+              },
+              {
+                "power": "Coalition",
+                "scope": "central"
+              },
+              {
+                "power": "Confidence",
+                "scope": "central"
+              },
+              {
+                "power": "Amend",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "role": "Judiciary",
+            "institution": "court",
+            "grants": [
+              {
+                "power": "Judge",
+                "scope": "central"
+              },
+              {
+                "power": "Succession",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "cabinet",
+            "role": "HeadOfGovernment",
+            "institution": "cabinet",
+            "grants": [
+              {
+                "power": "Executive",
+                "scope": "central"
+              }
+            ]
+          }
+        ],
+        "succession": {
+          "office": "crown",
+          "order": "Ranked",
+          "claims": [
+            {
+              "person": "sim-ineligible",
+              "house": "sim-house-ledger",
+              "eligible": false,
+              "priority": 0
+            },
+            {
+              "person": "sim-heir",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 1
+            },
+            {
+              "person": "sim-junior",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 2
+            }
+          ],
+          "regents": [
+            "sim-regent"
+          ],
+          "regentGrants": [
+            {
+              "power": "Ceremony",
+              "scope": "central"
+            }
+          ]
+        },
+        "election": {
+          "office": "cabinet",
+          "termDays": 4,
+          "quorum": 2,
+          "requireMajority": true,
+          "electors": [
+            "sim-ink",
+            "sim-seal",
+            "sim-paper"
+          ],
+          "candidates": [
+            "sim-first",
+            "sim-second"
+          ]
+        }
+      }
+    },
+    {
+      "id": "limited-charter",
+      "effective": "2100-01-04",
+      "action": "Migrate",
+      "actor": "sim-clerk",
+      "arrangement": {
+        "id": "charter-two",
+        "systems": [
+          "ConstitutionalMonarchy",
+          "RepresentativeDemocracy"
+        ],
+        "institutions": [
+          "crown",
+          "court",
+          "assembly",
+          "cabinet",
+          "archive"
+        ],
+        "laws": [
+          "records-act",
+          "continuity-act"
+        ],
+        "requiredCeremonies": [
+          "annual-seal"
+        ],
+        "offices": [
+          {
+            "id": "crown",
+            "role": "HeadOfState",
+            "institution": "crown",
+            "grants": [
+              {
+                "power": "Ceremony",
+                "scope": "central"
+              },
+              {
+                "power": "SignLaw",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "assembly",
+            "role": "Legislature",
+            "institution": "assembly",
+            "grants": [
+              {
+                "power": "Legislate",
+                "scope": "central"
+              },
+              {
+                "power": "Election",
+                "scope": "central"
+              },
+              {
+                "power": "Coalition",
+                "scope": "central"
+              },
+              {
+                "power": "Confidence",
+                "scope": "central"
+              },
+              {
+                "power": "Amend",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "role": "Judiciary",
+            "institution": "court",
+            "grants": [
+              {
+                "power": "Judge",
+                "scope": "central"
+              },
+              {
+                "power": "Succession",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "cabinet",
+            "role": "HeadOfGovernment",
+            "institution": "cabinet",
+            "grants": [
+              {
+                "power": "Executive",
+                "scope": "central"
+              }
+            ]
+          }
+        ],
+        "succession": {
+          "office": "crown",
+          "order": "Ranked",
+          "claims": [
+            {
+              "person": "sim-ineligible",
+              "house": "sim-house-ledger",
+              "eligible": false,
+              "priority": 0
+            },
+            {
+              "person": "sim-heir",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 1
+            },
+            {
+              "person": "sim-junior",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 2
+            }
+          ],
+          "regents": [
+            "sim-regent"
+          ],
+          "regentGrants": [
+            {
+              "power": "Ceremony",
+              "scope": "central"
+            }
+          ]
+        },
+        "election": {
+          "office": "cabinet",
+          "termDays": 4,
+          "quorum": 2,
+          "requireMajority": true,
+          "electors": [
+            "sim-ink",
+            "sim-seal",
+            "sim-paper"
+          ],
+          "candidates": [
+            "sim-first",
+            "sim-second"
+          ]
+        }
+      }
+    },
+    {
+      "id": "denied-executive",
+      "effective": "2100-01-05",
+      "action": "UsePower",
+      "actor": "sim-heir",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "unapproved-law",
+      "effective": "2100-01-05",
+      "action": "UsePower",
+      "actor": "sim-heir",
+      "grant": {
+        "power": "SignLaw",
+        "scope": "central"
+      },
+      "subject": "draft-act"
+    },
+    {
+      "id": "sign-records-act",
+      "effective": "2100-01-05",
+      "action": "UsePower",
+      "actor": "sim-heir",
+      "grant": {
+        "power": "SignLaw",
+        "scope": "central"
+      },
+      "subject": "records-act"
+    },
+    {
+      "id": "partial-rollback",
+      "effective": "2100-01-06",
+      "action": "Rollback",
+      "actor": "sim-clerk",
+      "subject": "charter-one",
+      "arrangement": {
+        "id": "charter-three",
+        "systems": [
+          "AbsoluteMonarchy"
+        ],
+        "institutions": [
+          "crown",
+          "court",
+          "assembly",
+          "cabinet",
+          "archive"
+        ],
+        "laws": [
+          "records-act",
+          "continuity-act"
+        ],
+        "requiredCeremonies": [
+          "annual-seal"
+        ],
+        "offices": [
+          {
+            "id": "crown",
+            "role": "HeadOfState",
+            "institution": "crown",
+            "grants": [
+              {
+                "power": "Executive",
+                "scope": "central"
+              },
+              {
+                "power": "Ceremony",
+                "scope": "central"
+              },
+              {
+                "power": "SignLaw",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "assembly",
+            "role": "Legislature",
+            "institution": "assembly",
+            "grants": [
+              {
+                "power": "Legislate",
+                "scope": "central"
+              },
+              {
+                "power": "Election",
+                "scope": "central"
+              },
+              {
+                "power": "Coalition",
+                "scope": "central"
+              },
+              {
+                "power": "Confidence",
+                "scope": "central"
+              },
+              {
+                "power": "Amend",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "role": "Judiciary",
+            "institution": "court",
+            "grants": [
+              {
+                "power": "Judge",
+                "scope": "central"
+              },
+              {
+                "power": "Succession",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "cabinet",
+            "role": "HeadOfGovernment",
+            "institution": "cabinet",
+            "grants": []
+          }
+        ],
+        "succession": {
+          "office": "crown",
+          "order": "Ranked",
+          "claims": [
+            {
+              "person": "sim-ineligible",
+              "house": "sim-house-ledger",
+              "eligible": false,
+              "priority": 0
+            },
+            {
+              "person": "sim-heir",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 1
+            },
+            {
+              "person": "sim-junior",
+              "house": "sim-house-ledger",
+              "eligible": true,
+              "priority": 2
+            }
+          ],
+          "regents": [
+            "sim-regent"
+          ],
+          "regentGrants": [
+            {
+              "power": "Ceremony",
+              "scope": "central"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "institutional-fork",
+      "effective": "2100-01-07",
+      "action": "Revolution",
+      "actor": "sim-clerk",
+      "arrangement": {
+        "id": "emergency-charter",
+        "systems": [
+          "Dictatorship"
+        ],
+        "institutions": [
+          "cabinet",
+          "assembly",
+          "court",
+          "emergency-office"
+        ],
+        "laws": [
+          "emergency-act"
+        ],
+        "requiredCeremonies": [],
+        "offices": [
+          {
+            "id": "cabinet",
+            "role": "HeadOfGovernment",
+            "institution": "cabinet",
+            "grants": [
+              {
+                "power": "Executive",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "assembly",
+            "role": "Legislature",
+            "institution": "assembly",
+            "grants": [
+              {
+                "power": "Legislate",
+                "scope": "central"
+              },
+              {
+                "power": "Election",
+                "scope": "central"
+              },
+              {
+                "power": "Coalition",
+                "scope": "central"
+              },
+              {
+                "power": "Confidence",
+                "scope": "central"
+              },
+              {
+                "power": "Amend",
+                "scope": "central"
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "role": "Judiciary",
+            "institution": "court",
+            "grants": [
+              {
+                "power": "Judge",
+                "scope": "central"
+              },
+              {
+                "power": "Succession",
+                "scope": "central"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "emergency-executive",
+      "effective": "2100-01-08",
+      "action": "UsePower",
+      "actor": "sim-first",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "old-privilege-denied",
+      "effective": "2100-01-08",
+      "action": "UsePower",
+      "actor": "sim-heir",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    }
+  ]
+}

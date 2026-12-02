@@ -21,9 +21,11 @@ internal static class GovernmentCommand
         }
         var command = args.ElementAtOrDefault(1) ?? "status";
         var subcommand = args.ElementAtOrDefault(2);
-        if (args.Contains("--dry-run", StringComparer.Ordinal) && command is not "bootstrap" and not "scenario" and not "tick" and not "run" and not "observe")
-            throw new ArgumentException("--dry-run is supported only for bootstrap, scenario run, run, tick and observe. No files were written.");
-        var statePath = Path.GetFullPath(Option("--state") ?? Path.Combine(content.RepositoryRoot, ".artifacts", "government", "state.json"));
+        if (args.Contains("--dry-run", StringComparer.Ordinal) && command is not "bootstrap" and not "scenario" and not "tick" and not "run" and not "observe" and not "constitution")
+            throw new ArgumentException("--dry-run is supported for bootstrap, scenario run, constitution run, run, tick and observe.");
+        var explicitState = Option("--state");
+        var statePath = Path.GetFullPath(explicitState ?? Path.Combine(content.RepositoryRoot, ".artifacts", "government",
+            command == "constitution" ? "constitution-local.json" : "state.json"));
         var store = new GovernmentStateStore(statePath, Path.Combine(content.RepositoryRoot, "schemas", "government-state-v1.schema.json"), catalog);
         var state = store.Load();
         void Print(object value) => Console.WriteLine(JsonSerializer.Serialize(value, GovernmentCatalog.JsonOptions));
@@ -39,6 +41,20 @@ internal static class GovernmentCommand
             case ("agency", "show"): Print(catalog.Agencies.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown agency.")); return 0;
             case ("patterns", "list"): Print(catalog.Patterns); return 0;
             case ("scenario", "list"): Print(catalog.Scenarios); return 0;
+            case ("constitution", "list"):
+                Print(catalog.ConstitutionalScenarios.Select(x => new { x.Id, x.Title, systems = x.Opening.Systems, steps = x.Commands.Count }));
+                return 0;
+            case ("constitution", "run"):
+                var id = args.ElementAtOrDefault(3) ?? throw new ArgumentException("Constitutional scenario id required.");
+                var simulation = catalog.ConstitutionalScenarios.SingleOrDefault(x => x.Id == id) ??
+                    throw new ArgumentException($"Unknown constitutional scenario: {id}");
+                var run = new GovernmentEngine(catalog).Run(state, id, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), demonstration: true);
+                var constitutionalPreview = explicitState is null || args.Contains("--dry-run", StringComparer.Ordinal);
+                if (!constitutionalPreview && (run.Operations > 0 || run.State.Cases.Count != state.Cases.Count)) store.Save(run.State, state.Revision);
+                Print(new { simulation.Id, run.Operations, preview = constitutionalPreview, transitions = run.State.Audit
+                    .Where(x => x.Event.CaseId == simulation.CaseId).OrderBy(x => x.Event.Depth).Select(x => x.ConstitutionalTransition),
+                    pending = run.State.Pending.Count(x => x.CaseId == simulation.CaseId) });
+                return 0;
             case ("cases", "list"): Print(state.Cases); return 0;
             case ("case", "show"): Print(state.Cases.SingleOrDefault(x => x.Id.Equals(args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(x.PublicReference, args.ElementAtOrDefault(3), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Unknown case.")); return 0;

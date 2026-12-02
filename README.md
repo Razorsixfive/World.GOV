@@ -30,6 +30,8 @@ The government dashboard running locally with four demo cases.
 
 On Windows, double-click **Start World.GOV.cmd** and leave the terminal open while you browse. The launcher builds the app, validates and exports the data, and serves the site on port 5255. [Open the local tour](http://localhost:5255/start)
 
+For loader, validator or contract work, start with the ten-incident fixture. The development guide also shows how to generate a larger catalog and check a local copy of the canonical archive. [Development profiles](docs/development.md)
+
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
 
 Run these commands from the repository root.
@@ -53,6 +55,7 @@ Run a command from the repository root with `dotnet run --project src/World.GOV.
     history DK
     trace DK-1915-001
     diagnostics DK
+    government constitution run constitution-monarchy
     standards list
     translations status
     validate
@@ -61,6 +64,8 @@ Run a command from the repository root with `dotnet run --project src/World.GOV.
     real-blame countries/denmark/incidents/DK-1849-001.json
 
 Virtual history IDs use the `SIM-` prefix and are explicitly fictional. `history --include-classified` prints a fictional redaction notice and does not access or claim to reveal classified information. Domain diagnostics never determine the technical build exit code.
+
+The [constitutional simulations guide](docs/constitutional-runtime.md) shows how to preview a succession, coalition or charter change and save its local audit.
 
 ## Data contract
 

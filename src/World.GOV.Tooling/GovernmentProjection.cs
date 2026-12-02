@@ -34,7 +34,8 @@ public static class GovernmentProjection
                  new("Money recovered", 0, "fictional units", "Fictional simulation")]),
             ["agencies.json"] = catalog.Agencies.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new PublicAgency(
                 x.Id, x.Name, x.Mandate, x.Motto, x.Parent, x.Emblem, x.Enabled,
-                x.Subscriptions.Select(y => y.Operation).Distinct().Order(StringComparer.Ordinal).ToArray(), x.Policies)
+                x.Subscriptions.Select(y => y.Operation).Where(id => id != ConstitutionalRuntime.Operation)
+                    .Distinct().Order(StringComparer.Ordinal).ToArray(), x.Policies)
                 { Cases = cases.Count(c => c.AssignedAgency == x.Id || c.ParticipatingAgencies.Contains(x.Id)),
                   Reports = reports.Count(r => r.Agency == x.Id), Decisions = activity.Count(a => a.Event.Recipient == x.Id),
                   Allocated = cases.SelectMany(c => c.Funding).Where(f => f.Agency == x.Id).Sum(f => f.Allocated),
@@ -54,6 +55,11 @@ public static class GovernmentProjection
             ["reports/index.json"] = reports.OrderByDescending(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).Select(x => new { x.Id, x.CaseId, x.Agency, x.At, x.Title, x.Origin }).ToArray(),
             ["patterns.json"] = catalog.Patterns.OrderBy(x => x.Id, StringComparer.Ordinal).ToArray()
         };
+        if (catalog.ConstitutionalScenarios.Count > 0)
+            result["constitutions.json"] = catalog.ConstitutionalScenarios.OrderBy(x => x.Id, StringComparer.Ordinal)
+                .Select(x => new PublicConstitutionalScenario(x.Id, x.Title, x.HistoricalIncidents, x.Patterns, x.Opening.Systems,
+                    catalog.ConstitutionalTimelines[x.CaseId].Select(t => new PublicConstitutionalTransition(
+                        t.Command.Id, t.Command.Effective, t.Outcome, t.After.Arrangement.Id, t.After.Arrangement.Systems)).ToArray())).ToArray();
         result["revolutions.json"] = new RevolutionRegistry(state.ForksObservedAt, state.Revolutions.OrderBy(x => x.RepositoryId).ToArray());
         foreach (var item in cases)
         {

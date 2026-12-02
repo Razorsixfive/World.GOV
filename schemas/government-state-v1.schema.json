@@ -136,6 +136,7 @@
           "origin": {
             "enum": [
               "Seeded demonstration",
+              "Fictional constitutional simulation",
               "Fictional simulation",
               "Fictional response to repository metadata"
             ]
@@ -841,8 +842,11 @@
             },
             "uniqueItems": true
           },
-          "finding": {
-            "type": "object",
+            "constitutionalTransition": {
+              "$ref": "https://world.gov.invalid/schemas/constitutional-runtime-v1.schema.json#/$defs/transition"
+            },
+            "finding": {
+              "type": "object",
             "additionalProperties": false,
             "required": [
               "actual",

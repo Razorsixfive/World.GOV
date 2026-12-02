@@ -12,6 +12,13 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     };
 
     private readonly Dictionary<string, IReadOnlyList<GovernmentIncident>> _byCountry;
+    private readonly Dictionary<string, CountryDefinition> _countriesById;
+    private readonly Dictionary<string, GovernmentIncident> _incidentsById;
+    private readonly Dictionary<string, SourceReference> _sourcesById;
+    private readonly ILookup<string, GovernmentIncident> _incidentsBySource;
+    private readonly ILookup<string, GovernmentIncident> _incomingRelations;
+    private readonly ILookup<string, GovernmentIncident> _incidentsByPath;
+    private readonly HashSet<string> _standardsByCountry;
 
     private ContentCatalog(
         string repositoryRoot,
@@ -29,6 +36,16 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         Sources = sources;
         WebsiteLocales = websiteLocales;
         LoadErrors = loadErrors;
+        // Keep the first authored row for lookup. Validation still reports duplicate records.
+        _countriesById = FirstByKey(countries, item => item.Id);
+        _incidentsById = FirstByKey(incidents, item => item.Id);
+        _sourcesById = FirstByKey(sources, item => item.Id);
+        _standardsByCountry = standards.Select(item => $"{item.Country}:{item.Id}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _incidentsBySource = incidents.SelectMany(item => item.Historical.Sources.Select(id => (id, item)))
+            .ToLookup(pair => pair.id, pair => pair.item, StringComparer.OrdinalIgnoreCase);
+        _incomingRelations = incidents.SelectMany(item => item.Relations.Select(relation => (relation.IncidentId, item)))
+            .ToLookup(pair => pair.IncidentId, pair => pair.item, StringComparer.OrdinalIgnoreCase);
+        _incidentsByPath = incidents.ToLookup(item => item.SourcePath ?? "", StringComparer.OrdinalIgnoreCase);
         _byCountry = incidents
             .SelectMany(incident => incident.CountryIds.Select(countryId => new { CountryId = countryId, Incident = incident }))
             .GroupBy(item => item.CountryId, StringComparer.OrdinalIgnoreCase)
@@ -42,6 +59,10 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public IReadOnlyList<SourceReference> Sources { get; }
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; }
     public IReadOnlyList<string> LoadErrors { get; }
+    public bool IsFixture => File.Exists(Path.Combine(RepositoryRoot, ContentFixture.MarkerFile));
+
+    private static Dictionary<string, T> FirstByKey<T>(IEnumerable<T> rows, Func<T, string> key) =>
+        rows.DistinctBy(key, StringComparer.OrdinalIgnoreCase).ToDictionary(key, StringComparer.OrdinalIgnoreCase);
 
     public static string FindRepositoryRoot(string? startDirectory = null)
     {
@@ -64,7 +85,12 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         throw new DirectoryNotFoundException("Could not find the World.GOV repository root. Pass --root <path>.");
     }
 
-    public static ContentCatalog Load(string repositoryRoot)
+    public static ContentCatalog Load(string repositoryRoot) => Load(repositoryRoot, false, out _, out _);
+
+    internal static ContentCatalog LoadMeasured(string repositoryRoot, out TimeSpan schemaTime, out TimeSpan indexTime) =>
+        Load(repositoryRoot, true, out schemaTime, out indexTime);
+
+    private static ContentCatalog Load(string repositoryRoot, bool measure, out TimeSpan schemaTime, out TimeSpan indexTime)
     {
         var root = Path.GetFullPath(repositoryRoot);
         var countriesRoot = Path.Combine(root, "countries");
@@ -76,9 +102,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var standards = new List<StandardDocument>();
         var sources = new List<SourceReference>();
         var errors = new List<string>();
-        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"));
-        var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"));
-        var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"));
+        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure);
+        var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure);
+        var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure);
 
         foreach (var directory in Directory.EnumerateDirectories(countriesRoot).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
@@ -182,14 +208,24 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         }
 
         var websiteLocales = WebsiteTranslations.Load(root, errors);
-        return new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, errors);
+        schemaTime = countrySchema.ValidationTime + incidentSchema.ValidationTime + sourceSchema.ValidationTime;
+        var indexStart = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, errors);
+        indexTime = measure ? System.Diagnostics.Stopwatch.GetElapsedTime(indexStart) : TimeSpan.Zero;
+        return catalog;
     }
 
     public IReadOnlyCollection<GovernmentIncident> GetByCountry(string countryId) =>
         _byCountry.TryGetValue(countryId, out var incidents) ? incidents : [];
 
-    public GovernmentIncident? FindById(string incidentId) =>
-        Incidents.FirstOrDefault(incident => string.Equals(incident.Id, incidentId, StringComparison.OrdinalIgnoreCase));
+    public GovernmentIncident? FindById(string incidentId) => _incidentsById.GetValueOrDefault(incidentId);
+
+    public CountryDefinition? FindCountry(string countryId) => _countriesById.GetValueOrDefault(countryId);
+
+    internal bool HasStandard(string countryId, string standardId) => _standardsByCountry.Contains($"{countryId}:{standardId}");
+
+    public IEnumerable<GovernmentIncident> GetIncomingRelations(string incidentId) =>
+        _incomingRelations[incidentId].DistinctBy(incident => incident.Id, StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<VirtualCommit> GetHistory(string countryId) =>
         VirtualHistoryBuilder.Create(GetByCountry(countryId));
@@ -202,23 +238,21 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         {
             var byCountry = GetByCountry(entityId);
             if (byCountry.Count > 0) return VirtualHistoryBuilder.Create(byCountry);
-            return Incidents.Where(item => string.Equals(item.SourcePath, entityId, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(item => new[] { item }.Concat(Incidents.Where(other => other.Relations.Any(relation => string.Equals(relation.IncidentId, item.Id, StringComparison.OrdinalIgnoreCase)))))
+            return _incidentsByPath[entityId]
+                .SelectMany(item => new[] { item }.Concat(_incomingRelations[item.Id]))
                 .DistinctBy(item => item.Id)
                 .OrderBy(item => item.Date)
                 .Select(VirtualHistoryBuilder.Create)
                 .ToArray();
         }
 
-        var related = Incidents.Where(item => item.Id == incident.Id ||
-                item.Relations.Any(relation => string.Equals(relation.IncidentId, incident.Id, StringComparison.OrdinalIgnoreCase)) ||
-                incident.Relations.Any(relation => string.Equals(relation.IncidentId, item.Id, StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(item => item.Date);
+        var related = new[] { incident }.Concat(_incomingRelations[incident.Id])
+            .Concat(incident.Relations.Select(relation => FindById(relation.IncidentId)).OfType<GovernmentIncident>())
+            .DistinctBy(item => item.Id, StringComparer.OrdinalIgnoreCase);
         return VirtualHistoryBuilder.Create(related);
     }
 
-    public SourceReference? FindSource(string sourceId) => Sources.FirstOrDefault(source =>
-        string.Equals(source.Id, sourceId, StringComparison.OrdinalIgnoreCase));
+    public SourceReference? FindSource(string sourceId) => _sourcesById.GetValueOrDefault(sourceId);
 
     public IReadOnlyList<PublishedSource> GetSourceRegistry() => Sources
         .Select(source => new PublishedSource
@@ -232,7 +266,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             PublishedDate = source.PublishedDate,
             AccessedDate = source.AccessedDate,
             Notes = source.Notes,
-            IncidentIds = Incidents.Where(incident => incident.Historical.Sources.Contains(source.Id, StringComparer.OrdinalIgnoreCase))
+            IncidentIds = _incidentsBySource[source.Id]
                 .Select(incident => incident.Id).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(id => id, StringComparer.Ordinal).ToArray()
         })
         .OrderBy(source => source.Id, StringComparer.OrdinalIgnoreCase)

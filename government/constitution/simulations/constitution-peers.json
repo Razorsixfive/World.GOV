@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "constitution-peers",
+  "title": "The Uncoordinated Desks",
+  "effective": "2100-01-01",
+  "opening": {
+    "id": "peer-charter",
+    "systems": [
+      "Anarchy"
+    ],
+    "institutions": [
+      "shared-records"
+    ],
+    "laws": [],
+    "requiredCeremonies": [],
+    "offices": [
+      {
+        "id": "desk",
+        "role": "Peer",
+        "institution": "shared-records",
+        "grants": [
+          {
+            "power": "Ceremony",
+            "scope": "desk"
+          }
+        ]
+      }
+    ]
+  },
+  "officeholders": [
+    {
+      "office": "desk",
+      "person": "sim-desk"
+    }
+  ],
+  "historicalIncidents": [],
+  "patterns": [],
+  "commands": [
+    {
+      "id": "unassigned-executive",
+      "effective": "2100-01-02",
+      "action": "UsePower",
+      "actor": "sim-desk",
+      "grant": {
+        "power": "Executive",
+        "scope": "central"
+      }
+    },
+    {
+      "id": "local-ceremony",
+      "effective": "2100-01-02",
+      "action": "UsePower",
+      "actor": "sim-desk",
+      "grant": {
+        "power": "Ceremony",
+        "scope": "desk"
+      }
+    }
+  ]
+}

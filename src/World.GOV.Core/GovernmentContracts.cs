@@ -152,6 +152,8 @@ public sealed record AdministrativeDecision(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public InstitutionalFinding? Finding { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ConstitutionalTransition? ConstitutionalTransition { get; init; }
 }
 
 public sealed record InstitutionalLink(string From, string To, string Kind);
@@ -204,8 +206,12 @@ public sealed record OperationContext(AdministrativeCase Case, AdministrativeEve
     public IReadOnlyList<AdministrativeDecision> History { get; init; } = [];
     public IReadOnlyList<InstitutionalFinding> PriorTrustReviews { get; init; } = [];
     public IReadOnlyList<IntelligenceDesk> Desks { get; init; } = [];
+    public ConstitutionalTransition? ConstitutionalTransition { get; init; }
 }
-public sealed record OperationOutcome(AdministrativeCase Case, string Explanation, InstitutionalFinding? Finding = null);
+public sealed record OperationOutcome(AdministrativeCase Case, string Explanation, InstitutionalFinding? Finding = null)
+{
+    public ConstitutionalTransition? ConstitutionalTransition { get; init; }
+}
 
 /// <summary>Reviewed, compile-time extensions only. Manifests cannot load executable code.</summary>
 public interface IAdministrativeOperation

@@ -59,6 +59,10 @@
       "operation": "justification.issue",
       "nextAgency": "MOT",
       "nextEvent": "signal.deny"
+    },
+    {
+      "eventType": "constitution.review",
+      "operation": "constitution.review"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",

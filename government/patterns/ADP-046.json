@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "ADP-046",
+  "name": "Parliamentary Confidence Health Check",
+  "classification": "Fictional constitutional simulation",
+  "intent": "The legislature counts support against the confidence threshold.",
+  "motivation": "The legislature counts support against the confidence threshold.",
+  "applicability": "Reviewed constitutional simulations.",
+  "policies": [],
+  "concept": "Quorum and leadership replacement",
+  "diagnostic": "ExecutiveHealthCheckFailed",
+  "behavior": "The legislature counts support against the confidence threshold.",
+  "example": "review.Record(\"ExecutiveHealthCheckFailed\");",
+  "fictionalOutcome": "Institutional stability remains operational pending replacement.",
+  "actualConsequence": "A failed motion vacates the cabinet and records the outgoing officeholder.",
+  "failureMode": "The next administration has to be chosen before the cabinet can act.",
+  "verification": "Open the linked simulation and inspect the recorded decisions.",
+  "agencies": [
+    "DOJ"
+  ],
+  "relatedPatterns": [
+    "ADP-020",
+    "ADP-045"
+  ],
+  "scenarios": [
+    "constitution-federal-coalition"
+  ]
+}
