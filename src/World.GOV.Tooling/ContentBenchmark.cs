@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using World.GOV.Core;
 using World.GOV.Core.Government;
 
 namespace World.GOV.Tooling;
@@ -9,9 +10,20 @@ public static class ContentBenchmark
 {
     public static void ValidateFixture(string root, ContentCatalog content, GovernmentCatalog government)
     {
+        RequireFixture(content);
+        ValidateFixture(root, content, government, ContentValidator.Validate(content));
+    }
+
+    private static void RequireFixture(ContentCatalog content)
+    {
         if (!content.IsFixture) throw new InvalidOperationException("The generated fixture marker is missing.");
-        var issues = ContentValidator.Validate(content);
-        if (issues.Count != 0)
+    }
+
+    private static void ValidateFixture(string root, ContentCatalog content, GovernmentCatalog government,
+        IReadOnlyList<ValidationIssue> semanticIssues)
+    {
+        var issues = semanticIssues.Concat(ContentValidator.ValidateGeography(content)).ToArray();
+        if (issues.Length != 0)
             throw new InvalidDataException(string.Join(Environment.NewLine, issues.Select(i => $"{i.Code} {i.FilePath}: {i.Message}")));
         government.ThrowIfInvalid();
 
@@ -44,11 +56,10 @@ public static class ContentBenchmark
         {
             ContentLoadTimings timings = default;
             var (content, load) = Measure(() => ContentCatalog.LoadMeasured(fixtureRoot, out timings));
+            RequireFixture(content);
             var (issues, semantic) = Measure(() => ContentValidator.Validate(content));
-            if (issues.Count != 0)
-                throw new InvalidDataException(string.Join(Environment.NewLine, issues.Select(i => $"{i.Code} {i.FilePath}: {i.Message}")));
             var government = GovernmentCatalog.LoadForContent(content);
-            ValidateFixture(fixtureRoot, content, government);
+            ValidateFixture(fixtureRoot, content, government, issues);
             var (edges, resolve) = Measure(() => content.Incidents.Sum(i => i.CountryIds.Count(id => content.FindCountry(id) is not null) +
                 i.Historical.Sources.Count(id => content.FindSource(id) is not null) + i.Relations.Count(r => content.FindById(r.IncidentId) is not null)));
             var (timelineRows, timelines) = Measure(() => content.Countries.Sum(c => content.GetHistory(c.Id).Count));
@@ -59,7 +70,16 @@ public static class ContentBenchmark
             var simulation = new GovernmentEngine(government).Run(new(), ContentFixture.Scenario, ContentFixture.Epoch, demonstration: true).State;
             var package = GovernmentArchive.Pack(simulation, government);
             var (state, stateLoad) = Measure(() => GovernmentArchive.Unpack(package.Index, key => package.Files[key], government, schema));
-            var (output, export) = Measure(() => StaticSiteExporter.ExportFixture(content, government, state));
+            double searchIndex = 0, timelineIndex = 0;
+            var (output, export) = Measure(() => StaticSiteExporter.ExportFixture(content, government, state,
+                measureIndexes: (search, timeline) => (searchIndex, timelineIndex) = (search, timeline)));
+            var (projections, projectionMs) = Measure(() => Project(content));
+            var projectionHash = GovernmentArchive.Hash(JsonSerializer.Serialize(projections));
+            var duplicateCatalog = content.WithDrafts([.. content.Incidents, content.Incidents[^1]], content.Standards,
+                content.Sources, content.WebsiteLocales, content.HistoricalDatasets);
+            var (duplicateIssues, duplicateMs) = Measure(() => ContentValidator.Validate(duplicateCatalog));
+            if (duplicateIssues.Count(issue => issue.Code == "GOVDATA005") != 1)
+                throw new InvalidDataException("Scale validation did not detect the injected duplicate incident ID.");
             var (partitionRows, partition) = Measure(() => ReadCasePartition(output));
             var artifactBytes = Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
             string[] dataPaths = ["manifest.json", "locales/index.json", "catalog/landing.json"];
@@ -68,11 +88,24 @@ public static class ContentBenchmark
             runs.Add(new(name, load, timings.SchemaMs, timings.IndexMs, semantic, resolve,
                 timelines, countryLookup, incidentFilter, dateFilter, stateLoad, partition, export, artifactBytes, landingBytes,
                 process.PeakWorkingSet64, edges, timelineRows, countryRows, filterRows, dateRows, partitionRows, output,
-                timings.FileReadMs, timings.ParseMs, timings.DeserializeMs));
+                timings.FileReadMs, timings.ParseMs, timings.DeserializeMs, searchIndex, timelineIndex, projectionMs,
+                content.HistoricalDatasets.Count, projections.Count(row => row.HasPossibleCoverageGap), projectionHash, duplicateMs));
         }
 
         return new(info.Profile, info.Seed, info.Countries, info.Incidents, RuntimeInformation.OSDescription,
             RuntimeInformation.FrameworkDescription, RuntimeInformation.ProcessArchitecture.ToString(), Environment.ProcessorCount, runs);
+    }
+
+    private static HistoricalState[] Project(ContentCatalog catalog)
+    {
+        HistoricalQuery.TryParse("1400", out var year);
+        HistoricalQuery.TryParse("1400-05-01", out var day);
+        return catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).SelectMany(country =>
+        {
+            var dataset = catalog.FindHistoricalDataset(country.Id) ?? new HistoricalDataset { CountryId = country.Id };
+            var incidents = catalog.GetByCountry(country.Id);
+            return new[] { HistoricalProjection.AsOf(dataset, incidents, year!), HistoricalProjection.AsOf(dataset, incidents, day!) };
+        }).ToArray();
     }
 
     private static int ReadCasePartition(string output)
@@ -100,4 +133,6 @@ public sealed record ContentBenchmarkPass(string Pass, double LoadMs, double Sch
     double ResolveReferencesMs, double TimelinesMs, double CountryLookupMs, double IncidentFilterMs, double DateFilterMs,
     double GovernmentArchiveLoadMs, double RegistryPartitionMs, double ExportMs, long ArtifactBytes, long LandingDataBytes,
     long PeakWorkingSetBytes, int ResolvedReferences, int TimelineRows, int CountryRows, int IncidentFilterRows,
-    int DateFilterRows, int CasePartitionRows, string Output, double FileReadMs, double ParseMs, double DeserializeMs);
+    int DateFilterRows, int CasePartitionRows, string Output, double FileReadMs, double ParseMs, double DeserializeMs,
+    double SearchIndexMs, double TimelineIndexMs, double HistoricalProjectionMs, int HistoricalDatasets,
+    int ProjectionsWithCoverageGaps, string HistoricalProjectionHash, double DuplicateValidationMs);

@@ -6,11 +6,23 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 
 const [webRoot, executable, screenshots] = process.argv.slice(2);
 if (!webRoot || !executable) throw Error("Usage: node scripts/Test-InstitutionalPortal.mjs <published-wwwroot> <chromium-executable> [screenshots-directory]");
 const root = path.resolve(webRoot);
 const prefix = "/World.GOV/";
+const canonicalPages = process.env.WORLDGOV_BROWSER_CANONICAL_PAGES === "1";
+if (canonicalPages) {
+    const index = readFileSync(path.join(root, "index.html"));
+    assert.ok(index.includes('<base href="/World.GOV/" />'), "Pages base path is missing");
+    assert.deepEqual(readFileSync(path.join(root, "404.html")), index, "Pages fallback shell differs from the entry point");
+    for (const [extension, decompress] of [["br", brotliDecompressSync], ["gz", gunzipSync]]) {
+        const variant = path.join(root, "index.html." + extension);
+        if (existsSync(variant))
+            assert.deepEqual(decompress(readFileSync(variant)), index, "Pages compressed shell differs from the entry point: " + extension);
+    }
+}
 const scaleData = process.env.WORLDGOV_BROWSER_SCALE_DATA;
 const dataRoot = path.resolve(scaleData || path.join(root, "data"));
 const legacyRoot = process.env.WORLDGOV_BROWSER_LEGACY_DATA && path.resolve(process.env.WORLDGOV_BROWSER_LEGACY_DATA);
@@ -19,7 +31,11 @@ const json = file => JSON.parse(readFileSync(path.join(dataRoot, file), "utf8"))
 if (scaleData && json("build-report.json").statusSource !== "Synthetic fixture export")
     throw Error("The scale benchmark requires an isolated synthetic export.");
 const firstRecord = family => json("government/" + json("government/" + family + "/index.json").pages[0].path)[0];
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml" };
+const registryIndex = "catalog/territorial-registry.json";
+const registryGeometry = "catalog/territorial-reference.geojson";
+const mapReady = 'document.querySelector(".registry-canvas[data-ready=true]")';
+const hasRegistry = json("manifest.json").datasets.includes(registryIndex);
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".geojson": "application/geo+json", ".svg": "image/svg+xml" };
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
 const server = http.createServer(async (request, response) => {
@@ -37,6 +53,24 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/history/DK.json" && fixtureMode === "invalid-history") {
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify({ schemaVersion: 1, countryId: "DK", periods: [null], transitions: [] }));
+        return;
+    }
+    if (asset === "data/manifest.json" && ["legacy-registry", "missing-geometry"].includes(fixtureMode)) {
+        const manifest = json("manifest.json");
+        manifest.datasets = manifest.datasets.filter(dataset =>
+            dataset !== registryGeometry && (fixtureMode !== "legacy-registry" || dataset !== registryIndex));
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (asset === "data/" + registryGeometry && fixtureMode === "invalid-geometry") {
+        response.setHeader("Content-Type", "application/geo+json");
+        response.end(JSON.stringify({ type: "FeatureCollection", features: [] }));
+        return;
+    }
+    if (asset === "data/" + registryIndex && fixtureMode === "invalid-registry") {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ schemaVersion: 1, source: "natural-earth", areas: [null], places: [] }));
         return;
     }
     if (asset === "data/catalog/incidents.json" && fixtureMode === "invalid-search") {
@@ -61,14 +95,15 @@ const server = http.createServer(async (request, response) => {
     const allowedRoot = dataRequest
         ? (fixtureMode === "legacy-history" && legacyRoot || fixtureMode === "revision-44" && revision44Root || dataRoot)
         : root;
-    const file = path.resolve(allowedRoot, dataRequest ? asset.slice(5) : path.extname(asset) ? asset : "index.html");
+    const file = path.resolve(allowedRoot, dataRequest ? asset.slice(5) : path.extname(asset) ? asset
+        : canonicalPages && asset ? "404.html" : "index.html");
     const relative = path.relative(allowedRoot, file);
     if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(file)) {
         response.writeHead(404).end();
         return;
     }
     response.setHeader("Content-Type", types[path.extname(file)] ?? "application/octet-stream");
-    if (!path.extname(asset)) { response.end(readFileSync(file, "utf8").replace('<base href="/" />', '<base href="/World.GOV/" />')); return; }
+    if (!canonicalPages && !path.extname(asset)) { response.end(readFileSync(file, "utf8").replace('<base href="/" />', '<base href="/World.GOV/" />')); return; }
     if (scaleData) response.setHeader("Cache-Control", dataRequest && !new URL(request.url, "http://localhost").searchParams.has("v")
         ? "no-store" : "public, max-age=3600");
     createReadStream(file).on("error", () => response.destroy()).pipe(response);
@@ -123,7 +158,12 @@ async function waitFor(expression) {
         if (await evaluate(`Boolean((${expression}))`)) return;
         await delay(100);
     }
-    throw Error("Portal did not render " + expression + " at " + await evaluate("location.href + ' focus: ' + document.activeElement.outerHTML.slice(0, 250)"));
+    const state = await evaluate(`({
+        url: location.href,
+        focus: document.activeElement.outerHTML.slice(0, 250),
+        messages: [...document.querySelectorAll("main [role=alert], main [role=status]")].map(node => node.textContent.trim()).slice(0, 6)
+    })`);
+    throw Error("Portal did not render " + expression + ": " + JSON.stringify({ ...state, javascriptErrors }));
 }
 function printLanding() {
     const requests = received.filter(r => r.url.startsWith(origin + prefix + "data/") && r.timing?.requestTime > 0);
@@ -142,7 +182,7 @@ async function check() {
         const previousDocument = await evaluate("performance.timeOrigin");
         const { loaderId } = await command("Page.navigate", { url: origin + prefix + route });
         if (loaderId) await waitFor(`performance.timeOrigin !== ${previousDocument}`);
-        await waitFor("document.querySelector('main h1') && !document.querySelector('.boot-screen, .dataset-loading, main > [role=status]')");
+        await waitFor("document.querySelector('main h1') && !document.querySelector('.boot-screen, .dataset-loading, main > [role=status]:not(.notice)')");
         await waitFor("document.readyState === 'complete' && document.querySelectorAll('#site-language option').length > 1");
     };
     const open = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
@@ -168,13 +208,35 @@ async function check() {
             await command("Emulation.setCPUThrottlingRate", { rate: 2 });
         }
         await command("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
-        const countries = json("manifest.json").countries;
+        const { countries, datasets } = json("manifest.json");
         const country = countries[0];
         const incident = json(`incidents/${country}.json`)[0].id;
         const time = async run => {
             const start = performance.now();
             await run();
             return Math.round(performance.now() - start);
+        };
+        const resourceMetrics = timings => ({
+            requests: timings.length, networkRequests: timings.filter(([, transfer]) => transfer > 0).length,
+            transferred: timings.reduce((sum, [, transfer]) => sum + transfer, 0),
+            decoded: timings.reduce((sum, [, , decoded]) => sum + decoded, 0),
+            paths: timings.map(([url]) => url)
+        });
+        const dataResources = `performance.getEntriesByType('resource').filter(entry =>
+            entry.name.startsWith(location.origin + '/World.GOV/data/'))`;
+        const dataTimings = () => evaluate(`${dataResources}.map(entry =>
+            [new URL(entry.name).pathname.split('/data/')[1], entry.transferSize, entry.decodedBodySize])`);
+        const routes = {};
+        const route = async (name, run, expected) => {
+            const count = (await dataTimings()).length;
+            const ms = await time(async () => {
+                await run();
+                if (expected?.length) await waitFor(`${dataResources}.length >= ${count + expected.length}`);
+            });
+            const data = resourceMetrics((await dataTimings()).slice(count));
+            if (expected) assert.deepEqual([...data.paths].sort(), [...expected].sort(), `${name} data dependencies`);
+            routes[name] = { ms, ...data };
+            return ms;
         };
         const landing = async () => {
             received.length = 0;
@@ -185,53 +247,55 @@ async function check() {
             });
             const responses = received.filter(r => r.url.startsWith(origin + prefix + "data/"));
             assert.ok(responses.every(r => r.status === 200));
-            const timings = await evaluate(`performance.getEntriesByType('resource').filter(entry =>
-                entry.name.includes('/data/')).map(entry => [entry.transferSize, entry.decodedBodySize])`);
+            const data = resourceMetrics(await dataTimings());
+            assert.deepEqual([...data.paths].sort(), ["catalog/landing.json", "locales/index.json", "manifest.json"]);
+            assert.equal(responses.length, 3);
             return { homeMs, startupMs: await evaluate("performance.getEntriesByType('resource').find(entry => entry.name.includes('/data/manifest.json'))?.startTime"),
-                requests: responses.length, networkRequests: timings.filter(([transfer]) => transfer > 0).length,
-                transferred: timings.reduce((sum, [transfer]) => sum + transfer, 0),
-                decoded: timings.reduce((sum, [, decoded]) => sum + decoded, 0) };
+                ...data };
         };
         const cold = await landing();
         const warm = await landing();
-        const directoryMs = await time(async () => {
+        const directoryMs = await route("directory", async () => {
             await navigate("countries");
             const expected = json("manifest.json").datasets.includes("catalog/landing.json") ? Math.min(countries.length, 24) : countries.length;
             await waitFor(`document.querySelectorAll('.country-card').length === ${expected}`);
-        });
-        const countryMs = await time(async () => {
+        }, ["manifest.json", "catalog/countries.json"]);
+        const countryMs = await route("country", async () => {
             await open(`.country-card a[href="country/${country}"]`);
             await waitFor(`document.querySelector('main h1')?.textContent.includes('${country}') && document.querySelector('.incident-row')`);
-        });
-        const incidentMs = await time(async () => {
+        }, ["manifest.json", `incidents/${country}.json`]);
+        const incidentMs = await route("incident", async () => {
             await navigate("incident/" + incident);
             await waitFor("document.querySelector('.sources-panel .source-row')");
         });
-        const historyMs = await time(async () => {
+        const historyMs = await route("historicalState", async () => {
             await navigate("history/state?country=" + country + "&at=1400");
             await waitFor("document.querySelector('.historical-result')");
-        });
-        const searchMs = await time(async () => {
+            if (datasets.includes(`history/${country}.json`)) {
+                await waitFor(`document.querySelector('.historical-result').textContent.includes('Synthetic later period')`);
+            }
+        }, ["manifest.json", ...datasets.filter(path => path === `history/${country}.json`)]);
+        const searchMs = await route("search", async () => {
             await navigate("incidents");
             await waitFor("document.querySelector('.incident-table-row')");
-        });
-        const incidentFilterMs = await time(async () => {
+        }, ["manifest.json", "catalog/incidents.json"]);
+        const incidentFilterMs = await route("incidentFilter", async () => {
             await field(".filter-search input", incident, "input");
             await waitFor(`document.querySelectorAll('.incident-table-row').length === 1 &&
                 document.querySelector('.incident-table-row').getAttribute('href') === 'incident/${incident}'`);
-        });
+        }, []);
         await field(".filter-search input", "", "input");
         await waitFor("document.querySelectorAll('.incident-table-row').length > 1");
-        const dateFilterMs = await time(async () => {
+        const dateFilterMs = await route("dateFilter", async () => {
             await field(".filter-year input", "900", "input");
             await waitFor("document.querySelector('.incident-table-row .incident-date')?.textContent.includes('900')");
-        });
+        }, []);
         const queue = await evaluate("document.documentElement.scrollWidth");
         assert.ok(queue <= viewport[0] + 1, "The synthetic incident list overflows.");
-        const timelineMs = await time(async () => {
+        const timelineMs = await route("timeline", async () => {
             await navigate("history");
             await waitFor("document.querySelector('.timeline-entry')");
-        });
+        }, ["manifest.json", "catalog/timeline.json"]);
         if (json("manifest.json").datasets.includes("catalog/landing.json") && countries.length > 24) {
             const first = await evaluate("document.querySelector('.timeline-entry a').getAttribute('href')");
             await evaluate("document.querySelector('.timeline-panel .pagination button:last-child').focus()");
@@ -243,6 +307,44 @@ async function check() {
             await open(".pagination button:last-child");
             await waitFor(`!document.querySelector('.country-card a[href="country/${country}"]')`);
             assert.equal(await evaluate("document.querySelectorAll('.country-card').length"), 24);
+        }
+        let registryMs;
+        if (hasRegistry) {
+            registryMs = await route("registry", async () => {
+                await navigate("registry");
+                await waitFor(`${mapReady} && document.querySelector('.registry-area')`);
+            }, ["manifest.json", registryIndex, registryGeometry]);
+            await route("registryPlace", async () => {
+                await navigate("registry?area=XAA&at=-0600");
+                await waitFor(`${mapReady} && document.querySelector('.registry-places a[href="incident/QAA-0600-001"]')`);
+            }, ["manifest.json"]);
+            await route("registryFallback", async () => {
+                await navigate("registry?area=country-QAB");
+                await waitFor(`document.querySelector('[data-area=country-QAB][aria-pressed=true]') &&
+                    document.querySelector('.registry-selection').textContent.includes('Reference geography is unavailable') &&
+                    document.querySelector('.registry-selection a[href="country/QAB"]')`);
+                if (datasets.includes("history/QAB.json")) await waitFor("document.querySelector('.registry-periods')");
+            }, ["manifest.json", ...datasets.filter(path => path === "history/QAB.json")]);
+            assert.ok(await evaluate(`document.documentElement.scrollWidth <= ${viewport[0] + 1}`), "The synthetic registry overflows.");
+            assert.ok(await evaluate("document.querySelectorAll('.registry-area').length <= 12"), "The registry list did not paginate.");
+        }
+        let governmentMetadata = ["government/manifest.json", "government/agencies.json"];
+        for (const family of ["cases", "reports"]) {
+            const index = json(`government/${family}/index.json`);
+            if (index.pages.length < 2) continue;
+            const notice = "main .notice-info:has(> button)";
+            const pager = notice + " > button";
+            await route(`${family}FirstPage`, async () => {
+                await navigate(`government/${family}`);
+                await waitFor(`document.querySelector('${notice}')?.textContent.includes('${index.pages[0].count} /')`);
+            }, ["manifest.json", ...governmentMetadata, `government/${family}/index.json`, "government/" + index.pages[0].path]);
+            governmentMetadata = [];
+            await route(`${family}NextPage`, async () => {
+                await open(pager);
+                const loaded = index.pages[0].count + index.pages[1].count;
+                await waitFor(index.pages.length === 2 ? `!document.querySelector('${pager}')` :
+                    `document.querySelector('${notice}')?.textContent.includes('${loaded} /')`);
+            }, ["government/" + index.pages[1].path]);
         }
         assert.deepEqual(javascriptErrors, []);
         const { processInfo } = await command("SystemInfo.getProcessInfo", {}, null);
@@ -257,7 +359,7 @@ async function check() {
                 Number(readFileSync(`/proc/${id}/status`, "utf8").match(/^VmHWM:\s+(\d+)/m)?.[1]) * 1024));
         }
         console.log(JSON.stringify({ countries: countries.length, viewport: viewport.join("x"), constrained, cold, warm,
-            directoryMs, countryMs, incidentMs, historyMs, timelineMs, searchMs, incidentFilterMs, dateFilterMs, rendererPeakBytes }));
+            directoryMs, countryMs, incidentMs, historyMs, timelineMs, searchMs, incidentFilterMs, dateFilterMs, registryMs, routes, rendererPeakBytes }));
         return;
     }
     if (process.env.WORLDGOV_BROWSER_MEASURE === "1") {
@@ -275,11 +377,16 @@ async function check() {
     };
     const historyRoutes = ["history/state", "history/state?country=DK", "history/state?country=DK&at=1849-06-05",
         "history/state?country=DE&at=1949-05-23&compare=1990-10-03"];
+    const registryRoutes = hasRegistry ? ["registry", "registry?area=DEU&region=Europe&at=1949-05-23",
+        "registry?area=SAH&region=Africa"] : [];
+    const publishedCase = firstRecord("cases");
+    const caseRoutes = (canonicalPages ? [publishedCase.id] : ["APP-001", "INT-001", "EFF-001", "LAW-001"])
+        .map(id => "government/cases/" + id);
     const routes = ["", "start", "countries", "country/DK", "country/DE", "history", ...historyRoutes, "incidents",
+        ...registryRoutes, ...(canonicalPages ? ["incident/DE-1989-001"] : []),
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
-        "government/cases", "government/cases/APP-001", "government/cases/INT-001", "government/cases/EFF-001",
-        "government/cases/LAW-001", "government/cases/" + firstRecord("cases").publicReference, "government/activity", "government/reports",
+        "government/cases", ...caseRoutes, "government/cases/" + publishedCase.publicReference, "government/activity", "government/reports",
         "government/reports/" + firstRecord("reports").id, "government/investigations", "government/budgets",
         "government/deadlines", "government/news", "government/transparency",
         "government/documents/" + firstRecord("documents").id, "government/revolutions", "government/community",
@@ -301,6 +408,110 @@ async function check() {
             audit(result.actual <= width + 1, `${route || "/"} ${locale} ${variant} ${width}×${height}: ${result.actual}px (${result.offender})`);
         }
     };
+    const dataPathsSince = start => received.slice(start).map(response => new URL(response.url).pathname)
+        .filter(route => route.startsWith(prefix + "data/")).map(route => route.slice(prefix.length + 5)).sort();
+    const checkRegistry = async () => {
+        await dimensions(1440, 900);
+        const start = received.length;
+        const startedAt = performance.now();
+        await go("registry");
+        await waitFor(mapReady);
+        console.log("Registry map ready:", Math.round(performance.now() - startedAt), "ms from page navigation");
+        const registryPaths = dataPathsSince(start);
+        audit(JSON.stringify(registryPaths) === JSON.stringify([registryGeometry, registryIndex, "locales/index.json", "manifest.json"]),
+            "Registry requested unrelated data: " + registryPaths.join(", "));
+        audit(received.slice(start).some(response => new URL(response.url).pathname.endsWith("/js/territorial-map.js")),
+            "Registry renderer was not requested by its route");
+        for (const [locale, title] of [["en-US", "Territorial Registry"], ["da-DK", "Territorialregister"]]) {
+            await field("#site-language", locale);
+            await waitFor(`document.querySelector('main').lang === '${locale}' && document.querySelector('main h1').textContent === '${title}'`);
+        }
+        await checkWidths("registry", "da-DK", "map and list");
+        await field("#registry-region", "Europe");
+        await field("#registry-date", "1949-05-23");
+        await open(".registry-filters button");
+        await waitFor("location.search.includes('region=Europe') && location.search.includes('at=1949-05-23')");
+        await waitFor(mapReady);
+        await evaluate("document.querySelector('.registry-canvas').focus()");
+        audit(await evaluate("getComputedStyle(document.activeElement).outlineStyle !== 'none'"), "Map keyboard focus has no outline");
+        await command("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36 });
+        await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Home", code: "Home" });
+        await enter();
+        await waitFor("document.querySelector('[data-area=DNK][aria-pressed=true]')");
+        await waitFor("document.querySelector('.registry-map-cursor').textContent.includes('Danmark')");
+        const { nodes } = await command("Accessibility.getFullAXTree");
+        audit(nodes.some(node => node.name?.value.includes("Danmark") && node.role?.value.includes("button") &&
+            node.properties?.some(property => property.name === "pressed" && property.value.value === "true")),
+            "The area list did not expose the selected area in the accessibility tree");
+        await open('[data-area="DEU"]');
+        await waitFor(`document.querySelector('[data-area=DEU][aria-pressed=true]') && document.querySelector('.registry-places a[href="incident/DE-1949-001"]')`);
+        audit(await evaluate(`document.querySelector('.registry-selection a[href="country/DE"]') && document.querySelector('.registry-selection a[href="history/state?country=DE&at=1949-05-23"]')`),
+            "Registry omitted the country or historical state link");
+        const reload = await evaluate("performance.timeOrigin");
+        await command("Page.reload");
+        await waitFor(`performance.timeOrigin !== ${reload} && document.querySelector('[data-area=DEU][aria-pressed=true]')`);
+        await waitFor(mapReady);
+        await waitFor(`document.querySelector('.registry-places a[href="incident/DE-1949-001"]')`);
+        await field("#registry-date", "1949-05-24");
+        await open(".registry-filters button");
+        await waitFor("document.querySelector('.registry-periods a')?.textContent.includes('Forbundsrepublikken før genforeningen') && !document.querySelector('.registry-places')");
+        await field("#registry-date", "0000");
+        await open(".registry-filters button");
+        await waitFor("document.querySelector('main [role=alert]')?.textContent.includes('gyldigt')");
+        audit(await evaluate("location.search.includes('at=1949-05-24')"), "An invalid date changed the active registry filter");
+        await dimensions(390, 844);
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+        await waitFor("matchMedia('(prefers-reduced-motion: reduce)').matches");
+        const point = await evaluate(`(() => {
+            const canvas = document.querySelector('.registry-canvas');
+            canvas.scrollIntoView({block:'center', behavior:'instant'});
+            const {left, top, width, height} = canvas.getBoundingClientRect();
+            const scale = Math.min((width-24)/82, (height-24)/43);
+            return {x:left+(width-82*scale)/2+(10+27)*scale, y:top+(height-43*scale)/2+(74-56)*scale};
+        })()`);
+        await command("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        await command("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await waitFor("document.querySelector('[data-area=DNK][aria-pressed=true]')");
+        await command("Emulation.setEmulatedMedia", { features: [] });
+        await go("registry?area=SWE&region=Europe");
+        await waitFor(`document.querySelector('.registry-selection a[href^="https://github.com/"]')`);
+        audit(!await evaluate(`!!document.querySelector('.registry-selection a[href^="country/"]')`), "Proposal displayed as a registered module");
+        await go("registry?area=SAH&region=Africa");
+        await waitFor("document.querySelector('.registry-selection .notice') && document.querySelector('[data-area=SAH][aria-pressed=true]')");
+        await go("registry?area=missing");
+        await waitFor("document.querySelector('.registry-selection [aria-live]')?.textContent.includes('ikke tilgængeligt')");
+        await open(".registry-directory .pagination button:last-child");
+        await waitFor("!document.querySelector('[data-area=DNK]')");
+        for (const mode of ["legacy-registry", "missing-geometry", "invalid-geometry", "invalid-registry"]) {
+            fixtureMode = mode;
+            const before = received.length;
+            await go("registry");
+            if (mode === "legacy-registry") {
+                await waitFor("document.querySelector('main > [role=status]')?.textContent.includes('ingen geografiske data')");
+                audit(!dataPathsSince(before).some(asset => asset.startsWith("catalog/territorial-")),
+                    "Older publication triggered a geography request");
+            } else if (mode === "missing-geometry") {
+                await waitFor("document.querySelector('.registry-map [role=status]') && document.querySelector('.registry-area')");
+                audit(!dataPathsSince(before).includes(registryGeometry), "An unadvertised geometry file was requested");
+            } else {
+                await waitFor("document.querySelector('main [role=alert] button')");
+                if (mode === "invalid-geometry")
+                    audit(await evaluate("!!document.querySelector('.registry-area')"), "Geometry failure disabled the equivalent list");
+                fixtureMode = "";
+                await open("main [role=alert] button");
+                await waitFor(mapReady);
+            }
+            fixtureMode = "";
+        }
+        if (screenshots) {
+            await dimensions(1440, 900);
+            await go(registryRoutes[1]);
+            await waitFor(mapReady);
+            await screenshot("danish-territorial-registry");
+            await dimensions(390, 844);
+            await screenshot("mobile-territorial-registry");
+        }
+    };
     const interactionOnly = process.env.WORLDGOV_BROWSER_INTERACTION_ONLY === "1";
     if (interactionOnly) {
         await go("");
@@ -315,10 +526,12 @@ async function check() {
         if (locale === "en-US") {
             printLanding();
             audit(!received.some(response => response.url.includes("/data/history/")), "Landing fetched constitutional history");
+            audit(!received.some(response => /territorial-(registry|reference|map)/.test(response.url)), "Landing fetched registry assets");
         }
         for (const route of routes) {
             await go(route);
-            if (route.includes("&at=")) await waitFor("document.querySelector('.historical-results')");
+            if (route.startsWith("history/") && route.includes("&at=")) await waitFor("document.querySelector('.historical-results')");
+            if (route.startsWith("registry")) await waitFor(mapReady);
             if (route === "history/state?country=DK") await waitFor("document.querySelector('.historical-entry')");
             await checkWidths(route, locale);
             if (route === historyRoutes[2]) {
@@ -356,10 +569,87 @@ async function check() {
                 await open(".view-switch button:last-child");
                 await waitFor("document.querySelector('.view-switch button:last-child').classList.contains('selected')");
                 audit(await evaluate("document.querySelector('.view-switch button:last-child').getAttribute('aria-pressed') === 'true'"), "Missing selected state: " + route);
+                audit(await evaluate("!!document.querySelector('.developer-panel[lang=en][dir=ltr] .diagnostic-box')"),
+                    "Developer diagnostics lost their English language boundary: " + route);
                 await checkWidths(route, locale, "developer");
             }
         }
         console.log(locale + ": " + routes.length + " route samples checked at " + (widths.length + 2) + " viewport sizes.");
+    }
+    if (canonicalPages) {
+        for (const locale of ["en-US", "da-DK"]) {
+            await dimensions(1280, 900);
+            await go("");
+            await field("#site-language", locale);
+            await waitFor(`document.querySelector('main').lang === '${locale}'`);
+            await open('[aria-controls="nav-history"]');
+            await open('#nav-history a[href="countries"]');
+            await waitFor("document.activeElement.id === 'main-content' && document.querySelector('.country-card')");
+            await open('main a[href="registry"]');
+            await waitFor(mapReady);
+            await open('[data-area="DEU"]');
+            await waitFor(`document.querySelector('.registry-selection a[href="country/DE"]')`);
+            await open('.registry-selection a[href="country/DE"]');
+            await waitFor(`document.querySelector('main a[href="history/state?country=DE"]')`);
+            const bornholmerLink = 'a[href="incident/DE-1989-001"]';
+            await waitFor(`document.querySelector('main ${bornholmerLink}')`);
+            await open(`main ${bornholmerLink}`);
+            await waitFor(`document.querySelector('main h1')?.textContent === 'The Berlin Wall Opens at Bornholmer Straße' &&
+                document.querySelector('.fact-summary')?.textContent.includes('opened the barrier') &&
+                document.querySelector('.public-note')?.textContent.includes('fictional release office') &&
+                document.querySelector('.sources-panel a[href$="mauerfall-337756"]') &&
+                document.querySelector('.sources-panel a[href$="wir-fluten-jetzt"]') &&
+                document.querySelector('.related-list a[href="incident/DE-1990-001"]')`);
+            audit(await evaluate(`Boolean(document.querySelector('.language-fallback-note')) === ${locale === "da-DK"}`),
+                locale + " Bornholmer Straße fallback notice");
+            await open('.related-list a[href="incident/DE-1990-001"]');
+            await waitFor(`document.querySelector('main h1')?.textContent === ${JSON.stringify(
+                locale === "da-DK" ? "Tysklands genforening" : "German Reunification")}`);
+            await go("incidents");
+            await waitFor("document.querySelector('.filter-search input')");
+            await field(".filter-search input", "Bornholmer", "input");
+            await waitFor(`document.querySelectorAll('.incident-table-row').length === 1 &&
+                document.querySelector('.incident-table-row')?.matches('${bornholmerLink}')`);
+            await go("history");
+            await waitFor("document.querySelector('.timeline-panel select option[value=\"country:DE\"]')");
+            await field(".timeline-panel select", "country:DE");
+            await waitFor(`document.querySelector('.timeline-entry ${bornholmerLink}')`);
+            await open(`.timeline-entry ${bornholmerLink}`);
+            await waitFor(`location.pathname.endsWith('/incident/DE-1989-001') && document.querySelector('.fact-summary')`);
+            await go("history/state?country=DE&at=1989-11-08&compare=1989-11-09");
+            await waitFor("document.querySelectorAll('.historical-result').length === 2");
+            audit(await evaluate(`(() => {
+                const [before, after] = document.querySelectorAll('.historical-result');
+                return !before.querySelector('${bornholmerLink}') && !!after.querySelector('${bornholmerLink}');
+            })()`), locale + " Bornholmer Straße historical date cutoff");
+            await go("country/DE");
+            await waitFor('document.querySelector(\'main a[href="history/state?country=DE"]\')');
+            await open('main a[href="history/state?country=DE"]');
+            await waitFor(`document.querySelector('.historical-entry a[href="history/state?country=DE&at=1949-05-24"]')`);
+            await open('.historical-entry a[href="history/state?country=DE&at=1949-05-24"]');
+            await waitFor(`document.querySelector('.historical-result a[href="incident/DE-1949-001"]')`);
+            await open('.historical-result a[href="incident/DE-1949-001"]');
+            await waitFor(`document.querySelector('.fact-panel') && document.querySelector('.public-note') &&
+                document.querySelector('.sources-panel a[href^="https:"]')`);
+
+            await open('header .brand');
+            await waitFor(`document.querySelector('.hero-actions a[href="government"]')`);
+            await open('.hero-actions a[href="government"]');
+            await waitFor(`document.querySelector('.government-status strong') && document.querySelector('main a[href="government/cases"]')`);
+            await open('main a[href="government/cases"]');
+            const caseLink = `.government-row a[href="government/cases/${publishedCase.id}"]`;
+            await waitFor(`document.querySelector('.government-filters') && document.querySelector('${caseLink}')`);
+            await open(caseLink);
+            await waitFor("document.querySelector('.government-mode input')");
+            await open(".government-mode input");
+            await waitFor("document.querySelector('main [lang=en] code')?.parentElement.textContent.includes('Canonical ID')");
+            await open('#government-sections a[href="government/reports"]');
+            await waitFor(`document.querySelector('.government-row a[href^="government/reports/"]')`);
+            await open('.government-row a[href^="government/reports/"]');
+            await waitFor(`document.querySelector('.government-report[lang=en][dir=ltr]') &&
+                document.querySelector('main article a[href^="government/cases/"]')`);
+        }
+        console.log("Canonical Pages visitor and fictional government journeys passed in English and Danish.");
     }
     {
         await dimensions(320, 844);
@@ -403,6 +693,7 @@ async function check() {
         await open("main [role=alert] button");
         await waitFor("document.querySelector('.historical-result')");
     }
+    if (hasRegistry) await checkRegistry();
     if (json("manifest.json").datasets.includes("catalog/landing.json")) {
         const pathsSince = start => received.slice(start).map(response => new URL(response.url).pathname)
             .filter(route => route.startsWith(prefix + "data/")).map(route => route.slice(prefix.length + 5)).sort();
@@ -433,8 +724,15 @@ async function check() {
         await evaluate("document.querySelector('.pagination button:last-child').focus()");
         await enter();
         await waitFor(`document.querySelector('.incident-table-row').getAttribute('href') !== ${JSON.stringify(firstResult)}`);
+        await waitFor("document.querySelector('.pagination [role=status]')?.textContent.includes('Side 2 /')");
+        audit(await evaluate("document.activeElement === document.querySelector('.pagination button:last-child')"),
+            "The incident pager lost keyboard focus while another page remained");
+        const unfilteredStatus = await evaluate("document.querySelector('.list-toolbar [role=status]')?.textContent");
         await field(".filter-panel select", "DE");
         await waitFor("!document.querySelector('.incident-table-row[href^=\"incident/DK-0965\"]') && document.querySelector('.incident-table-row[href^=\"incident/DE-\"]')");
+        audit(await evaluate(`document.querySelector('.list-toolbar [role=status]')?.textContent.includes('matchende hændelser') &&
+            document.querySelector('.list-toolbar [role=status]').textContent !== ${JSON.stringify(unfilteredStatus)}`),
+            "The incident filter did not update its Danish live result count");
         await navigate("history");
         await waitFor("document.querySelector('.timeline-entry')");
         await field(".timeline-panel select", "country:DE");
@@ -462,6 +760,13 @@ async function check() {
                 await waitFor(`document.querySelector(${JSON.stringify(selector)})`);
             }
             if (mode === "revision-44") await waitFor("document.querySelector('.historical-entry .historical-sources a')");
+            if (hasRegistry) {
+                const before = received.length;
+                await go("registry");
+                await waitFor("document.querySelector('main > .notice[role=status]')?.textContent.includes('Geography is unavailable')");
+                audit(!pathsSince(before).some(asset => asset.startsWith("catalog/territorial-")),
+                    "A pre-registry artifact triggered a geography request");
+            }
         }
         fixtureMode = "";
     }
@@ -485,7 +790,8 @@ async function check() {
         }
     }
     await field("input[type=search]", "", "input");
-    await waitFor("document.querySelectorAll('.government-pattern').length === 48");
+    const patternCount = json("government/patterns.json").length;
+    await waitFor(`document.querySelectorAll('.government-pattern').length === ${patternCount}`);
     await evaluate("document.querySelectorAll('.government-pattern, .government-pattern details').forEach(section => section.open = true)");
     await checkWidths("government/patterns", "da-DK", "expanded");
     await go("");
@@ -561,7 +867,7 @@ async function check() {
         await open(".view-switch button:last-child");
         await waitFor("document.querySelector('.developer-panel') !== null");
         await screenshot("danish-developer-view");
-        await dimensions(390, 844); await go("government/cases/INT-001"); await screenshot("mobile-case");
+        await dimensions(390, 844); await go(canonicalPages ? caseRoutes[0] : "government/cases/INT-001"); await screenshot("mobile-case");
     }
     for (const response of received.filter(r => r.status >= 400 && r.url.startsWith(origin + prefix))) {
         const relative = new URL(response.url).pathname.slice(prefix.length);

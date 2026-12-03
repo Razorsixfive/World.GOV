@@ -15,7 +15,9 @@ The government dashboard running locally with four demo cases.
 
 ## What's inside
 
-**The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. Germany covers the occupation of Denmark, the Basic Law, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish. Developer text and GOV standards are in English.
+**The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. The Germany catalog covers the occupation of Denmark, the Basic Law, the opening of the Berlin Wall at Bornholmer Straße, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish, with English source text where a Danish translation is pending. Developer text and GOV standards are in English.
+
+**The Territorial Registry.** The local release candidate includes a map and an equivalent area list for country modules, community proposals, and documented historical locations. [Territorial Registry guide](docs/territorial-registry.md)
 
 **The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
@@ -28,13 +30,21 @@ The government dashboard running locally with four demo cases.
 
 ## Build and run locally
 
-On Windows, double-click **Start World.GOV.cmd** and leave the terminal open while you browse. The launcher builds the app, validates and exports the data, and serves the site on port 5255. [Open the local tour](http://localhost:5255/start)
+On Windows, double-click **Start World.GOV.cmd** and leave the terminal open while you browse. The launcher builds the solution, validates and exports the data, then rebuilds the web project's static asset manifest and serves the site on port 5255. [Open the local tour](http://localhost:5255/start)
 
 For loader, validator or contract work, start with the ten-incident fixture. The development guide also shows how to generate a larger catalog and check a local copy of the canonical archive. [Development profiles](docs/development.md)
 
+Revision 4.11 records seed 4202 scale checks for historical data, browser routes, government archives, the constitutional runtime, mock federation and local MCP. [Scalability report](docs/specifications/revision-4.11-implementation.md)
+
 The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md)
 
+Revision 4.9 provides a local fictional federation demonstration with two isolated instances, bilateral recognition and auditable exchange. [Local federation guide](docs/federation.md)
+
+Revision 4.10 provides an opt-in C# analyzer for fictional administrative reviews. Try `GOV9001` in a separate sample project using a locally packed NuGet feed. [Analyzer guide](src/World.GOV.Analyzers/README.md)
+
 The static portal loads a small overview summary and reads country records, search indexes and historical evidence when their routes need them. [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
+
+The consolidated Revision 4 report records the local release candidate, acceptance evidence and remaining operator actions. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
 
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
 
@@ -107,6 +117,8 @@ The deployment workflow runs on pushes to `main`. In the repository settings, se
 - `src/World.GOV.Tooling` — content loading, validation, diagnostics, and export
 - `src/World.GOV.Cli` — command-line history, trace, diagnostics, and content tools
 - `src/World.GOV.Web` — static Blazor WebAssembly portal
+- `src/World.GOV.Mcp` — local stdio content tools and optional isolated draft staging
+- `src/World.GOV.Analyzers` — optional satirical C# diagnostic and local package
 - `countries` — country manifests, incidents, and GOV standards
 - `government` — fictional constitution, agency manifests, scenarios and administrative patterns
 - `schemas` — JSON Schema documents for version 1 country and incident records
@@ -114,7 +126,7 @@ The deployment workflow runs on pushes to `main`. In the repository settings, se
 
 ## Engineering limits
 
-Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, available translations, and rendered timeline ordering. A Roslyn analyzer, country maps, and additional translations are optional future extensions.
+Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, translations, and timeline ordering. The analyzer uses a separate local package, and MCP and federation run through separate local entry points.
 
 The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Versioned state archival and specialized agency records are implemented; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
 
@@ -122,6 +134,6 @@ The optional repository automation is a separate offline-capable process, not a 
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Release.ps1` to restore, build, test, validate, export, and package a static site under `.artifacts/releases`. The execution-policy option applies to that process only. Each failure stops the release. The ZIP is for an HTTP static host; opening its HTML directly from disk does not run WebAssembly correctly.
 
-The stabilization report records what passed locally, what’s running in production and what remains before tagging v1.0.0. For a fresh installation, the deployment guide lists the repository variables and state initialization steps. [Stabilization report](docs/stabilization.md) · [Changelog](CHANGELOG.md) · [First deployment](docs/government-release.md)
+Revision 4.12 records the local release candidate, production compatibility checks and remaining steps before a stable release. The deployment guide covers first-time initialization and recovery for existing installations. [Release readiness report](docs/specifications/revision-4.12-implementation.md) · [Changelog](CHANGELOG.md) · [Government release and recovery](docs/government-release.md)
 
 The original design document is available for context. Project code and writing use the MIT license. External sources retain their own terms. [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Governance](GOVERNANCE.md) · [License](LICENSE)

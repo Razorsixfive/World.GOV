@@ -27,6 +27,13 @@ internal static class ContentCommand
             case "benchmark":
                 Print(ContentBenchmark.Run(SelectFixture(root, option)));
                 return 0;
+            case "benchmark-government":
+                Print(GovernmentBenchmark.Run(root, option("--fixture") ?? throw new ArgumentException("--fixture is required."),
+                    RequireArgument(args, "government workload")));
+                return 0;
+            case "benchmark-constitutions":
+                Print(GovernmentBenchmark.RunConstitutions(root));
+                return 0;
             case "validate-country":
                 var country = RequireArgument(args, "country ID");
                 var authored = ContentCatalog.Load(root);
@@ -51,7 +58,7 @@ internal static class ContentCommand
                     loadMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds });
                 return 0;
             default:
-                throw new ArgumentException("Expected content generate, validate-fixture, benchmark, validate-country or check-canonical.");
+                throw new ArgumentException("Expected content generate, validate-fixture, benchmark, benchmark-government, benchmark-constitutions, validate-country or check-canonical.");
         }
     }
 

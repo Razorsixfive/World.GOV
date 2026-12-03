@@ -7,6 +7,8 @@ dotnet build World.GOV.sln --configuration Release --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 dotnet test World.GOV.sln --configuration Release --no-build
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
+dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- validate
+if ($LASTEXITCODE -ne 0) { throw 'Content validation failed.' }
 dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
 if ($LASTEXITCODE -ne 0) { throw 'Content publication failed.' }
 dotnet publish src/World.GOV.Web --configuration Release --no-restore --output (Join-Path $releaseDirectory 'web')

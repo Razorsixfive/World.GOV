@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Diagnostics;
 using World.GOV.Core;
 using World.GOV.Core.Government;
 
@@ -42,18 +43,20 @@ public static class StaticSiteExporter
         return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus);
     }
 
-    internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state)
+    internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
+        string? buildStatus = null, Action<double, double>? measureIndexes = null)
     {
         if (!catalog.IsFixture) throw new InvalidOperationException("Fixture marker required.");
         ContentFixture.RequirePlainDirectories(catalog.RepositoryRoot);
         var output = Path.Combine(catalog.RepositoryRoot, $"published-{Guid.NewGuid():N}");
-        return WriteExport(catalog, government, state, output, ContentFixture.Epoch, null);
+        return WriteExport(catalog, government, state, output, ContentFixture.Epoch, buildStatus, measureIndexes);
     }
 
     private static string WriteExport(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
-        string outputRoot, DateTimeOffset generatedAt, string? buildStatus)
+        string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null)
     {
         var fixture = catalog.IsFixture;
+        var registry = TerritorialRegistry.Load(catalog);
         var json = fixture ? FixtureJsonOptions : JsonOptions;
         using var publicationHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Write(string relative, object value) => WriteBytes(relative, JsonSerializer.SerializeToUtf8Bytes(value, json));
@@ -92,7 +95,8 @@ public static class StaticSiteExporter
             ["countries.json", "incidents", "timelines", "diagnostics", "standards", "sources/index.json", "build-report.json", "locales/index.json",
                 .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath),
                 "catalog/landing.json", "catalog/countries.json", "catalog/incidents.json", "catalog/timeline.json",
-                "catalog/diagnostics.json", "catalog/evidence"],
+                "catalog/diagnostics.json", "catalog/evidence",
+                .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
         {
@@ -118,10 +122,21 @@ public static class StaticSiteExporter
         foreach (var history in histories) Write(HistoryPath(history), history);
         WriteCompact("catalog/landing.json", PublishedLanding.Create(buildReport.BuildStatus, orderedIncidents, countries.Length, buildReport.RegisteredDiagnostics));
         WriteCompact("catalog/countries.json", countries.Select(country => PublishedCountry.From(country, catalog.GetByCountry(country.Id).Count)).ToArray());
-        WriteCompact("catalog/incidents.json", orderedIncidents.Select(incident => PublishedIncidentRow.From(incident, searchable: true)).ToArray());
-        WriteCompact("catalog/timeline.json", orderedIncidents.Select(incident =>
-            PublishedTimelineEntry.From(incident, VirtualHistoryBuilder.Create(incident))).ToArray());
+        var indexStart = measureIndexes is null ? 0 : Stopwatch.GetTimestamp();
+        var searchIndex = orderedIncidents.Select(incident => PublishedIncidentRow.From(incident, searchable: true)).ToArray();
+        var searchMs = measureIndexes is null ? 0 : Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds;
+        WriteCompact("catalog/incidents.json", searchIndex);
+        indexStart = measureIndexes is null ? 0 : Stopwatch.GetTimestamp();
+        var timelineIndex = orderedIncidents.Select(incident =>
+            PublishedTimelineEntry.From(incident, VirtualHistoryBuilder.Create(incident))).ToArray();
+        measureIndexes?.Invoke(searchMs, Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds);
+        WriteCompact("catalog/timeline.json", timelineIndex);
         WriteCompact("catalog/diagnostics.json", PublishedDiagnostics.Create(countries.SelectMany(country => diagnostics[country.Id]), catalog.FindById));
+        if (registry is not null)
+        {
+            WriteBytes(PublishedTerritorialRegistry.DatasetPath, registry.Index);
+            WriteBytes(PublishedTerritorialRegistry.GeometryPath, registry.Geometry);
+        }
 
         foreach (var standard in catalog.Standards.OrderBy(standard => standard.Id, StringComparer.Ordinal)
                      .ThenBy(standard => standard.Country, StringComparer.Ordinal))

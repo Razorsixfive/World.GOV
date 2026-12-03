@@ -15,6 +15,7 @@ Run these commands from the repository root.
 | Complete authored catalog | `dotnet run --project src/World.GOV.Cli -- validate` |
 | Generated scale catalog | `dotnet run --project src/World.GOV.Cli -- content generate large --seed 42` |
 | Local fictional government | `dotnet run --project src/World.GOV.Cli -- government scenario run intelligence-review --state .artifacts/development/demo.json --dry-run` |
+| Local fictional federation | `dotnet run --project src/World.GOV.Cli -- federation demo --seed 4202` |
 | Local copy of a pinned canonical archive | `dotnet run --project src/World.GOV.Cli -- content check-canonical --archive .artifacts/canonical-copy` |
 
 Focused validation loads the authored graph, validates every input file against its schema and checks global IDs. It runs incident semantics for the chosen country, including shared incidents. Sources and related incidents still resolve across the full graph. Run ordinary `validate` before submitting. That also checks all incident semantics and government references. CI uses ordinary `validate`.
@@ -26,6 +27,10 @@ The canonical profile reads an existing archive and reports its revision, record
 The minimal fixture includes synthetic historical sidecars for QAA and QAB. After generating seed 4202, check `history QAA --at 1400-05-01 --root .artifacts/content-lab/minimal-4202` and compare it with the year `1400`. For authored records and shareable portal links, use the [Historical Time Travel guide](historical-time-travel.md).
 
 The same fixture drives the MCP subprocess walkthrough, including the default read-only mode and the opt-in staging lifecycle. Run `dotnet test World.GOV.sln -c Release --no-build --filter FullyQualifiedName~McpProcessTests` after the Release build for the MCP process checks. [MCP developer guide](mcp.md)
+
+The seed 4202 federation command constructs two independent synthetic inventories and reviews in memory. Its output records consent, message outcomes and detached government audits. [Federation walkthrough](federation.md)
+
+Run `dotnet test tests/World.GOV.Analyzers.Tests -c Release` for the optional compiler diagnostic. After restoring the solution, run `pwsh -NoProfile -File scripts/Test-AnalyzerPackage.ps1` to pack the analyzer and build the packaged sample from a local-only feed. The script retains the package and compiler logs under `.artifacts/analyzer-package`. [Analyzer guide](../src/World.GOV.Analyzers/README.md)
 
 ## Generate, inspect and benchmark
 
@@ -48,7 +53,26 @@ The generator takes a signed 32-bit seed. Each profile writes to a new directory
 | `large` | 200 | 10,000 |
 | `extreme` | 200 | 50,000 |
 
-The benchmark runs two passes in one process. The first includes JIT startup at each measured stage. The second benefits from JIT and filesystem caches. OS cache state is uncontrolled. Each pass writes to a fresh `published-*` directory within the fixture and prints stage times, counts and byte sizes. JSON file reads, parsing, schema evaluation and deserialization are measured separately for country manifests, incidents, source registries and historical sidecars. The archive and registry measurements use the small synthetic intelligence scenario. Archive or portal results across larger government-state datasets belong to the later scalability pass.
+The benchmark runs two passes in one process. The first includes JIT startup at each measured stage. The second benefits from JIT and filesystem caches. Each pass writes to a fresh `published-*` directory within the fixture and prints stage times, counts and byte sizes. JSON file reads, parsing, schema evaluation and deserialization are measured separately for country manifests, incidents, source registries and historical sidecars. The benchmark also exercises duplicate detection through the real validator and runs as-of queries against countries with and without sidecars. Regenerate in a fresh source copy for the current fixture distribution. Keep older fixture directories for matched comparisons.
+
+## Measure government archives, federation and MCP
+
+Use a fresh seed 4202 minimal fixture for independent government workloads. The commands reuse the real state schema, archive codec, scheduler and publication verifier. The `boundary` run checks fail-closed behavior against a previous backup below the fixture directory. Each separately invoked workload starts a new process. [Measurements and verification](specifications/revision-4.11-implementation.md)
+
+```powershell
+$cli = 'src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll'
+$fixture = dotnet $cli content generate minimal --seed 4202
+foreach ($workload in 'minimal','cases','reports','audit','pending','agencies','receipts','large','boundary') {
+    dotnet $cli content benchmark-government $workload --fixture $fixture
+}
+dotnet $cli content benchmark-constitutions
+dotnet $cli federation benchmark --seed 4202
+node scripts/Test-McpScale.mjs src/World.GOV.Mcp/bin/Release/net10.0/World.GOV.Mcp.dll .artifacts/content-lab/large-4202
+```
+
+The MCP harness uses three fresh stdio child processes per selected profile. It reports startup, discovery, shallow and deep search, review and preview timings, wire bytes, peak child memory and rejection codes. Run it against each generated small, medium and large fixture. The small profile also checks an edit and restart in a temporary copy. Large local runs benefit from testing one workload at a time.
+
+## Measure browser data delivery
 
 For browser measurements, publish the normal Blazor app locally and point the existing browser harness at a generated export path. Revision 4.5 uses seed 4202 with the small and large profiles. The harness serves uncompressed JSON on loopback. It reports logical responses, network transfers, transferred and decoded bytes, startup and meaningful content timings, route and filter timings, and the maximum renderer working set. A cold browser profile is followed by a warm reload with the HTTP cache enabled. OS caches are uncontrolled.
 
@@ -62,7 +86,7 @@ Remove-Item Env:WORLDGOV_BROWSER_SCALE_DATA
 Remove-Item Env:WORLDGOV_BROWSER_CONSTRAINED
 ```
 
-The standard run uses a 1440 × 900 viewport. The constrained run uses 390 × 844, 60 ms network latency, 15 Mbps down, 5 Mbps up and 2× CPU slowdown. Keep prior exports and use the same fixture inputs when comparing revisions. [Revision 4.5 measurements](specifications/revision-4.5-implementation.md#measurements)
+The standard run uses a 1440 × 900 viewport. The constrained run uses 390 × 844, 60 ms network latency, 15 Mbps down, 5 Mbps up and 2× CPU slowdown. Keep prior exports and use the same fixture inputs when comparing revisions. The harness asserts route dependencies and records the manifest freshness request on navigation. Point it at a large government benchmark export to check that Cases and Reports fetch the next 100-record page on demand. [Revision 4.11 measurements](specifications/revision-4.11-implementation.md#browser-and-geography)
 
 The minimal fixture also includes a constitutional simulation linked to its synthetic period records. The [constitutional guide](constitutional-runtime.md) explains the reviewed scenarios and the local CLI.
 
@@ -76,8 +100,20 @@ dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output 
 pwsh -NoProfile -File scripts/Test-PortalDevServer.ps1
 ```
 
-The test uses the launcher’s HTTP profile on a temporary loopback port and stops the server on exit.
+The test uses the launcher's HTTP profile on a temporary loopback port and stops the server on exit. Both the test and launcher run the web build after the export so the development server's static asset manifest includes the generated datasets.
 
-The full browser regression suite expects the four institutional cases and their scheduled follow-up events. Use the [four-case demonstration instructions](institutional-dysfunction.md#reproducing-the-demonstration) to generate and publish that local fixture. Set `WORLDGOV_BROWSER_MEASURE=1` for the landing-page check on a canonical export. Use the publication verifier for canonical case and receipt coverage. Set `WORLDGOV_BROWSER_REV44_DATA` to a Revision 4.4 data directory and `WORLDGOV_BROWSER_LEGACY_DATA` to an export that predates the historical sidecars to exercise both compatibility paths. Without an older export the harness simulates an absent sidecar against the current data.
+For Revision 4.8 exports it also checks the direct registry link, the optional registry index, the shape file and the local renderer. The Release validator checks the geography inputs and payload limits. For the seed 4202 fixture, generate a fresh copy under a separate checkout root to include the synthetic shapes and registry mappings. [Territorial Registry guide](territorial-registry.md)
 
 The [implementation tracker](specifications/implementation-tracker.md) records the current phase and links to previous measurements.
+
+## Rehearse a Pages release
+
+Use a fresh source copy and the [production recovery guide](government-release.md#6-existing-installations-and-rollback). Restore, build and test in Release, then run complete authored validation. In an isolated copy, `scripts/Publish-Release.ps1` packages a historical-only site for a root-path static host. `scripts/Test-GovernmentRelease.ps1` separately rehearses dormant initialization, portable backup, restore and Pages publication.
+
+For the canonical rehearsal, read the current and previous trusted archive pins into separate local directories, each with its complete `state.json` and `objects/` tree. Use `content check-canonical --archive` and `government state restore --archive ... --state ...` with a fresh destination for each. Set `SOURCE_DATE_EPOCH` to the same fixed UTC second for both passes. Export with `export --government-state ... --output src/World.GOV.Web/wwwroot/data --build-status succeeded` after the Release gates pass. Publish the web project with `dotnet publish src/World.GOV.Web -c Release --no-restore -o .artifacts/web`. Set the entry point's base href to `/World.GOV/` and copy it to `404.html` in the published `wwwroot`. Run `government verify-publication --state ... --data .artifacts/web/wwwroot/data` against the same restored state.
+
+To match GitHub's source links, set `GITHUB_REPOSITORY` and `GITHUB_REF_NAME` to the intended public repository and branch for the export. When rewriting the base href, remove the SDK's generated `index.html.br` and `index.html.gz` from the published directory so the rewritten entry point is used for every request.
+
+Set `WORLDGOV_BROWSER_CANONICAL_PAGES=1` for `node scripts/Test-InstitutionalPortal.mjs .artifacts/web/wwwroot '<Edge or Chromium executable>'`. The harness serves the published fallback on deep links, resolves case links from the canonical export, and follows the historical and fictional government paths in both locales. Clear that variable for the separately prepared four-case demonstration described in the [institutional examples](institutional-dysfunction.md#reproducing-the-demonstration). Use the prior export directories with `WORLDGOV_BROWSER_REV44_DATA` and `WORLDGOV_BROWSER_LEGACY_DATA` for compatibility checks.
+
+The Revision 4.13 canonical journey checks the Bornholmer Straße incident from Germany's country page, the incident search and the German timeline. It covers its source links, related incident, optional translation fallback and appearance on the documented date in the historical comparison. The same cutoff can be inspected with `historical compare DE --from 1989-11-08 --to 1989-11-09`. [Final verification report](specifications/revision-4.13-implementation.md)

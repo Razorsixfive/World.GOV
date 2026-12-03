@@ -1,0 +1,234 @@
+@page "/registry"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Territorial Registry") · World.GOV</PageTitle>
+
+<section class="page-intro">
+    <h1>@T("Territorial Registry")</h1>
+    <p>@T("Browse country modules, community proposals and documented historical locations.")</p>
+    <a class="text-link" href="countries">@T("Country directory")</a>
+</section>
+
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" LoadingText="Loading the Territorial Registry…" />
+}
+else if (Registry is null)
+{
+    <p class="notice notice-info" role="status">@T("Geography is unavailable in this publication.")</p>
+}
+else
+{
+    <form class="panel registry-filters" aria-label="@T("Registry filters")" @onsubmit="Apply" @onsubmit:preventDefault>
+        <label>@T("Region")
+            <select id="registry-region" @bind="SelectedRegion">
+                <option value="">@T("All regions")</option>
+                @foreach (var region in Regions)
+                {
+                    <option value="@region">@T(region)</option>
+                }
+            </select>
+        </label>
+        <label>@T("Year or date")
+            <input id="registry-date" @bind="SelectedDate" maxlength="11" placeholder="1949-05-23" aria-describedby="registry-date-help" />
+        </label>
+        <button type="submit" class="button button-primary">@T("Apply filters")</button>
+        <p id="registry-date-help" class="muted">@T("Enter YYYY or YYYY-MM-DD. For BCE, use a minus sign, for example -0600. The year zero is excluded.")</p>
+    </form>
+
+    @if (InvalidDate || InvalidInput)
+    {
+        <p role="alert" class="notice notice-info">@T("Enter a valid historical year or date.")</p>
+    }
+
+    <div class="registry-grid">
+        <section class="panel registry-map" aria-labelledby="registry-map-heading">
+            <h2 id="registry-map-heading">@T("Modern reference map")</h2>
+            <p class="muted">@T("Historical boundaries are unavailable. The map uses present-day reference geography and carries no official position on sovereignty.")</p>
+            @if (Registry.Source == "synthetic")
+            {
+                <p>@T("Synthetic fixture geography")</p>
+            }
+            @if (Data.HasRegistryGeometry)
+            {
+                <TerritorialMap Registry="Registry" Areas="VisibleAreas" Places="VisiblePlaces" Region="@ActiveRegion"
+                    SelectedId="@SelectedArea?.Id" OnSelect="SelectArea" />
+            }
+            else
+            {
+                <p role="status">@T("The map is unavailable. Use the area list below.")</p>
+            }
+            <ul class="registry-legend" aria-label="@T("Map legend")">
+                <li><i class="registry-swatch registered" aria-hidden="true"></i>@T("Registered module")</li>
+                <li><i class="registry-swatch proposed" aria-hidden="true"></i>@T("Community proposal")</li>
+                <li><i class="registry-swatch unsupported" aria-hidden="true"></i>@T("Unrepresented area")</li>
+                <li><i class="registry-swatch disputed" aria-hidden="true"></i>@T("Disputed geography")</li>
+                <li><i class="registry-swatch place" aria-hidden="true"></i>@T("Documented incident location")</li>
+            </ul>
+            @if (Registry.Source == "natural-earth")
+            {
+                <p class="muted registry-attribution"><a href="https://www.naturalearthdata.com/about/terms-of-use/">@T("Made with Natural Earth")</a> · @T("Public domain")</p>
+            }
+        </section>
+
+        <section class="panel registry-selection" aria-labelledby="registry-selection-heading">
+            <h2 id="registry-selection-heading">@T("Area details")</h2>
+            @if (SelectedArea is { } area)
+            {
+                <p class="registry-selected-label" aria-live="polite">@T(area.Name) <span class="detail-chip">@T(Status(area))</span></p>
+                @if (area.Disputed)
+                {
+                    <p class="notice notice-info">@T("Geographic status is disputed or uncertain.")</p>
+                }
+                @if (!area.HasGeometry)
+                {
+                    <p class="muted">@T("Reference geography is unavailable for this country.")</p>
+                }
+                @if (area.ProposalUrl is { } proposalUrl && Registry.Source == "natural-earth")
+                {
+                    <a class="text-link" href="@proposalUrl">@T("View community proposal")</a>
+                }
+                @if (area.CountryId is { } countryId)
+                {
+                    <a class="text-link" href="@($"country/{countryId}")">@T("Open country record")</a>
+                    @if (!InvalidDate)
+                    {
+                        <TerritorialHistory CountryId="@countryId" Date="ActiveDate" />
+                    }
+                }
+                <h3>@T("Incident locations")</h3>
+                @if (VisiblePlaces.Where(place => place.FeatureId == area.Id).ToArray() is { Length: > 0 } places)
+                {
+                    <ul class="plain-list registry-places">
+                        @foreach (var place in places)
+                        {
+                            <li>
+                                <a class="text-link" href="@($"incident/{place.IncidentId}")">@T(place.Name) · @place.IncidentId</a>
+                                <small>@T("Historical source {0}. Marker shows the approximate place, with no claim about the exact site.", place.SourceId)</small>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="muted">@T("No documented incident locations for this selection.")</p>
+                }
+            }
+            else
+            {
+                <p aria-live="polite">@T(AreaQuery is null ? "Choose an area on the map or in the list." : "This area is unavailable in the current selection.")</p>
+            }
+        </section>
+    </div>
+
+    <section class="panel registry-directory" aria-labelledby="registry-list-heading">
+        <h2 id="registry-list-heading">@T("Area list")</h2>
+        <p class="muted">@T("Module registration describes World.GOV content. Fictional recognition belongs to the government simulation.")</p>
+        @if (VisibleAreas.Length == 0)
+        {
+            <p role="status">@T("No areas match these filters.")</p>
+        }
+        else
+        {
+            <ul class="registry-area-list">
+                @foreach (var item in VisibleAreas.Skip((Page - 1) * PageSize).Take(PageSize))
+                {
+                    <li @key="item.Id">
+                        <button class="registry-area" type="button" aria-pressed="@(SelectedArea == item ? "true" : "false")"
+                                data-area="@item.Id" @onclick="() => SelectArea(item.Id)">
+                            <strong>@T(item.Name)</strong>
+                            <small>@T(Status(item)) @if (!item.HasGeometry) { <span>· @T("Geography unavailable")</span> }
+                                @if (item.Disputed) { <span>· @T("Disputed geography")</span> }</small>
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (VisibleAreas.Length > PageSize)
+            {
+                <RecordPager @bind-Page="Page" Count="VisibleAreas.Length" Size="PageSize" Label="Area list pages" />
+            }
+        }
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "area")] public string? AreaQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "region")] public string? RegionQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? DateQuery { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private const int PageSize = 12;
+    private PublishedTerritorialRegistry? Registry;
+    private RegistryArea[] VisibleAreas = [];
+    private RegistryPlace[] VisiblePlaces = [];
+    private string[] Regions = [];
+    private RegistryArea? SelectedArea;
+    private HistoricalQuery? ActiveDate;
+    private string? ActiveRegion;
+    private (string? Area, string? Region, string? Date) Previous;
+    private string SelectedRegion = "", SelectedDate = "";
+    private bool InvalidDate, InvalidInput;
+    private int Page = 1;
+
+    protected override void OnParametersSet()
+    {
+        var query = (AreaQuery, RegionQuery, DateQuery);
+        if (Previous == query) return;
+        Previous = query;
+        SelectedRegion = RegionQuery ?? "";
+        SelectedDate = DateQuery ?? "";
+        InvalidInput = false;
+        UpdateSelection();
+    }
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var registry = await Data.GetRegistryAsync(token);
+        token.ThrowIfCancellationRequested();
+        Registry = registry;
+        Regions = Registry?.Areas.Select(area => area.Region).OfType<string>().Distinct().Order(StringComparer.Ordinal).ToArray() ?? [];
+        UpdateSelection();
+    }
+
+    private void UpdateSelection()
+    {
+        ActiveRegion = Regions.Contains(RegionQuery, StringComparer.Ordinal) ? RegionQuery : null;
+        InvalidDate = !string.IsNullOrEmpty(DateQuery) && !HistoricalQuery.TryParse(DateQuery, out _);
+        ActiveDate = HistoricalQuery.TryParse(DateQuery, out var date) ? date : null;
+        VisibleAreas = Registry?.Areas.Where(area => ActiveRegion is null || area.Region == ActiveRegion)
+            .OrderBy(area => area.CountryId is not null ? 0 : area.ProposalUrl is not null ? 1 : 2)
+            .ThenBy(area => area.Name, StringComparer.Ordinal).ToArray() ?? [];
+        VisiblePlaces = InvalidDate ? [] : Registry?.Places.Where(place =>
+            VisibleAreas.Any(area => area.Id == place.FeatureId) &&
+            (ActiveDate is null || HistoricalTime.Overlaps(place.Date, ActiveDate))).ToArray() ?? [];
+        SelectedArea = VisibleAreas.FirstOrDefault(area => area.Id == AreaQuery);
+        Page = SelectedArea is null ? 1 : Array.IndexOf(VisibleAreas, SelectedArea) / PageSize + 1;
+    }
+
+    private void Apply()
+    {
+        var value = SelectedDate.Trim();
+        if (value.Length > 0 && !HistoricalQuery.TryParse(value, out _))
+        {
+            InvalidInput = true;
+            return;
+        }
+        InvalidInput = false;
+        var region = Regions.Contains(SelectedRegion) ? SelectedRegion : null;
+        var area = region is null || SelectedArea?.Region == region ? SelectedArea?.Id : null;
+        Navigate(area, region, value.Length > 0 ? value : null);
+    }
+
+    private void SelectArea(string id)
+    {
+        if (VisibleAreas.Any(area => area.Id == id)) Navigate(id, ActiveRegion, DateQuery);
+    }
+
+    private void Navigate(string? area, string? region, string? date) => Navigation.NavigateTo(
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["area"] = area, ["region"] = region, ["at"] = date }));
+
+    private static string Status(RegistryArea area) => area.CountryId is not null ? "Registered module" :
+        area.ProposalUrl is not null ? "Community proposal" : "Unrepresented area";
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+}

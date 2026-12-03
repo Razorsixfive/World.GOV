@@ -49,7 +49,8 @@ public static class ContentFixture
         Directory.CreateDirectory(Path.Combine(root, "schemas"));
         foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
             "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
-            "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1" })
+            "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1",
+            "territorial-registry-v1" })
         {
             var file = schema + ".schema.json";
             var schemaText = File.ReadAllText(Path.Combine(repositoryRoot, "schemas", file));
@@ -135,11 +136,14 @@ public static class ContentFixture
         var periods = ids.Select((id, i) => new FixturePeriod(id, 900, 1400,
             IncidentId(i * perCountry + 1), IncidentId(i * perCountry + 2))).ToArray();
         Write(root, "fixture-periods.json", periods);
+        WriteGeography(root, IncidentId(0));
         WriteGovernment(root, IncidentId(0));
-        if (profile == "minimal")
+        if (profile == "minimal") WriteConstitution(root, periods[0]);
+        for (var index = 0; index < periods.Length; index++)
         {
-            WriteConstitution(root, periods[0]);
-            foreach (var period in periods) WriteHistoricalFixture(root, period);
+            // Exercise both evidence-backed and uncovered countries at each scale.
+            if (profile == "minimal" || index % 4 != 3)
+                WriteHistoricalFixture(root, periods[index]);
         }
         Write(root, MarkerFile, new FixtureInfo(profile, seed, countries, incidents));
         // A single rename publishes the completed fixture and fails if another process won the same name.
@@ -192,6 +196,39 @@ public static class ContentFixture
             Precision = precision, Circa = index == 2, Month = index == 3 ? 5 : null, Day = index == 3 ? 12 : null,
             DisplayText = year < 0 ? "600 BCE (synthetic)" : year.ToString(CultureInfo.InvariantCulture) + " (synthetic)"
         };
+    }
+
+    private static void WriteGeography(string root, string sourceIncident)
+    {
+        static object Feature(string id, string name, int west, bool disputed = false) => new
+        {
+            Type = "Feature", Id = id,
+            Properties = new { Name = name, Region = "Europe", Disputed = disputed },
+            Geometry = new
+            {
+                Type = "Polygon",
+                Coordinates = new[] { new[] { new[] { west, 40 }, [west + 8, 40], [west + 8, 48], [west, 48], [west, 40] } }
+            }
+        };
+        Write(root, "geography/modern-reference.geojson", new
+        {
+            Type = "FeatureCollection",
+            Features = new[] { Feature("XAA", "Synthetic registered area", 0), Feature("XAC", "Synthetic proposal", 10),
+                Feature("XAD", "Synthetic unsupported area", 20, disputed: true) }
+        });
+        Write(root, "geography/registry.json", new
+        {
+            SchemaVersion = 1, Source = "synthetic",
+            Mappings = new[] { new { FeatureId = "XAA", CountryId = "QAA", ProposalId = (string?)null },
+                new { FeatureId = "XAC", CountryId = "QAC", ProposalId = (string?)"country-fixture" } },
+            Places = new[] { new { IncidentId = sourceIncident, FeatureId = "XAA", Name = "Synthetic place", Longitude = 4,
+                Latitude = 44, SourceId = "SRC-QAA-FIXTURE-001", GeographyId = "SYN-1" } }
+        });
+        Write(root, "geography/fixture-proposals.json", new
+        {
+            SchemaVersion = 1, Repository = "worldgov-fixture/synthetic",
+            Issues = new[] { new { Id = "country-fixture", Title = "Synthetic country proposal", Labels = new[] { "country-module" } } }
+        });
     }
 
     private static void WriteGovernment(string root, string sourceIncident)

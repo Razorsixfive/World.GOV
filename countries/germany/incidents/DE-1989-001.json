@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "DE-1989-001",
+  "countryIds": ["DE"],
+  "regions": ["Europe"],
+  "date": {
+    "startYear": 1989,
+    "month": 11,
+    "day": 9,
+    "endYear": null,
+    "precision": "day",
+    "calendar": "gregorian",
+    "circa": false,
+    "displayText": "9 November 1989"
+  },
+  "category": "Political",
+  "title": "The Berlin Wall Opens at Bornholmer Straße",
+  "historical": {
+    "summary": "At an evening press conference on 9 November 1989, Günter Schabowski announced new East German travel rules whose release had been scheduled for the following day. Crowds gathered at the Bornholmer Straße border crossing. Later that evening, officers stopped passport checks and opened the barrier, allowing people to cross into West Berlin.",
+    "evidenceStatus": "Documented",
+    "sources": ["SRC-DE-009", "SRC-DE-010"]
+  },
+  "satire": {
+    "publicSummary": "The fictional release office has scheduled a meeting to decide when its announcement should go out. The meeting invitation was sent yesterday.",
+    "commitMessage": "fix(release-notice): reconcile announcement and release calendars",
+    "diagnosticId": "GOV1989",
+    "diagnosticMessage": "Publication notice dispatched ahead of the scheduled release window.",
+    "severity": "WARNING"
+  },
+  "relations": [
+    {
+      "incidentId": "DE-1990-001",
+      "type": "ReunificationContext",
+      "label": "German reunification the following year"
+    }
+  ],
+  "tags": ["Berlin", "Berlin Wall", "Cold War"],
+  "sourcePath": "countries/germany/incidents/DE-1989-001.json"
+}

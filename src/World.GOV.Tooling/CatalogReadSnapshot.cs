@@ -35,10 +35,15 @@ internal sealed class CatalogReadSnapshot(string root)
                 switch (kind)
                 {
                     case CatalogReadKind.Directory: scope.DirectoryExists(fullPath); break;
-                    case CatalogReadKind.File: scope.FileExists(fullPath); break;
+                    case CatalogReadKind.File:
+                        // The content check revalidates the same path and records file existence.
+                        // Keep standalone probes for optional and absent entries.
+                        if (_reads.ContainsKey((path, CatalogReadKind.Contents, ""))) continue;
+                        scope.FileExists(fullPath);
+                        break;
                     case CatalogReadKind.Directories: scope.Enumerate(fullPath, pattern, directories: true); break;
                     case CatalogReadKind.Files: scope.Enumerate(fullPath, pattern); break;
-                    case CatalogReadKind.Contents: scope.ReadText(fullPath); break;
+                    case CatalogReadKind.Contents: scope.RecheckContents(fullPath); break;
                 }
                 if (seen.Changed || seen._reads[(path, kind, pattern)] != expected) return false;
             }

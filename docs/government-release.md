@@ -1,8 +1,8 @@
-# First autonomous deployment
+# Government release and recovery
 
-> Initial-deployment runbook retained for new installations. World.GOV’s canonical branch is already initialized. See the [stabilization and release report](stabilization.md) for verified production status.
+World.GOV’s canonical branch is initialized. For a release of existing installations, start with the [local rehearsal and recovery steps](#6-existing-installations-and-rollback). Sections 1–4 retain the first-installation procedure. The [Revision 4.12 report](specifications/revision-4.12-implementation.md) records the observed production checkpoint and the local candidate.
 
-Status: the maintainer has approved enabling the source configuration. The five runtime switches are now true; the maintainer will run initialization and configure the GitHub variables. No remote workflow or variable was changed by this source edit. The initializer is independent of activation. Neither workflow changes repository settings, branch protections, rulesets, App installations or permissions granted to users.
+The reviewed upstream runtime configuration enables five capabilities. Repository variables, job conditions and command-level checks govern activation. Initialization runs independently of activation, and repository settings, permissions and protections are managed separately.
 
 ## 1. Review and merge source
 
@@ -75,5 +75,16 @@ dotnet run --project src/World.GOV.Cli -- government state restore --archive .ar
 Restore refuses to overwrite an existing destination. Backups include the index and all referenced objects; copying just `state.json` from a v2 branch is insufficient. A selected old commit can be read with `government remote pull --revision FULL_COMMIT_SHA --state NEW_PATH`. Inspect it and verify its export before any separately reviewed recovery commit. Never force-reset the state branch or delete receipts to retry a run. Canonical legacy v1 state can be migrated with `government remote migrate --allow-write`; demonstration snapshots cannot be promoted by migration.
 
 Archive index replacement is atomic. Interrupted unreferenced objects do not become visible state. Concurrent commits are rejected by a non-forced fast-forward update. A lost acknowledgement is reconciled by reading the branch; the next initializer is a no-op on valid state. Checksums, unknown versions and foreign repository identities fail closed.
+
+## 6. Existing installations and rollback
+
+Use an isolated source copy for the [local release checks](development.md#rehearse-a-pages-release). Record the reviewed source commit, the current canonical SHA and the previous checkpoint SHA. Keep the candidate Pages artifact with its inventory and verification result. Keep the last successful deployment's source commit and run ID as recovery inputs.
+
+The Revision 4.13 rehearsal records the exact pins and fixed-time comparison with the Phase 8 publication. Re-observe the current ref and confirm environment protections and publication settings before an authorized release. [Final verification report](specifications/revision-4.13-implementation.md#canonical-state-and-release-compatibility)
+
+1. **Failed build or verification.** The Pages build verifies the assembled artifact before upload. Leave the last successful site serving while reviewing the failed step. Rehearse the corrected source with the canonical SHA that the intended deployment will use.
+2. **Incorrect deployed site.** Determine whether the issue is in the source, artifact, or archive. For a source rollback, rebuild the last known good, archive-compatible source against the current verified canonical pin. Verify the complete public projection and the base path and fallback before a separately approved deployment. A retained artifact can serve as evidence of the previous deployment. Inspect its state revision and receipt coverage before considering redeployment.
+3. **Suspect archive checkpoint.** Pause automation and check any running jobs if containment is needed. Retain the current pin and the previous trusted pin. Verify and restore each complete archive to a separate new local path, compare records, UTC keys, references and receipts, and export the previous checkpoint to check whether it is readable. Use the resulting comparison to plan a reviewed forward recovery for canonical state. The earlier projection is a recovery rehearsal and may lack newer public records. Preserve the branch history, receipts and deduplication data.
+4. **Resume.** The maintainer confirms the intended source and state SHAs, approves any live action and checks that the successful Pages artifact and public manifest reflect the intended state revision.
 
 References: [manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions), [Git reference updates](https://docs.github.com/en/rest/git/refs?apiVersion=2026-03-10), [Git trees](https://docs.github.com/en/rest/git/trees?apiVersion=2026-03-10), [reusable workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations).

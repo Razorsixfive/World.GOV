@@ -207,16 +207,14 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                     Report("reference", manifestPath, "Incident files must use the .json extension.", country.Id, "incidentFiles");
                     continue;
                 }
-                if (!FileExists(incidentPath))
-                {
-                    Report("reference", manifestPath, $"Incident file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}", country.Id, "incidentFiles");
-                    continue;
-                }
-
                 try
                 {
-                    var incident = incidentSchema.Read<GovernmentIncident>(incidentPath, JsonOptions);
-                    if (incident is null) throw new JsonException("Incident file contained no object.");
+                    var incident = incidentSchema.ReadOptional<GovernmentIncident>(incidentPath, JsonOptions);
+                    if (incident is null)
+                    {
+                        Report("reference", manifestPath, $"Incident file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}", country.Id, "incidentFiles");
+                        continue;
+                    }
                     if (!incident.CountryIds.Contains(country.Id, StringComparer.OrdinalIgnoreCase))
                         throw new JsonException($"Incident countryIds do not include its manifest country {country.Id}.");
                     var sourcePath = ToRepoPath(root, incidentPath);

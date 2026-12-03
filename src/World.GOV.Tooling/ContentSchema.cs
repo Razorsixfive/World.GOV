@@ -44,6 +44,15 @@ internal sealed class ContentSchema
         return ReadJson<T>(text, options);
     }
 
+    public T? ReadOptional<T>(string path, JsonSerializerOptions options) where T : class
+    {
+        if (_scope is null) return File.Exists(path) ? Read<T>(path, options) : null;
+        var start = _measure ? Stopwatch.GetTimestamp() : 0;
+        var text = _scope.ReadTextIfFile(path);
+        if (_measure) FileReadTime += Stopwatch.GetElapsedTime(start);
+        return text is null ? null : ReadJson<T>(text, options);
+    }
+
     private string ReadText(string path) => _scope?.ReadText(path) ?? File.ReadAllText(path);
 
     public T ReadJson<T>(string json, JsonSerializerOptions options)
@@ -55,11 +64,19 @@ internal sealed class ContentSchema
             ParseTime += Stopwatch.GetElapsedTime(start);
             start = Stopwatch.GetTimestamp();
         }
-        var result = _schema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.Flag });
+        return ReadElement<T>(document.RootElement, options, start);
+    }
+
+    public T ReadElement<T>(JsonElement element, JsonSerializerOptions options) =>
+        ReadElement<T>(element, options, _measure ? Stopwatch.GetTimestamp() : 0);
+
+    private T ReadElement<T>(JsonElement element, JsonSerializerOptions options, long start)
+    {
+        var result = _schema.Evaluate(element, new EvaluationOptions { OutputFormat = OutputFormat.Flag });
         if (_measure) _validationTime += Stopwatch.GetElapsedTime(start);
         if (!result.IsValid)
         {
-            result = _schema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+            result = _schema.Evaluate(element, new EvaluationOptions { OutputFormat = OutputFormat.List });
             using var report = JsonDocument.Parse(JsonSerializer.Serialize(result));
             var details = report.RootElement.GetProperty("details").EnumerateArray()
                 .Where(detail => detail.TryGetProperty("errors", out _)).ToArray();
@@ -69,7 +86,7 @@ internal sealed class ContentSchema
             throw new JsonException($"Schema validation failed: {string.Join("; ", messages)}", field, null, null);
         }
         start = _measure ? Stopwatch.GetTimestamp() : 0;
-        var value = document.RootElement.Deserialize<T>(options) ?? throw new JsonException("Expected a JSON object.");
+        var value = element.Deserialize<T>(options) ?? throw new JsonException("Expected a JSON object.");
         if (_measure) DeserializeTime += Stopwatch.GetElapsedTime(start);
         return value;
     }

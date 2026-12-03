@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV synthetic federation manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "instanceId", "displayName", "repositoryId", "repository", "protocolVersion", "federationEnabled"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "instanceId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,39}(?![\\s\\S])" },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "repositoryId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "repository": {
+      "type": "string",
+      "pattern": "^https://worldgov-federation\\.invalid/[a-z][a-z0-9-]{0,39}/[a-z][a-z0-9-]{0,39}(?![\\s\\S])"
+    },
+    "protocolVersion": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "federationEnabled": { "type": "boolean" }
+  }
+}

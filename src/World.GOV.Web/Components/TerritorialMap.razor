@@ -1,0 +1,115 @@
+@inherits PublicationPage
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+@if (Failed || RenderFailed)
+{
+    <aside class="notice notice-warning" role="alert">
+        <strong>@T("The map is unavailable. Use the area list below.")</strong>
+        <button type="button" class="button-secondary" @onclick="RetryMapAsync">@T("Try again")</button>
+    </aside>
+}
+else if (Geometry is null || Loading)
+{
+    <p role="status">@T("Loading the reference map…")</p>
+}
+else
+{
+    <p id="registry-map-help" class="muted registry-map-help">@T("Tap or click an area. On the keyboard, use arrow keys to browse and Enter to select. The area list offers the same choices.")</p>
+    <canvas class="registry-canvas" tabindex="0" role="group" aria-label="@T("Modern reference map")"
+            aria-describedby="registry-map-help" @ref="Canvas"></canvas>
+    <p class="registry-map-cursor" aria-live="polite" @ref="Cursor"></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public PublishedTerritorialRegistry Registry { get; set; } = null!;
+    [Parameter, EditorRequired] public RegistryArea[] Areas { get; set; } = [];
+    [Parameter, EditorRequired] public RegistryPlace[] Places { get; set; } = [];
+    [Parameter] public string? Region { get; set; }
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private RegistryGeometryFile? Geometry;
+    private ElementReference Canvas, Cursor;
+    private IJSObjectReference? Module, Map;
+    private DotNetObjectReference<TerritorialMap>? Callback;
+    private Task Rendering = Task.CompletedTask;
+    private bool RenderFailed, Disposed;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var geometry = await Data.GetRegistryGeometryAsync(Registry, token);
+        token.ThrowIfCancellationRequested();
+        Geometry = geometry;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Rendering = PaintAsync(Rendering);
+
+    private async Task PaintAsync(Task previous)
+    {
+        await previous;
+        if (Disposed || Geometry is null || Loading || Failed || RenderFailed) return;
+        try
+        {
+            Module ??= await JS.InvokeAsync<IJSObjectReference>("import",
+                Navigation.ToAbsoluteUri("js/territorial-map.js").ToString());
+            if (Disposed) return;
+            Callback ??= DotNetObjectReference.Create(this);
+            Map ??= await Module.InvokeAsync<IJSObjectReference>("createMap", Canvas, Cursor, Callback, Geometry);
+            if (Disposed) return;
+            await Map.InvokeVoidAsync("update", Areas.Where(area => area.HasGeometry).Select(area => new
+            {
+                area.Id,
+                Label = $"{T(area.Name)} · {T(area.CountryId is not null ? "Registered module" : area.ProposalUrl is not null ? "Community proposal" : "Unrepresented area")}" +
+                    (area.Disputed ? $" · {T("Disputed geography")}" : ""),
+                Registered = area.CountryId is not null, Proposed = area.ProposalUrl is not null, area.Disputed
+            }).ToArray(), Places.Select(place => new
+            {
+                place.FeatureId, place.Longitude, place.Latitude,
+                Label = $"{T(place.Name)} · {T("Documented incident location")}"
+            }).ToArray(), Region, SelectedId);
+        }
+        catch (JSException)
+        {
+            if (Disposed) return;
+            RenderFailed = true;
+            await ReleaseMapAsync();
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public Task SelectOnMap(string id) => Disposed ? Task.CompletedTask : OnSelect.InvokeAsync(id);
+
+    private Task RetryMapAsync()
+    {
+        RenderFailed = false;
+        return RetryAsync();
+    }
+
+    private async ValueTask ReleaseMapAsync()
+    {
+        if (Map is null) return;
+        try
+        {
+            await Map.InvokeVoidAsync("dispose");
+            await Map.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        Map = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Disposed = true;
+        Dispose();
+        await Rendering;
+        await ReleaseMapAsync();
+        if (Module is not null) await Module.DisposeAsync();
+        Callback?.Dispose();
+    }
+
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}

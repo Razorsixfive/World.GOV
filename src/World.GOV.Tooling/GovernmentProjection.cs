@@ -21,6 +21,15 @@ public static class GovernmentProjection
             .OrderByDescending(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
         var intelligence = activity.Where(d => d.Finding is not null && d.Operation.StartsWith("signal.", StringComparison.Ordinal))
             .ToLookup(d => d.Event.CaseId, d => d.Finding!);
+        var activityByCase = activity.ToLookup(x => x.Event.CaseId, StringComparer.Ordinal);
+        var reportsByCase = reports.ToLookup(x => x.CaseId, StringComparer.Ordinal);
+        var reportCases = reports.ToDictionary(x => x.Id, x => x.CaseId, StringComparer.Ordinal);
+        var receiptsByCase = state.Outbox.Where(x => x.Status == "Published" && x.RemoteUrl is not null && reportCases.ContainsKey(x.ReportId))
+            .ToLookup(x => reportCases[x.ReportId], x => x.RemoteUrl!, StringComparer.Ordinal);
+        var observationsByCase = state.Observations.ToLookup(x => x.CaseId, StringComparer.Ordinal);
+        var casesById = cases.ToDictionary(x => x.Id, StringComparer.Ordinal);
+        var casesByPolicy = cases.SelectMany(item => item.Policies.Distinct(StringComparer.Ordinal).Select(policy => (policy, item)))
+            .ToLookup(x => x.policy, x => x.item, StringComparer.Ordinal);
         var result = new SortedDictionary<string, object>(StringComparer.Ordinal)
         {
             ["manifest.json"] = new GovernmentManifest(1, generatedAt, state.LastRunAt, state.Revision,
@@ -46,7 +55,7 @@ public static class GovernmentProjection
             {
                 PublicReference = x.PublicReference, Patterns = x.Patterns, Intelligence = IntelligenceSummary(intelligence[x.Id]),
                 ParticipatingAgencies = x.ParticipatingAgencies, Policies = x.Policies,
-                EventTypes = activity.Where(a => a.Event.CaseId == x.Id).Select(a => a.Event.Type).Distinct().Order(StringComparer.Ordinal).ToArray(),
+                EventTypes = activityByCase[x.Id].Select(a => a.Event.Type).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Budget = new(x.Budget.Approved, x.Budget.Expenditure, x.Budget.ReportingBaseline, x.Budget.OriginalOverrun,
                     x.Budget.ReportedOverrun, x.Budget.RecoveredMoney, x.Budget.Revisions.Count),
                 OriginalDeadline = x.OriginalDeadline, CurrentDeadline = x.CurrentDeadline, DeadlineExtensions = x.DeadlineRevisions.Count
@@ -77,15 +86,18 @@ public static class GovernmentProjection
                 RetentionReviews = item.RetentionReviews.Where(x => item.Documents.Any(d => d.Id == x.DocumentId && d.ApprovedForPublicRelease)).ToArray()
             };
             result[$"cases/{item.Id}.json"] = new PublicCase(record,
-                activity.Where(x => x.Event.CaseId == item.Id).OrderBy(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
-                reports.Where(x => x.CaseId == item.Id).OrderBy(x => x.At).ToArray(),
-                state.Outbox.Where(x => x.Status == "Published" && x.RemoteUrl is not null && reports.Any(r => r.Id == x.ReportId && r.CaseId == item.Id))
-                    .Select(x => x.RemoteUrl!).Distinct().Order(StringComparer.Ordinal).ToArray(),
-                state.Observations.Where(x => x.CaseId == item.Id).OrderBy(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray())
+                activityByCase[item.Id].OrderBy(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
+                reportsByCase[item.Id].OrderBy(x => x.At).ToArray(),
+                receiptsByCase[item.Id].Distinct().Order(StringComparer.Ordinal).ToArray(),
+                observationsByCase[item.Id].OrderBy(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray())
             {
                 Documents = item.Documents.Where(x => x.ApprovedForPublicRelease).Select(x => new PublicDocument(x.Id, item.Id, x.Agency, x.Kind, x.At, x.PublicBody,
                     item.RetentionReviews.LastOrDefault(r => r.DocumentId == x.Id)?.VisibleInkPercent ?? 100)).ToArray(),
-                RelatedCases = cases.Where(x => x.Id != item.Id && x.Policies.Intersect(item.Policies).Any()).OrderByDescending(x => x.CreatedAt)
+                // Each policy group is already ordered. Only the first ten other cases per policy
+                // can appear in the first ten of their union.
+                RelatedCases = item.Policies.Distinct(StringComparer.Ordinal)
+                    .SelectMany(policy => casesByPolicy[policy].Where(x => x.Id != item.Id).Take(10))
+                    .DistinctBy(x => x.Id, StringComparer.Ordinal).OrderByDescending(x => x.CreatedAt)
                     .ThenBy(x => x.Id, StringComparer.Ordinal).Take(10).Select(x => x.Id).ToArray()
             };
         }
@@ -94,7 +106,7 @@ public static class GovernmentProjection
         foreach (var document in documents) result[$"documents/{document.Id}.json"] = document;
         foreach (var item in cases.Where(x => x.PublicReference is not null))
             result[$"cases/{item.PublicReference}.json"] = result[$"cases/{item.Id}.json"];
-        result["documents/index.json"] = documents.Select(x => new { x.Id, x.CaseId, x.Agency, x.At, Title = x.Kind, Origin = cases.Single(c => c.Id == x.CaseId).Origin }).ToArray();
+        result["documents/index.json"] = documents.Select(x => new { x.Id, x.CaseId, x.Agency, x.At, Title = x.Kind, Origin = casesById[x.CaseId].Origin }).ToArray();
         var recentCaseIds = activity.Take(100).Select(x => x.Event.CaseId).ToHashSet(StringComparer.Ordinal);
         result["activity-cases.json"] = ((PublicCaseSummary[])result["cases/index.json"]).Where(x => recentCaseIds.Contains(x.Id)).ToArray();
         foreach (var registry in new[] { "cases", "reports", "documents" })

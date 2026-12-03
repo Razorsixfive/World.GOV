@@ -61,5 +61,6 @@ if ($GovernmentState) {
 dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- @exportArguments
 if ($LASTEXITCODE -ne 0) { throw 'Content publication failed.' }
 Write-Host "Open $portalUrl in your browser. Press Ctrl+C to stop."
-dotnet run --project src/World.GOV.Web --configuration Release --no-build --launch-profile http --urls $portalUrl
-if ($LASTEXITCODE -ne 0) { throw 'Portal server stopped with an error.' }
+# Rebuild the web project so the static asset manifest includes files created by the export.
+dotnet run --project src/World.GOV.Web --configuration Release --no-restore --launch-profile http --urls $portalUrl
+if ($LASTEXITCODE -ne 0) { throw 'Portal build or server failed.' }

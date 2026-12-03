@@ -120,6 +120,9 @@ public static class HistoricalTime
             ? FormattableString.Invariant($"{date.StartYear:D4}-{date.Month:D2}-{date.Day:D2}")
             : FormattableString.Invariant($"{date.StartYear:D4}");
     }
+
+    public static bool Overlaps(HistoricalDate date, HistoricalQuery query) =>
+        Bounds(date) is { } bounds && bounds.First <= query.Bounds.Last && bounds.Last >= query.Bounds.First;
 }
 
 public enum HistoricalTiming { Throughout, Possible }

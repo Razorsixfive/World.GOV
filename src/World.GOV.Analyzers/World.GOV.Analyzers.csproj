@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <PackageId>World.GOV.Analyzers</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>World.GOV contributors</Authors>
+    <Description>Optional C# analyzer for fictional World.GOV administrative reviews.</Description>
+    <PackageTags>roslyn;analyzers;satire;world-gov</PackageTags>
+    <PackageProjectUrl>https://github.com/Razorsixfive/World.GOV</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Razorsixfive/World.GOV.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <DevelopmentDependency>true</DevelopmentDependency>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" PrivateAssets="all" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs/" />
+    <None Update="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../../samples/World.GOV.Analyzers.Sample/Sample.cs;../../samples/World.GOV.Analyzers.Sample/World.GOV.Analyzers.Sample.csproj;../../samples/World.GOV.Analyzers.Sample/.editorconfig" Pack="true" PackagePath="samples/World.GOV.Analyzers.Sample/" />
+  </ItemGroup>
+</Project>

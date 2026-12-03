@@ -29,9 +29,11 @@ public static class GovernmentArchive
         var reference = state.LastRunAt ?? state.Cases.Select(x => x.CreatedAt).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
         var pendingCases = state.Pending.Select(x => x.CaseId).Concat(state.Outbox.Where(x => x.Status == "Pending")
             .Select(x => state.Reports.Single(r => r.Id == x.ReportId).CaseId)).ToHashSet(StringComparer.Ordinal);
+        var latestAudit = state.Audit.GroupBy(x => x.Event.CaseId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Max(x => x.Event.At), StringComparer.Ordinal);
         var cases = state.Cases.OrderBy(x => x.Id, StringComparer.Ordinal).Select(item =>
         {
-            var latest = state.Audit.Where(x => x.Event.CaseId == item.Id).Select(x => x.Event.At).Append(item.CreatedAt).Max();
+            var latest = latestAudit.TryGetValue(item.Id, out var at) && at > item.CreatedAt ? at : item.CreatedAt;
             var archived = !pendingCases.Contains(item.Id) && (reference - latest).TotalDays >= catalog.Configuration.ActiveRetentionDays;
             var bucket = SHA256.HashData(Encoding.UTF8.GetBytes(item.Id))[0] % 4;
             return new ArchivedCase(item.Id, (archived ? "archive-" : "current-") + bucket, archived);

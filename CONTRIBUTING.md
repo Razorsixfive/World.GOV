@@ -22,6 +22,8 @@ Translate the public interface in `locales/<locale>.json` or the public text in 
 
 Check the incident and standard indexes before adding a file. If another record already covers the same event from the same perspective, fix it there. Give each file one linked row in its index. Sort incidents by start date and then ID. Sort standards by adoption date where known, or by ID with a note about the missing date. List content files in the manifest and keep index READMEs in their folders.
 
+For an existing country, add the sourced incident, update its manifest and incident index, and extend its source registry as needed. The Bornholmer Straße entry in Germany demonstrates this path and links to a separate event in the same catalog. [Worked data-only example](countries/germany/incidents/DE-1989-001.json)
+
 1. Copy `templates/NO_COUNTRY` to `countries/<slug>`.
 2. Leave `extensionAssembly` null. Use [Germany](countries/germany/country.json) as the data-only example; there is no need to change the solution or application code.
 3. In `country.json`, replace `XX`, `new-country`, names, locales, and coverage. Add credible sources to `sources.json` with stable `SRC-CC-NNN` identifiers. Fill in `incidents/incident.json` with a stable ID, `countryIds`, correct `regions`, source IDs, and the factual and satirical text. Represent dates with explicit year/month/day fields, precision, calendar, and display text; set `circa` for approximate dates. For additional incidents, use `CC-YYYY-NNN.json` filenames and add each path to `incidentFiles`.
@@ -50,3 +52,5 @@ Use Denmark.NET as the example if your country needs an executable fictional pol
 ## Review and deployment
 
 Pull requests run build and content validation with read-only permissions. Production deployment runs only from the reviewed `main` branch. Review covers technical correctness, source support, accurate uncertainty, accessibility, and satire boundaries.
+
+For an optional local drafting walkthrough, use the synthetic seed 4202 fixture and a dedicated staging directory. Review each cited passage and apply approved draft records through the same file and pull-request process used for hand-written contributions. [MCP walkthrough](docs/mcp.md#walk-through-seed-4202) · [Editorial policy](docs/editorial-policy.md)

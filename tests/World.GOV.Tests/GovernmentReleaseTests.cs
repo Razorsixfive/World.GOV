@@ -11,6 +11,24 @@ namespace World.GOV.Tests;
 public sealed partial class GovernmentEngineTests
 {
     [Fact]
+    public void RelatedCasesKeepGlobalOrderAcrossPolicyGroupsAndExcludePrivateCases()
+    {
+        var source = Assert.Single(Run().State.Cases);
+        var cases = Enumerable.Range(0, 27).Select(index => new AdministrativeCase
+        {
+            Id = $"TEST-{index:D2}", Title = source.Title, OriginalProblem = source.OriginalProblem,
+            AssignedAgency = source.AssignedAgency, CreatedAt = Epoch.AddDays(index / 2),
+            OriginalDeadline = Epoch.AddYears(1), CurrentDeadline = Epoch.AddYears(1),
+            ApprovedForPublicRelease = index != 25,
+            Policies = index % 3 == 0 ? ["GOV-A", "GOV-B", "GOV-A"] : index % 3 == 1 ? ["GOV-B"] : ["gov-a"]
+        }).Reverse().ToList();
+        var projected = GovernmentProjection.Create(Catalog(), new() { Cases = cases }, Epoch);
+        var record = Assert.IsType<PublicCase>(projected["cases/TEST-24.json"]);
+        Assert.Equal(new[] { "TEST-22", "TEST-21", "TEST-18", "TEST-19", "TEST-16",
+            "TEST-15", "TEST-12", "TEST-13", "TEST-10", "TEST-09" }, record.RelatedCases);
+    }
+
+    [Fact]
     public async Task SubstantiveAgencyRecordsRetainProvenanceAndPublishOnlyApprovedDocumentCopies()
     {
         var state = Run().State;

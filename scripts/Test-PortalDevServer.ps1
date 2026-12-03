@@ -23,7 +23,7 @@ $server.StartInfo.UseShellExecute = $false
 $server.StartInfo.CreateNoWindow = $true
 $server.StartInfo.RedirectStandardOutput = $true
 $server.StartInfo.RedirectStandardError = $true
-foreach ($argument in @('run', '--project', 'src/World.GOV.Web', '--configuration', 'Release', '--no-build', '--launch-profile', 'http', '--urls', $portalUrl)) {
+foreach ($argument in @('run', '--project', 'src/World.GOV.Web', '--configuration', 'Release', '--no-restore', '--launch-profile', 'http', '--urls', $portalUrl)) {
     $server.StartInfo.ArgumentList.Add($argument)
 }
 
@@ -42,7 +42,7 @@ try {
             $shellResponse = Get-PortalResponse '/'
             break
         } catch {
-            if ($timer.Elapsed.TotalSeconds -ge 30) { throw "The development server did not respond within 30 seconds. $_" }
+            if ($timer.Elapsed.TotalSeconds -ge 60) { throw "The development server did not respond within 60 seconds. $_" }
             Start-Sleep -Milliseconds 250
         }
     } while ($true)
@@ -52,8 +52,12 @@ try {
         throw 'The home page did not return the Blazor application shell and boot script reference.'
     }
     $boot = Get-PortalResponse "/$($Matches.script)"
-    $css = Get-PortalResponse '/css/app.css?v=2'
+    if ($shellResponse.Content -cnotmatch '<link\b[^>]*\bhref="(?<style>css/app\.css\?v=[0-9]+)"') {
+        throw 'The home page did not reference the versioned stylesheet.'
+    }
+    $css = Get-PortalResponse "/$($Matches.style)"
     $data = Get-PortalResponse '/data/manifest.json'
+    $datasets = (ConvertFrom-Json -InputObject $data.Content).datasets
     if ($boot.StatusCode -ne 200 -or $boot.RawContentLength -eq 0 -or $boot.Headers['Content-Type'] -notmatch 'javascript') {
         throw 'The Blazor boot script was missing or had an unexpected media type.'
     }
@@ -61,12 +65,33 @@ try {
         throw 'The portal stylesheet was missing or had an unexpected media type.'
     }
     if ($data.StatusCode -ne 200 -or $data.Headers['Content-Type'] -notmatch '^application/json' -or
-        'countries.json' -notin (ConvertFrom-Json -InputObject $data.Content).datasets) {
+        'countries.json' -notin $datasets) {
         throw 'The exported portal data manifest was missing or invalid.'
     }
     $deepLink = Get-PortalResponse '/country/DK'
     if ($deepLink.StatusCode -ne 200 -or $deepLink.Content -cne $shellResponse.Content) {
         throw 'The development server did not serve the application shell for a direct country link.'
+    }
+    if ('catalog/territorial-registry.json' -in $datasets) {
+        $assetManifest = Join-Path $repoRoot 'src/World.GOV.Web/bin/Release/net10.0/World.GOV.Web.staticwebassets.endpoints.json'
+        $assetRoutes = (Get-Content -Raw -LiteralPath $assetManifest | ConvertFrom-Json).Endpoints.Route
+        if ('data/catalog/territorial-registry.json' -notin $assetRoutes -or
+            'data/catalog/territorial-reference.geojson' -notin $assetRoutes) {
+            throw 'The build-time static asset manifest is missing the exported registry files.'
+        }
+        $registryLink = Get-PortalResponse '/registry?area=DEU'
+        $registry = Get-PortalResponse '/data/catalog/territorial-registry.json'
+        $geometry = Get-PortalResponse '/data/catalog/territorial-reference.geojson'
+        $renderer = Get-PortalResponse '/js/territorial-map.js'
+        $reader = [IO.StreamReader]::new($geometry.RawContentStream)
+        try { $geometryType = (ConvertFrom-Json -InputObject $reader.ReadToEnd()).type }
+        finally { $reader.Dispose() }
+        if ($registryLink.Content -cne $shellResponse.Content -or
+            (ConvertFrom-Json -InputObject $registry.Content).schemaVersion -ne 1 -or
+            $geometryType -ne 'FeatureCollection' -or $renderer.Headers['Content-Type'] -notmatch 'javascript') {
+            throw 'The development server did not serve the Territorial Registry route and assets.'
+        }
+        Write-Host 'Development server served the direct registry link, registry index, geometry and renderer.'
     }
     if ($server.HasExited) { throw 'The development server stopped during the asset checks.' }
 

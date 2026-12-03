@@ -5,6 +5,19 @@ namespace World.GOV.Tooling;
 
 public static partial class ContentValidator
 {
+    public static IReadOnlyList<ValidationIssue> ValidateGeography(ContentCatalog catalog)
+    {
+        try
+        {
+            TerritorialRegistry.Load(catalog);
+            return [];
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            return [new("ERROR", "GOVDATA060", exception.Message, "geography/registry.json")];
+        }
+    }
+
     private static readonly HashSet<string> EvidenceStatuses = new(StringComparer.OrdinalIgnoreCase)
         { "Documented", "Interpretive", "Uncertain", "Disputed" };
     private static readonly HashSet<string> DiagnosticSeverities = new(StringComparer.OrdinalIgnoreCase)

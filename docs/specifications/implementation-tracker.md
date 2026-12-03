@@ -1,6 +1,6 @@
 # World.GOV implementation tracker
 
-**Current state, 2 December 2026** · Revision 4.7 is implemented and locally verified on Windows and Debian. Revision 4.8 has an architectural and implementation handoff.
+**Current state, 3 December 2026** · Revisions 4.1 through 4.13 are implemented and the final candidate is locally verified on Windows and Debian. The consolidated report records the acceptance evidence, limitations and operator handoff. [Final implementation report](revision-4.13-implementation.md)
 
 | Revision | Phase | Status |
 |---|---|---|
@@ -11,21 +11,35 @@
 | 4.5 | Phase 3C, Historical Delivery Scalability | Verified on Windows and Debian with 168 tests on each platform, bilingual Edge checks and both pinned archives. [Report](revision-4.5-implementation.md) · [Original scope](revision-4.5-handoff.md) |
 | 4.6 | Phase 3D, MCP Foundation | Verified locally on Windows and Debian with 175 tests on each platform, seed 4202 scale checks and both pinned archives. [Report](revision-4.6-implementation.md) · [Original scope](revision-4.6-handoff.md) |
 | 4.7 | Phase 3E, MCP Content Drafting | Verified on Windows and Debian with 180 tests on each platform, seed 4202 batch measurements, pinned archive checks and bilingual Edge checks. [Report](revision-4.7-implementation.md) · [Original scope](revision-4.7-handoff.md) |
-| 4.8 | Phase 4, Territorial Registry | Prepared. [Handoff](revision-4.8-handoff.md) |
+| 4.8 | Phase 4, Territorial Registry | Verified on Windows and Debian with 188 tests on each platform, bilingual Edge checks and both pinned archives. [Report](revision-4.8-implementation.md) · [Original scope](revision-4.8-handoff.md) |
+| 4.9 | Phase 5, International Federation | Verified on Windows and Debian with 219 tests on each platform, seed 4202 mock exchange, bilingual Edge checks and both pinned archives. [Report](revision-4.9-implementation.md) · [Original scope](revision-4.9-handoff.md) |
+| 4.10 | Phase 6, Roslyn Analyzer and Developer Ecosystem | Verified on Windows and Debian with 235 tests on each platform, clean local analyzer package consumers, bilingual Edge checks and both pinned archives. [Report](revision-4.10-implementation.md) · [Original scope](revision-4.10-handoff.md) |
+| 4.11 | Phase 7, Comprehensive Scalability Verification | Verified on Windows and Debian with 237 tests on each platform, seed 4202 scale measurements, bilingual Pages checks and both pinned archives. [Report](revision-4.11-implementation.md) · [Original scope](revision-4.11-handoff.md) |
+| 4.12 | Phase 8, Integration and Release Readiness | Locally verified on Windows and Debian, including 237 tests on each platform, bilingual Pages checks, pinned archive compatibility and rollback. [Report](revision-4.12-implementation.md) · [Original scope](revision-4.12-handoff.md) |
+| 4.13 | Phase 9, Controlled Content Expansion | Maintainer-reviewed Bornholmer Straße incident and two sources. Verified with the full suites, bilingual Pages, synthetic scale profiles and four pinned archives. [Final report](revision-4.13-implementation.md) · [Original scope](revision-4.13-handoff.md) |
 
-Start a new session with [AGENTS.md](../../AGENTS.md), this tracker and the linked section for the current phase. Use the [Revision 4.3 continuation specification](revision-4.3.md#18-implementation-order) for phase order and the [Revision 4.0 master specification](revision-4.0.md) for inherited requirements.
+Start a new session with [AGENTS.md](../../AGENTS.md), this tracker and the final report. The [Revision 4.3 continuation specification](revision-4.3.md#18-implementation-order) records the phase order and the [Revision 4.0 master specification](revision-4.0.md) records the inherited requirements.
 
-## Exact continuation point for Revision 4.8
+## Exact continuation point
 
-Record geographic data authority, feature-to-country mapping, licensing, attribution and the route payload budget in an ADR. Start with a seed 4202 fixture, a small geometry sample and an equivalent accessible list that distinguishes registered, proposed and missing geography states. Measure the payload before choosing a renderer. [Revision 4.8 handoff](revision-4.8-handoff.md#exact-continuation-point)
+The next step is maintainer release review. Inspect the candidate diff, retain the tested artifacts and previous deployment inputs, and re-observe the canonical pins and hosted settings before any authorized release. Future content goes through the ordinary community review process. [Required operator actions](revision-4.13-implementation.md#manual-operator-actions)
 
-## Verified baseline for Revision 4.8
+## Verified candidate and inherited safeguards
+
+- The final candidate validated two countries, 22 incidents and 48 registered sources. Both operating systems passed 237 tests, complete Pages projection verification and browser checks at 14 sizes in English and Danish. Current and previous snapshots and two older checkpoints retained their restored bytes and public government projections. [Final report](revision-4.13-implementation.md)
+
+- The local Phase 8 candidate exercises the actual Pages fallback at `/World.GOV/` and both English and Danish journeys. The package and rollback rehearsals preserve the static architecture and separate local tools. The public site was observed with canonical revision 26. Hosted deployment and tagging of the candidate require maintainer authorization. [Revision 4.12 report](revision-4.12-implementation.md)
+
+- Revision 4.11 exercised 200 countries and 10,000 synthetic incidents, independent archive dimensions, five reviewed constitutional scenarios, bounded federation and local MCP. Matched archive and publication bytes accompany the before and after results. Large search and timeline still load their route indexes. MCP checks exact authored bytes and remains subject to its work deadline. [Revision 4.11 report](revision-4.11-implementation.md)
 
 - The solution targets `net10.0` with stable SDK 10.0.404 or later within .NET 10. WebAssembly and DevServer use 10.0.15. PRs [#21](https://github.com/Razorsixfive/World.GOV/pull/21), [#22](https://github.com/Razorsixfive/World.GOV/pull/22) and [#24](https://github.com/Razorsixfive/World.GOV/pull/24) are part of the verified source baseline. The DevServer 11.0.0 update requires coordinated .NET 11 migration. [Dependency maintenance](../dependency-maintenance.md)
 - The static portal uses the version 1 manifest, locale catalog and a bounded overview dataset. Country, search, timeline and evidence load by route. The existing search and timeline URLs and older publication readers remain supported. [Publication ADR](../architecture/ADR-007-route-specific-static-publication.md)
 - The separate local MCP project uses the official Core SDK 2.4.0 over stdio. Discovery and validation use the authored `ContentCatalog`, `ContentValidator`, `GovernmentCatalog` pattern reader and `HistoricalProjection`. A process retains its loaded catalog for repeated reads. Restart it after editing input. [MCP architecture](../architecture/ADR-008-local-read-only-mcp.md)
 - Revision 4.7 extends the local MCP adapter with explicit opt-in draft staging, versioned batches and dry-run preview. Draft review uses an in-memory overlay and checks its authored inputs before returning findings. Historical source verification and maintainer approval use the existing contribution process. [Draft staging ADR](../architecture/ADR-009-isolated-mcp-draft-staging.md)
-- The observed canonical ref was `cbc615fef837969012c798f4f61dde2b173bc6dd`, revision 20. The previous checkpoint is `8506cb128890d617297cae25170b7770b11e5f1f`, revision 19. Both fixed-time exports matched Revision 4.6. Re-observe the ref before relying on these checkpoints. [Production compatibility](revision-4.7-implementation.md#production-compatibility)
+- Revision 4.8 adds a static Territorial Registry with a modern reference map, an equivalent list and evidence-backed historical links. The registry does not grant fictional recognition or federation membership. Its two optional datasets leave the landing route at three requests. [Territorial Registry ADR](../architecture/ADR-010-territorial-registry.md)
+- Revision 4.9 adds an explicitly wired in-memory federation mock. The seed 4202 demonstration verifies bilateral approvals, typed statements and disagreements, exact replay and withdrawal. Accepted data runs one private operation through the existing government engine. [Federation ADR](../architecture/ADR-011-local-federation.md)
+- Revision 4.10 adds the independently packaged `GOV9001` informational diagnostic for explicitly annotated methods. Restore the package from an isolated local feed to opt in. The government runtime and historical platform build independently of the analyzer reference. [Analyzer ADR](../architecture/ADR-012-opt-in-roslyn-analyzer.md)
+- The observed canonical ref was `04476619a978812b408ec2f3172a5ba6fae2c34c`, revision 26. Its previous checkpoint was `7ff17d26bbc3a7acffb14e6df60df345eb6e106e`, revision 25. Both retained their archive hashes and all 299 fixed-time publication files in the local checks. Re-observe the ref before relying on these checkpoints. [Archive verification and rollback](revision-4.12-implementation.md#canonical-archives-and-rollback)
 
 ## Revision 4.4 scope and reference architecture
 

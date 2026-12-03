@@ -91,6 +91,7 @@ public sealed class ContentFixtureTests : IDisposable
         var result = ContentBenchmark.Run(first);
         Assert.Equal(2, result.Passes.Count);
         Assert.All(result.Passes, pass => Assert.Equal(1, pass.CasePartitionRows));
+        Assert.Equal(result.Passes[0].HistoricalProjectionHash, result.Passes[1].HistoricalProjectionHash);
         CompareFiles(result.Passes[0].Output, result.Passes[1].Output);
         Assert.DoesNotContain('\r', File.ReadAllText(Path.Combine(result.Passes[1].Output, "manifest.json")));
         var differentExport = ContentBenchmark.Run(different).Passes[0].Output;
@@ -108,6 +109,14 @@ public sealed class ContentFixtureTests : IDisposable
         var government = GovernmentCatalog.LoadForContent(content);
         ContentBenchmark.ValidateFixture(fixture, content, government);
         Assert.Equal(1_000, content.Incidents.Count);
+        Assert.Equal(38, content.HistoricalDatasets.Count);
+        Assert.Null(content.FindHistoricalDataset("QAD"));
+        var history = content.FindHistoricalDataset("QAA")!;
+        Assert.True(HistoricalQuery.TryParse("1400", out var year));
+        var ambiguous = HistoricalProjection.AsOf(history, content.GetByCountry("QAA"), year!);
+        Assert.Equal(2, ambiguous.Periods.Count);
+        Assert.All(ambiguous.Periods, period => Assert.Equal(HistoricalTiming.Possible, period.Timing));
+        Assert.Contains("SRC-QAA-FIXTURE-003", Assert.Single(ambiguous.Transitions).Transition.Evidence.Sources);
         var registry = content.GetSourceRegistry().ToDictionary(row => row.Id);
         foreach (var record in content.Incidents)
         {
@@ -116,6 +125,24 @@ public sealed class ContentFixtureTests : IDisposable
             Assert.All(record.Historical.Sources, id => Assert.Contains(record.Id, registry[id].IncidentIds));
             Assert.All(record.Relations, relation => Assert.Contains(record, content.GetIncomingRelations(relation.IncidentId)));
         }
+    }
+
+    [Fact]
+    public void DraftBaseRecheckDetectsAnAuthoredFileRemovalAndAnOptionalFileAddition()
+    {
+        var root = ContentFixture.Generate(Workspace("checkout"), "small", 4202);
+        var missingHistory = Path.Combine(root, "countries", "synthetic-fixture-qad", "history.json");
+        var incident = Path.Combine(root, "countries", "synthetic-fixture-qaa", "incidents", "QAA-1400-003.json");
+        var draft = new DraftCatalog(root, default);
+        var bytes = File.ReadAllBytes(incident);
+        File.Delete(incident);
+        Assert.False(draft.IsCurrent(default));
+        var catalog = ContentCatalog.Load(new CatalogReadScope(root));
+        Assert.Contains(catalog.LoadIssues, issue => issue.Check == "reference" && issue.Field == "incidentFiles");
+        File.WriteAllBytes(incident, bytes);
+        Assert.True(draft.IsCurrent(default));
+        File.WriteAllText(missingHistory, "{}");
+        Assert.False(draft.IsCurrent(default));
     }
 
     private static void CompareFiles(string first, string second)

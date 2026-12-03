@@ -1,6 +1,6 @@
 # Revision 4.8 Territorial Registry handoff
 
-**Status** · Prepared. Phase 4 defines geographic navigation for registered countries, historical incidents and documented arrangements. [Master specification §10](revision-4.0.md#10-interactive-geographic-navigation) · [Continuation specification §11](revision-4.3.md#11-territorial-registry-and-geographic-navigation)
+**Status** · Delivered in Revision 4.8. Phase 4 defines geographic navigation for registered countries, historical incidents and documented arrangements. [Implementation report](revision-4.8-implementation.md) · [Master specification §10](revision-4.0.md#10-interactive-geographic-navigation) · [Continuation specification §11](revision-4.3.md#11-territorial-registry-and-geographic-navigation)
 
 ## Exact continuation point
 

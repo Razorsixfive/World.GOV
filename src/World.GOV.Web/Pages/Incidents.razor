@@ -24,7 +24,7 @@ var filtered = FilteredIncidents();
     <label class="filter-field filter-year"><span>@T("Year")</span><input @bind="YearFilter" @bind:event="oninput" @bind:after="ResetPage" inputmode="numeric" placeholder="@T("e.g. 1953")" /></label>
 </section>
 
-<div class="list-toolbar"><span>@T("{0} matching incidents", filtered.Length)</span><span class="muted">@T("Page {0} of {1}", CurrentPage, Math.Max(1, (filtered.Length + PageSize - 1) / PageSize))</span></div>
+<div class="list-toolbar"><span role="status">@T("{0} matching incidents", filtered.Length)</span><span class="muted">@T("Page {0} of {1}", CurrentPage, Math.Max(1, (filtered.Length + PageSize - 1) / PageSize))</span></div>
 
 <section class="panel incident-table-wrap">
     <div class="incident-table incident-table-head" aria-hidden="true"><span>@T("DATE")</span><span>@T("INCIDENT")</span><span>@T("COUNTRY / TYPE")</span><span>@T("EVIDENCE")</span></div>

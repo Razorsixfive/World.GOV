@@ -45,6 +45,18 @@ Writes create objects and a Git tree/commit before one non-forced reference upda
 
 Stable IDs and sorted projection support reproducible output with `SOURCE_DATE_EPOCH` and the same state/input/build metadata. Browser timestamps describe the exported snapshot. Old administrative data displays a stale-data notice; uncollected forks have an unknown state rather than an invented count. Public forks retain their actual repository URLs, numeric repository IDs and timestamps, with an explicitly fictional territory classification. No private forks or personal profile fields are collected.
 
+## Archive capacity planning
+
+For a release or recovery rehearsal, use separate copies of the latest verified archive and its previous trusted checkpoint. The [release recovery guide](government-release.md#6-existing-installations-and-rollback) covers a Pages failure, source rollback and archive recovery.
+
+The archive index and each base64-encoded partition have independent 900,000-byte caps. Each expanded part has an 8,000,000-byte cap. There are four current buckets and four archived buckets. Review the largest bucket in both encoded and expanded form. Moving a case between buckets does not reclaim its history, and one report or receipt can change the byte distribution more than several cases.
+
+At the two pinned checkpoints from 3 December 2026, the local index copies were 7,991 bytes. The referenced parts topped out at 12,008 encoded and 74,635 expanded bytes. The seed 4202 large workload used 198,204 index bytes, up to 76,000 encoded and 683,381 expanded bytes in one part, and all eight buckets. It retained 1,601 cases, 3,201 reports, 4,801 decisions, 48 pending entries and 512 publication receipts. [Revision 4.11 archive measurements](specifications/revision-4.11-implementation.md#government-archives-and-constitutional-runtime)
+
+The configured schedule has one daily key, one ISO-weekly key and eleven monthly keys. That allows up to 47 distinct scheduled case seeds in a 31-day month and conservatively up to 551 in a year, subject to the 8-case, 32-operation, 32-report and 64-pending limits. Using the large fixture's observed record mix and bucket distribution, 551 additional cases would add about 68 kB to the index and about 26 kB encoded and 235 kB expanded to its largest partition. This model excludes repository-event growth and changes in report lengths, receipt counts or bucket balance. Plan from repeated measurements of pinned copies, using the established limits.
+
+Review capacity with the maintainer when any index or part reaches half of its cap, or when recent growth would reach a cap before the next planned review. Half capacity is a planning checkpoint. A rejected archive write leaves the previous snapshot available to restore. Keep it pinned and use the local backup and restore checks when evaluating capacity changes.
+
 ## Actual execution and publication bounds
 
 | Boundary | Default enforced limit |
@@ -80,6 +92,10 @@ Remote observation polls at most once per 24 hours and persists a longer `X-Poll
 Follow [First autonomous deployment](government-release.md). Initialization is manually triggered, idempotent and independent of live activation. The runtime configuration matches the approved enabled profile. The separate deployment profile is never loaded implicitly; repository variables remain independent gates. Do not change permissions or protections to accommodate failed jobs.
 
 Schedules are UTC: preview 06:17, live operation 06:37. DIA uses daily, ISO-weekly and monthly keys. The other six agencies each have a monthly proactive review. Four additional monthly reviews use scenario templates and can continue across UTC dates. Excess due cases defer to the next run within the existing limits. These are periodic operations, not a daemon. GitHub schedules can be delayed or dropped and public schedules can be disabled after inactivity. See [scheduled event rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+
+## Local fictional federation
+
+The `federation demo` command runs two synthetic instances with separate in-memory state and explicit bilateral approval. Statements and disagreements use the same local engine limits and audit conventions as other reviewed operations. Demo reviews are private and create no outbox entries. The command has no production state or workflow entry point. [Local federation guide](federation.md)
 
 ## Future independently authenticated agency apps
 

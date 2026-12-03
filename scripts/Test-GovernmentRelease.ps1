@@ -26,9 +26,12 @@ try {
     $site = "$output/web/wwwroot"
     $index = Join-Path $site 'index.html'
     $html = [IO.File]::ReadAllText((Join-Path $repoRoot $index)).Replace('<base href="/" />', '<base href="/World.GOV/" />')
-    [IO.File]::WriteAllText((Join-Path $repoRoot $index), $html)
-    [IO.File]::WriteAllText((Join-Path $repoRoot "$site/404.html"), $html)
-    Invoke-Dotnet -Arguments ($cli + @('government', 'verify-publication', '--state', $restored, '--data', "$site/data"))
     if (-not $html.Contains('<base href="/World.GOV/" />') -or -not (Test-Path "$site/_framework")) { throw 'Published Blazor base path or framework missing.' }
+    [IO.File]::WriteAllText((Join-Path $repoRoot $index), $html)
+    foreach ($asset in "$index.br", "$index.gz") {
+        if (Test-Path -LiteralPath $asset) { Remove-Item -LiteralPath $asset }
+    }
+    Copy-Item -LiteralPath $index -Destination "$site/404.html"
+    Invoke-Dotnet -Arguments ($cli + @('government', 'verify-publication', '--state', $restored, '--data', "$site/data"))
     Write-Host "Verified dormant canonical initialization, idempotence, archive restore and static publication: $site"
 } finally { Pop-Location }

@@ -1,5 +1,7 @@
 # Production stabilization · revision 3.1
 
+This report records the Revision 3.1 production checkpoint and the roadmap as it stood then. The [Revision 4.12 report](specifications/revision-4.12-implementation.md) records the current release rehearsal and observed production. The [tracker](specifications/implementation-tracker.md) links the verification for each phase.
+
 ## Baseline
 
 The clean default-branch checkout was `387fe702fea3fd4a26037067f4614bb7d8915a4e`. GitHub CI and Pages succeeded at that revision. The latest autonomous run used `8fa418a0e4b1ed0152cb01cc2cb64d252e458b38`. Pages currently serves revision 11, 17 cases and 38 reports. The four monthly reviews are configured in the default-branch source. Their execution is checked independently in the canonical snapshot. Community issues #5–#20 are open. [CI](https://github.com/Razorsixfive/World.GOV/actions/runs/46665447338) · [Pages](https://github.com/Razorsixfive/World.GOV/actions/runs/46665447236) · [Autonomous run](https://github.com/Razorsixfive/World.GOV/actions/runs/46535689144) · [Issues](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen)

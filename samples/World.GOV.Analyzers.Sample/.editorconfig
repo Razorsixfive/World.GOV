@@ -1,0 +1,6 @@
+root = true
+
+[*.cs]
+# Uncomment to show the diagnostic as a build warning.
+# dotnet_diagnostic.GOV9001.severity = warning
+# Set the severity to none to disable the rule for matching files.

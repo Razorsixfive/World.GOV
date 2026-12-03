@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "source": "natural-earth",
+  "mappings": [
+    { "featureId": "DEU", "countryId": "DE" },
+    { "featureId": "DNK", "countryId": "DK" },
+    { "featureId": "EGY", "countryId": "EG", "proposalId": "country-egypt" },
+    { "featureId": "ESP", "countryId": "ES", "proposalId": "country-spain" },
+    { "featureId": "FRA", "countryId": "FR", "proposalId": "country-france" },
+    { "featureId": "GBR", "countryId": "GB", "proposalId": "country-united-kingdom" },
+    { "featureId": "GRC", "countryId": "GR", "proposalId": "country-greece" },
+    { "featureId": "ITA", "countryId": "IT", "proposalId": "country-italy" },
+    { "featureId": "JPN", "countryId": "JP", "proposalId": "country-japan" },
+    { "featureId": "NLD", "countryId": "NL", "proposalId": "country-netherlands" },
+    { "featureId": "NOR", "countryId": "NO", "proposalId": "country-norway" },
+    { "featureId": "POL", "countryId": "PL", "proposalId": "country-poland" },
+    { "featureId": "SWE", "countryId": "SE", "proposalId": "country-sweden" },
+    { "featureId": "USA", "countryId": "US", "proposalId": "country-united-states" }
+  ],
+  "places": [
+    {
+      "incidentId": "DE-1949-001",
+      "featureId": "DEU",
+      "name": "Bonn",
+      "longitude": 7.08,
+      "latitude": 50.72,
+      "sourceId": "SRC-DE-004",
+      "geographyId": "NE-1159140541"
+    }
+  ]
+}

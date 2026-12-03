@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Revision 4.13 adds the documented opening of the Bornholmer Straße border crossing on 9 November 1989, with two German-language sources and a link to the distinct 1990 reunification record. The Danish interface displays the English source text for the new entry. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
+
+- Revision 4.12 adds live status announcements for incident filters and record paging. The release rehearsal now exercises canonical data and the actual Pages fallback alongside the demonstration and older export fixtures. [Release readiness report](docs/specifications/revision-4.12-implementation.md)
+
+- Revision 4.11 adds opt-in scalability checks for archives, constitutional receipts, mock federation, browser datasets and MCP review. Indexed archive validation and government publication lookups reduce repeated scans. [Scalability report](docs/specifications/revision-4.11-implementation.md)
+
+- Revision 4.10 adds the optional informational C# diagnostic `GOV9001`, a sample and an offline NuGet package rehearsal. [Analyzer guide](src/World.GOV.Analyzers/README.md)
+
+- Revision 4.9 adds an isolated fictional federation demonstration with reviewed participant identities, bilateral recognition, bounded statements and disagreements, replay receipts and withdrawal. [Local federation guide](docs/federation.md)
+
+- Revision 4.8 adds a bilingual Territorial Registry with a modern reference map, an equivalent area list, and evidence-backed links to documented incident locations and historical arrangements. [Territorial Registry guide](docs/territorial-registry.md)
+
 - Revision 4.7 adds opt-in local MCP draft staging, versioned review batches and dry-run previews for maintainer review. [MCP developer guide](docs/mcp.md)
 - Revision 4.6 adds an optional local read-only MCP adapter for bounded content discovery, historical projection, schema and guide resources, and authored validation. [MCP developer guide](docs/mcp.md)
 

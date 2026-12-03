@@ -61,9 +61,25 @@ public sealed class CatalogReadScope
         }
     }
 
-    public string ReadText(string path)
+    public string ReadText(string path) =>
+        ReadTextIfFile(path) ?? throw new FileNotFoundException("Expected an authored workspace file.");
+
+    internal string? ReadTextIfFile(string path)
+    {
+        if (!FileExists(path)) return null;
+        var bytes = ReadBytes(path);
+        using var reader = new StreamReader(new MemoryStream(bytes));
+        return reader.ReadToEnd();
+    }
+
+    internal void RecheckContents(string path)
     {
         if (!FileExists(path)) throw new FileNotFoundException("Expected an authored workspace file.");
+        ReadBytes(path);
+    }
+
+    private byte[] ReadBytes(string path)
+    {
         var length = new FileInfo(path).Length;
         if (length > MaxFileBytes || _totalBytes + length > MaxTotalBytes)
             throw new CatalogReadException("The authored workspace exceeded its read size budget.");
@@ -71,7 +87,7 @@ public sealed class CatalogReadScope
         if (length == 0)
         {
             Snapshot?.ObserveBytes(path, []);
-            return "";
+            return [];
         }
         var bytes = GC.AllocateUninitializedArray<byte>((int)length);
         using var stream = File.OpenRead(path);
@@ -80,8 +96,7 @@ public sealed class CatalogReadScope
         _totalBytes += length;
         CancellationToken.ThrowIfCancellationRequested();
         Snapshot?.ObserveBytes(path, bytes);
-        using var reader = new StreamReader(new MemoryStream(bytes));
-        return reader.ReadToEnd();
+        return bytes;
     }
 
     private FileAttributes? Attributes(string path)

@@ -4,6 +4,8 @@ Open **Explore historical government** from a country page or the historical tim
 
 The selected route reads its country's incidents, sources and constitutional sidecar. Use the incident pager to see additional records for a long selection. An older publication can report available incidents with unknown constitutional coverage. If an advertised file fails to load, use **Try again** on the current selection. [Publication architecture](architecture/ADR-007-route-specific-static-publication.md)
 
+The Territorial Registry links to the same as-of view and shows reviewed incident locations in the selected date window. Its overview uses modern reference geography. [Territorial Registry](territorial-registry.md)
+
 ## CLI
 
 ```text

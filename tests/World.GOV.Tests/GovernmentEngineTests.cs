@@ -102,8 +102,9 @@ public sealed partial class GovernmentEngineTests : IDisposable
         var run = new GovernmentEngine(Catalog()).Run(new(), "bootstrap", Epoch);
         Assert.Equal("Disabled", run.Status);
         Assert.Empty(run.State.Cases);
-        Assert.DoesNotContain(ContentValidator.Validate(ContentCatalog.Load(_root)), x => x.Severity == "ERROR");
-        Assert.Equal(4, ContentCatalog.Load(_root).GetByCountry("DE").Count);
+        var catalog = ContentCatalog.Load(_root);
+        Assert.DoesNotContain(ContentValidator.Validate(catalog), x => x.Severity == "ERROR");
+        Assert.Contains(catalog.GetByCountry("DE"), incident => incident.Id == "DE-1949-001");
     }
 
     [Fact]
@@ -384,7 +385,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         Assert.Contains("Reopened", html);
         Assert.Contains("&lt;script&gt;", html);
         Assert.DoesNotContain("<script>", html);
-        Assert.Equal(21, (await portal.GetLandingAsync(default)).IncidentCount);
+        Assert.Equal(ContentCatalog.Load(_root).Incidents.Count, (await portal.GetLandingAsync(default)).IncidentCount);
     }
 
     [Fact]
@@ -404,7 +405,7 @@ public sealed partial class GovernmentEngineTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "published", "government", "cases", "CASE-00001.json"), "{\"record\":null}");
         var html = await Render(portal, new() { ["CaseId"] = "CASE-00001" });
         Assert.Contains("The selected government dataset could not be loaded.", html);
-        Assert.Equal(21, (await portal.GetLandingAsync(default)).IncidentCount);
+        Assert.Equal(ContentCatalog.Load(_root).Incidents.Count, (await portal.GetLandingAsync(default)).IncidentCount);
         Assert.Null(portal.LoadError);
     }
 

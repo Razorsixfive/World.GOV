@@ -90,6 +90,9 @@ jobs:
           fi
           BASE_HREF="${PAGES_BASE_PATH%/}/"
           sed -i "s#<base href=\"/\" />#<base href=\"$BASE_HREF\" />#" "$SITE_ROOT/index.html"
+          grep -Fq "<base href=\"$BASE_HREF\" />" "$SITE_ROOT/index.html"
+          # The SDK compressed the shell before its base path was rewritten.
+          rm -f -- "$SITE_ROOT/index.html.br" "$SITE_ROOT/index.html.gz"
           cp "$SITE_ROOT/index.html" "$SITE_ROOT/404.html"
           echo "SITE_ROOT=$SITE_ROOT" >> "$GITHUB_ENV"
 

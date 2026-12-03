@@ -13,7 +13,19 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
     private readonly OperationRegistry _operations = operations ?? new();
 
     public GovernmentRun Run(GovernmentState input, string? scenarioId, DateTimeOffset at,
-        bool demonstration = false, string? agencyFilter = null, CancellationToken cancellationToken = default)
+        bool demonstration = false, string? agencyFilter = null, CancellationToken cancellationToken = default) =>
+        Run(input, scenarioId, at, demonstration, agencyFilter, cancellationToken, null);
+
+    internal GovernmentRun RunPrivateReview(GovernmentState input, ScenarioCase seed, DateTimeOffset at,
+        CancellationToken cancellationToken)
+    {
+        if (input.CanonicalRepository is not null || input.Pending.Count != 0)
+            throw new InvalidOperationException("Private reviews require isolated local state with an empty queue.");
+        return Run(input, null, at, true, null, cancellationToken, seed);
+    }
+
+    private GovernmentRun Run(GovernmentState input, string? scenarioId, DateTimeOffset at,
+        bool demonstration, string? agencyFilter, CancellationToken cancellationToken, ScenarioCase? privateReview)
     {
         catalog.ThrowIfInvalid();
         GovernmentStateStore.Validate(input, catalog, allowUnassignedReferences: true);
@@ -26,9 +38,9 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         var constitutional = catalog.ConstitutionalScenarios.SingleOrDefault(x => x.Id == scenarioId);
         if (constitutional is not null && (!demonstration || state.CanonicalRepository is not null))
             throw new InvalidOperationException("Constitutional simulations require explicit local demonstration state.");
-        if (scenarioId is not null)
+        if (scenarioId is not null || privateReview is not null)
         {
-            IReadOnlyList<ScenarioCase> seeds = constitutional is null
+            IReadOnlyList<ScenarioCase> seeds = privateReview is not null ? [privateReview] : constitutional is null
                 ? (catalog.Scenarios.SingleOrDefault(x => x.Id == scenarioId) ?? throw new ArgumentException($"Unknown scenario: {scenarioId}")).Cases
                 : [new(constitutional.CaseId, constitutional.Title, "Review the fictional constitutional transition.",
                     ConstitutionalRuntime.Agency, ConstitutionalRuntime.Operation, ConstitutionalRuntime.Origin)
@@ -47,7 +59,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     OriginalDeadline = deadline, CurrentDeadline = deadline, AssignedAgency = seed.Agency,
                     Patterns = seed.Patterns, HistoricalIncidents = seed.HistoricalIncidents,
                     Procurement = seed.Procurement is null ? null : new(seed.Procurement, []),
-                    ApprovedForPublicRelease = constitutional is null, Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
+                    ApprovedForPublicRelease = constitutional is null && privateReview is null,
+                    Origin = state.CanonicalRepository is not null && seed.Origin == "Seeded demonstration" ? "Fictional simulation" : seed.Origin
                 });
                 state.Pending.Add(new(StableId(seed.Id, "initial"), seed.EventType, "EXECUTIVE", seed.Agency, at, seed.Id, seed.Id, null, 0));
             }

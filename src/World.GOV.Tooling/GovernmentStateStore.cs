@@ -48,6 +48,9 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Unique(state.Cases.Select(x => x.Id)); Unique(state.Pending.Select(x => x.Id)); Unique(state.ProcessedEvents);
         Unique(state.Audit.Select(x => x.Id)); Unique(state.Reports.Select(x => x.Id)); Unique(state.Outbox.Select(x => x.Id));
         Unique(state.Observations.Select(x => x.Id));
+        var caseIds = state.Cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var auditById = state.Audit.ToDictionary(x => x.Id, StringComparer.Ordinal);
+        var processed = state.ProcessedEvents.ToHashSet(StringComparer.Ordinal);
         Require(state.CaseReferenceVersion is 0 or 1, "unsupported public reference version");
         if (state.CommunityRegistry is { } community)
         {
@@ -67,12 +70,11 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
             Require(System.Text.RegularExpressions.Regex.IsMatch(reference, "^GOV-[0-9]{4}-[0-9]{6}$"), "invalid public reference");
             var year = item.CreatedAt.UtcDateTime.Year.ToString("D4", System.Globalization.CultureInfo.InvariantCulture);
             Require(reference[4..8] == year && int.TryParse(reference[9..], out var sequence) && sequence > 0 &&
-                state.CaseReferenceCounters.GetValueOrDefault(year) >= sequence && state.Cases.All(c => c.Id != reference), "reference counter or canonical namespace conflict");
+                state.CaseReferenceCounters.GetValueOrDefault(year) >= sequence && !caseIds.Contains(reference), "reference counter or canonical namespace conflict");
         }
         var agencies = catalog.Agencies.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
-        var cases = state.Cases.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         Require(state.PublicationCases.Count <= GitHubGovernmentClient.MaximumPublications && state.PublicationCases.Distinct().Count() == state.PublicationCases.Count &&
-            state.PublicationCases.All(cases.Contains) && (state.PublicationCases.Count == 0 || state.LastPublicationAt is not null), "invalid publication reservation");
+            state.PublicationCases.All(caseIds.Contains) && (state.PublicationCases.Count == 0 || state.LastPublicationAt is not null), "invalid publication reservation");
         Require(state.Pending.Count <= catalog.Configuration.Limits.PendingMessages, "pending queue exceeds limit");
         Require(state.CanonicalRepository is null || state.CanonicalRepository == catalog.Configuration.Repository, "canonical state belongs to a different repository");
         Require(state.CanonicalRepository is null || (state.Cases.All(x => x.Origin != "Seeded demonstration") && state.Reports.All(x => x.Origin != "Seeded demonstration")), "demonstrations are not canonical state");
@@ -81,7 +83,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         {
             Unique(item.Funding.Select(x => x.Id)); Unique(item.Evidence.Select(x => x.Id)); Unique(item.Committees.Select(x => x.Id));
             Unique(item.Documents.Select(x => x.Id)); Unique(item.RetentionReviews.Select(x => x.Id));
-            bool Source(string id) => state.Audit.Any(x => x.Id == id && x.Event.CaseId == item.Id);
+            bool Source(string id) => auditById.TryGetValue(id, out var audit) && audit.Event.CaseId == item.Id;
             Require(item.Patterns.All(id => catalog.Patterns.Any(p => p.Id == id)) && item.HistoricalIncidents.All(catalog.HistoricalIncidentIds.Contains), "invalid case inspiration");
             if (item.Procurement is { } procurement)
             {
@@ -95,8 +97,8 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
                         entry.Status == (i == 1 ? "Insolvent" : "Active") && entry.WorkforceId == plan.WorkforceId &&
                         entry.RetainedWorkers == (replacement ? plan.RetainedWorkers : plan.OriginalWorkers) &&
                         entry.ReplacementWorkers == (replacement ? plan.OriginalWorkers - plan.RetainedWorkers : 0) &&
-                        state.Audit.Any(a => a.Id == entry.EventId && a.Event.CaseId == item.Id && a.Event.At == entry.At &&
-                            a.Operation == (i == 0 ? "project.register" : i == 1 ? "contractor.fail" : "contractor.replace")), "invalid contractor continuity history");
+                        auditById.TryGetValue(entry.EventId, out var audit) && audit.Event.CaseId == item.Id && audit.Event.At == entry.At &&
+                        audit.Operation == (i == 0 ? "project.register" : i == 1 ? "contractor.fail" : "contractor.replace"), "invalid contractor continuity history");
                 }
             }
             Require(item.Funding.All(x => agencies.Contains(x.Agency) && (x.RequestedBy == "EXECUTIVE" || agencies.Contains(x.RequestedBy)) && x.Requested >= 0 && x.Allocated >= 0 && x.Allocated <= x.Requested && Source(x.EventId)), "invalid funding ledger");
@@ -124,14 +126,14 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         }
         foreach (var message in state.Pending.Concat(state.Audit.Select(x => x.Event)))
         {
-            Require(cases.Contains(message.CaseId) && message.CorrelationId == message.CaseId, "unknown case or correlation");
+            Require(caseIds.Contains(message.CaseId) && message.CorrelationId == message.CaseId, "unknown case or correlation");
             Require(message.Depth >= 0 && (message.Sender == "EXECUTIVE" || agencies.Contains(message.Sender)), "invalid sender or depth");
             Require(catalog.Agencies.Any(x => x.Id == message.Recipient && x.Subscriptions.Any(y => y.EventType == message.Type)), "unknown event route");
-            Require(message.CausationId is null || state.ProcessedEvents.Contains(message.CausationId), "missing causation");
+            Require(message.CausationId is null || processed.Contains(message.CausationId), "missing causation");
         }
-        Require(state.Audit.All(x => state.ProcessedEvents.Contains(x.Id) && x.Id == x.Event.Id), "audit/dedup mismatch");
-        Require(state.ProcessedEvents.All(x => state.Audit.Any(y => y.Id == x)), "processed event without audit");
-        Require(state.Reports.All(x => cases.Contains(x.CaseId) && agencies.Contains(x.Agency)), "unknown report references");
+        Require(state.Audit.All(x => processed.Contains(x.Id) && x.Id == x.Event.Id), "audit/dedup mismatch");
+        Require(state.ProcessedEvents.All(auditById.ContainsKey), "processed event without audit");
+        Require(state.Reports.All(x => caseIds.Contains(x.CaseId) && agencies.Contains(x.Agency)), "unknown report references");
         var reportById = state.Reports.ToDictionary(r => r.Id, StringComparer.Ordinal);
         foreach (var decision in state.Audit.Where(d => d.Finding is not null))
         {
@@ -147,7 +149,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         }
         foreach (var observation in state.Observations)
         {
-            Require(cases.Contains(observation.CaseId) && System.Text.RegularExpressions.Regex.IsMatch(observation.Id, "^ADM-[A-F0-9]{24}$"), "invalid observation reference");
+            Require(caseIds.Contains(observation.CaseId) && System.Text.RegularExpressions.Regex.IsMatch(observation.Id, "^ADM-[A-F0-9]{24}$"), "invalid observation reference");
             var repository = System.Text.RegularExpressions.Regex.Escape(catalog.Configuration.Repository);
             var pattern = observation.Type switch
             {
@@ -159,7 +161,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
             };
             Require(System.Text.RegularExpressions.Regex.IsMatch(observation.Url, pattern), "invalid observation URL or type");
         }
-        Require(state.Outbox.All(x => state.Reports.Any(y => y.Id == x.ReportId && y.ApprovedForPublicRelease)), "invalid publication reference");
+        Require(state.Outbox.All(x => reportById.TryGetValue(x.ReportId, out var report) && report.ApprovedForPublicRelease), "invalid publication reference");
         foreach (var envelope in state.Outbox)
             Require(envelope.Status is "Pending" or "Published" && (envelope.RemoteUrl is null ||
                 System.Text.RegularExpressions.Regex.IsMatch(envelope.RemoteUrl, "^https://github\\.com/" + System.Text.RegularExpressions.Regex.Escape(catalog.Configuration.Repository) + "/issues/[1-9][0-9]*$")), "invalid publication receipt");

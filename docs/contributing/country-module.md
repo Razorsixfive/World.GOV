@@ -15,7 +15,11 @@ Pick one event you can back up with sources. Before starting, check the incident
 
 The validator checks the file format and resolves references. Check the historical claims and open the sources before submitting. [Editorial policy](../editorial-policy.md)
 
+When adding to an existing country, review adjacent records and reuse relevant source IDs. Add only the files and references the new event needs. For the Bornholmer Straße entry, the Germany manifest and incident index gained one row, the source registry gained two citations and the incident links to the existing reunification record. Its day-level date also places it in as-of queries through the ordinary incident list. [Example incident](../../countries/germany/incidents/DE-1989-001.json)
+
 Keep `extensionAssembly` null for this path. Update the manifest's coverage and linked incident/standard indexes; proposals themselves never belong in the country registry. English content is required; reviewed translations and additional incidents are optional.
+
+If reviewed modern reference geometry is available, add an explicit feature-to-country mapping. Countries without mapped geometry appear in the Territorial Registry area list. [Geography review guide](../territorial-registry.md#reviewing-geography)
 
 ## Optional executable extension
 

@@ -1,0 +1,59 @@
+@inherits PublicationPage
+
+<h3>@T("Historical government")</h3>
+<a class="text-link" href="@StateLink(Date?.ToString())">@T("Explore historical government")</a>
+
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else if (Dataset is { } dataset)
+{
+    var state = Date is not null ? HistoricalProjection.AsOf(dataset, [], Date) : null;
+    var periods = state?.Periods ?? dataset.Periods.Select(period => new ProjectedPeriod(period, HistoricalTiming.Throughout)).ToArray();
+    @if (periods.Count == 0)
+    {
+        <p class="muted">@T("No documented arrangements for this selection.")</p>
+    }
+    else
+    {
+        <ul class="plain-list registry-periods">
+            @foreach (var entry in periods)
+            {
+                var period = entry.Period;
+                <li>
+                    <a class="text-link" href="@StateLink(Date?.ToString() ?? HistoricalTime.NavigationDate(period.Start))">
+                        @T(period.Name)
+                    </a>
+                    <small>@T(period.Arrangement) @if (entry.Timing == HistoricalTiming.Possible) { <span>· @T("Possible for this date")</span> }</small>
+                    @if (period.Evidence.Uncertainty is { } uncertainty)
+                    {
+                        <small>@T(uncertainty)</small>
+                    }
+                </li>
+            }
+        </ul>
+        @if (state?.HasPossibleCoverageGap == true)
+        {
+            <p class="muted">@T("The selected time may include gaps in the documented arrangements.")</p>
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string CountryId { get; set; } = "";
+    [Parameter] public HistoricalQuery? Date { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private HistoricalDataset? Dataset;
+    protected override string RequestKey => CountryId;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var value = await Data.GetHistoricalDatasetAsync(CountryId, token);
+        token.ThrowIfCancellationRequested();
+        Dataset = value;
+    }
+
+    private string StateLink(string? date) => $"history/state?country={CountryId}" + (date is null ? "" : $"&at={date}");
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}
