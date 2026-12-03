@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 20,
+  "revision": 21,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 38
+      "2026": 39
     },
     "communityRegistry": {
       "version": 1,
@@ -18,9 +18,9 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 20,
+    "revision": 21,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-02T03:27:57.4080618+00:00",
+    "lastRunAt": "2026-12-03T08:10:43.9956325+00:00",
     "lastPublicationAt": "2026-12-02T03:28:32.998315+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-02T12:36:34.5983409+00:00",
@@ -31,51 +31,51 @@
     "cases": [],
     "pending": [
       {
-        "id": "ADM-71A74747A583FB0C9A701475",
-        "type": "reform.fund",
+        "id": "ADM-B56A9B19EC3FB53F6E5B57E2",
+        "type": "application.charge",
         "sender": "BPA",
         "recipient": "MFA",
-        "at": "2026-12-03T00:00:00+00:00",
-        "caseId": "ADM-AEF36D20FECD58FA89106050",
-        "correlationId": "ADM-AEF36D20FECD58FA89106050",
-        "causationId": "ADM-2A67B4593D2AAE894CF6C2E4",
-        "depth": 2,
-        "scheduledForLater": true
-      },
-      {
-        "id": "ADM-7B361E70523A7663CC436777",
-        "type": "application.defer",
-        "sender": "BPA",
-        "recipient": "DEA",
-        "at": "2026-12-03T00:00:00+00:00",
+        "at": "2026-12-04T00:00:00+00:00",
         "caseId": "ADM-232BCF1335E054AE7E85053A",
         "correlationId": "ADM-232BCF1335E054AE7E85053A",
-        "causationId": "ADM-9E1934A9D1B45D0F96AA6D41",
-        "depth": 2,
+        "causationId": "ADM-0699811CF9A3406085CBCC02",
+        "depth": 4,
         "scheduledForLater": true
       },
       {
-        "id": "ADM-99EEEA021D194641E102C61D",
-        "type": "law.freeze",
-        "sender": "BPA",
-        "recipient": "DOJ",
-        "at": "2026-12-03T00:00:00+00:00",
-        "caseId": "ADM-1599184DF1EB2903B2818896",
-        "correlationId": "ADM-1599184DF1EB2903B2818896",
-        "causationId": "ADM-E50C07CE6840C5C8EF6AC6C0",
-        "depth": 2,
-        "scheduledForLater": true
-      },
-      {
-        "id": "ADM-5A115977077A7F0D986F3510",
-        "type": "signal.verify",
+        "id": "ADM-AFADA85D543DC5EBCDEB5DE9",
+        "type": "signal.fund",
         "sender": "DIA",
-        "recipient": "DIA",
-        "at": "2026-12-03T00:00:00+00:00",
+        "recipient": "MFA",
+        "at": "2026-12-04T00:00:00+00:00",
         "caseId": "ADM-3AE6143F9EA0FDC50FCCDF26",
         "correlationId": "ADM-3AE6143F9EA0FDC50FCCDF26",
-        "causationId": "ADM-672DE1124CC80673E4663C58",
-        "depth": 3,
+        "causationId": "ADM-878231BCF494E6A5330109EB",
+        "depth": 5,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-55E369FBA7338355EB236AC8",
+        "type": "law.attribute",
+        "sender": "MOT",
+        "recipient": "MOT",
+        "at": "2026-12-04T00:00:00+00:00",
+        "caseId": "ADM-1599184DF1EB2903B2818896",
+        "correlationId": "ADM-1599184DF1EB2903B2818896",
+        "causationId": "ADM-C4328B8D2D5DCA92A435A966",
+        "depth": 5,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-3F0966DCAF3B5CCC2161C914",
+        "type": "reform.renew-again",
+        "sender": "BPA",
+        "recipient": "DEA",
+        "at": "2026-12-04T00:00:00+00:00",
+        "caseId": "ADM-AEF36D20FECD58FA89106050",
+        "correlationId": "ADM-AEF36D20FECD58FA89106050",
+        "causationId": "ADM-29521824DDD8A44098974607",
+        "depth": 6,
         "scheduledForLater": true
       }
     ],
@@ -85,6 +85,11 @@
     "outbox": []
   },
   "cases": [
+    {
+      "id": "ADM-1003D44FDA640122C62CF17B",
+      "partition": "current-3",
+      "archived": false
+    },
     {
       "id": "ADM-1401922EE14B2B90AB46C28F",
       "partition": "current-2",
@@ -278,9 +283,9 @@
   ],
   "parts": [
     {
-      "path": "objects/4e32c96efc96117d71fde1be2e6b862c3a9c6934386db83ad7250f7e36a919a4.gz.b64",
-      "sha256": "4e32c96efc96117d71fde1be2e6b862c3a9c6934386db83ad7250f7e36a919a4",
-      "bytes": 12008
+      "path": "objects/135343112433ff0229a47c128da069246ffd137fae3a74132737aae0fd6a9769.gz.b64",
+      "sha256": "135343112433ff0229a47c128da069246ffd137fae3a74132737aae0fd6a9769",
+      "bytes": 14668
     },
     {
       "path": "objects/fd148f3b02c48040c3f3abe6f967ac9c067ff73cbbdebb8deaad46ae236d42d1.gz.b64",
@@ -288,14 +293,14 @@
       "bytes": 8864
     },
     {
-      "path": "objects/e8c94b64d54c6889c24edb0b16fdfab8b63fa3862d1b122b08914bd5b76f11b2.gz.b64",
-      "sha256": "e8c94b64d54c6889c24edb0b16fdfab8b63fa3862d1b122b08914bd5b76f11b2",
-      "bytes": 6684
+      "path": "objects/adcf4975a8505cbd1cf684843933f6629d5bb5a987673a20b5e0f3c7a42b75f7.gz.b64",
+      "sha256": "adcf4975a8505cbd1cf684843933f6629d5bb5a987673a20b5e0f3c7a42b75f7",
+      "bytes": 8224
     },
     {
-      "path": "objects/8bfc187e6b6e0b3549e490570c2bec51be309d4c0532168b037afd16e2015fb1.gz.b64",
-      "sha256": "8bfc187e6b6e0b3549e490570c2bec51be309d4c0532168b037afd16e2015fb1",
-      "bytes": 10100
+      "path": "objects/8a2fdbe15f8773239bf7b37a8e1ff6811a7aa79b33e417de12fc744b951709d5.gz.b64",
+      "sha256": "8a2fdbe15f8773239bf7b37a8e1ff6811a7aa79b33e417de12fc744b951709d5",
+      "bytes": 10432
     }
   ]
 }
