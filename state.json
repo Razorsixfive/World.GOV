@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 22,
+  "revision": 23,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 39
+      "2026": 47
     },
     "communityRegistry": {
       "version": 1,
@@ -18,14 +18,14 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 22,
+    "revision": 23,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-03T08:10:43.9956325+00:00",
+    "lastRunAt": "2026-12-03T08:10:57.871602+00:00",
     "lastPublicationAt": "2026-12-02T03:28:32.998315+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-03T08:10:51.1901457+00:00",
-    "lastObservationAt": "2026-12-02T03:27:57.4080618+00:00",
-    "nextObservationAt": "2026-12-03T03:27:57.4080618+00:00",
+    "lastObservationAt": "2026-12-03T08:10:57.871602+00:00",
+    "nextObservationAt": "2026-12-04T08:10:57.871602+00:00",
     "observations": [],
     "revolutions": [],
     "cases": [],
@@ -226,8 +226,28 @@
       "archived": false
     },
     {
+      "id": "OBS-071E4141277AB10617DBF1A1",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "OBS-15E8CEBD48EB04ACC63E39E5",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
       "id": "OBS-2B3613C9ABE36F50D81DB24D",
       "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "OBS-3A42EF1B81320BBED5846DD1",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "OBS-522906543BB0A3D28DF62070",
+      "partition": "current-3",
       "archived": false
     },
     {
@@ -251,6 +271,11 @@
       "archived": false
     },
     {
+      "id": "OBS-6AE7619819B7689001E31AB0",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
       "id": "OBS-8B9E4107BBF13B8492AE11A4",
       "partition": "current-3",
       "archived": false
@@ -258,6 +283,11 @@
     {
       "id": "OBS-969426ADE2E605E285B728A7",
       "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "OBS-A628DD1AD6AC99811A5339BC",
+      "partition": "current-2",
       "archived": false
     },
     {
@@ -271,8 +301,18 @@
       "archived": false
     },
     {
+      "id": "OBS-C1EF74D5F468C7416D02B6B6",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
       "id": "OBS-E5A4047C9A6F66D0480CDB19",
       "partition": "current-2",
+      "archived": false
+    },
+    {
+      "id": "OBS-EC88568FCC5F8BC91B3D6EA6",
+      "partition": "current-0",
       "archived": false
     },
     {
@@ -283,24 +323,24 @@
   ],
   "parts": [
     {
-      "path": "objects/135343112433ff0229a47c128da069246ffd137fae3a74132737aae0fd6a9769.gz.b64",
-      "sha256": "135343112433ff0229a47c128da069246ffd137fae3a74132737aae0fd6a9769",
-      "bytes": 14668
+      "path": "objects/964c47f5eb1cba398599a1300a3689b4aece61acbf0c0ae1358d295502f3612a.gz.b64",
+      "sha256": "964c47f5eb1cba398599a1300a3689b4aece61acbf0c0ae1358d295502f3612a",
+      "bytes": 15144
     },
     {
-      "path": "objects/fd148f3b02c48040c3f3abe6f967ac9c067ff73cbbdebb8deaad46ae236d42d1.gz.b64",
-      "sha256": "fd148f3b02c48040c3f3abe6f967ac9c067ff73cbbdebb8deaad46ae236d42d1",
-      "bytes": 8864
+      "path": "objects/95e90e9bba4a85705093e273f9800242a4a422fd89c59c9935a575dbe4301925.gz.b64",
+      "sha256": "95e90e9bba4a85705093e273f9800242a4a422fd89c59c9935a575dbe4301925",
+      "bytes": 9176
     },
     {
-      "path": "objects/adcf4975a8505cbd1cf684843933f6629d5bb5a987673a20b5e0f3c7a42b75f7.gz.b64",
-      "sha256": "adcf4975a8505cbd1cf684843933f6629d5bb5a987673a20b5e0f3c7a42b75f7",
-      "bytes": 8224
+      "path": "objects/242cd540f2c77e7babba0d25f6b633567a37ac5237e03bd54bc00d2fb6f0e1a4.gz.b64",
+      "sha256": "242cd540f2c77e7babba0d25f6b633567a37ac5237e03bd54bc00d2fb6f0e1a4",
+      "bytes": 9192
     },
     {
-      "path": "objects/8a2fdbe15f8773239bf7b37a8e1ff6811a7aa79b33e417de12fc744b951709d5.gz.b64",
-      "sha256": "8a2fdbe15f8773239bf7b37a8e1ff6811a7aa79b33e417de12fc744b951709d5",
-      "bytes": 10432
+      "path": "objects/7a59b97e420c69777b2b070983f70b2ef83940d5f089f78ec515d8006fac26ea.gz.b64",
+      "sha256": "7a59b97e420c69777b2b070983f70b2ef83940d5f089f78ec515d8006fac26ea",
+      "bytes": 11680
     }
   ]
 }
