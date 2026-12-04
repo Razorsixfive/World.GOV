@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 32,
+  "revision": 33,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
@@ -18,13 +18,11 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 32,
+    "revision": 33,
     "canonicalRepository": "Razorsixfive/World.GOV",
     "lastRunAt": "2026-12-04T15:20:41.4226382+00:00",
     "lastPublicationAt": "2026-12-04T15:21:10.7495332+00:00",
-    "publicationCases": [
-      "ADM-AED5FDA465C1DE575DBAF47A"
-    ],
+    "publicationCases": [],
     "forksObservedAt": "2026-12-04T15:20:35.0810406+00:00",
     "lastObservationAt": "2026-12-04T15:20:41.4226382+00:00",
     "nextObservationAt": "2026-12-05T15:20:41.4226382+00:00",
@@ -321,9 +319,9 @@
   ],
   "parts": [
     {
-      "path": "objects/6ec6263638629dc7ff679045379d5274cfa3b022afa0027222e50a57353a38de.gz.b64",
-      "sha256": "6ec6263638629dc7ff679045379d5274cfa3b022afa0027222e50a57353a38de",
-      "bytes": 18664
+      "path": "objects/92110abaede6d7e9c9f9a4effbff7b3ad460c37248bf97ccae5f12575429f835.gz.b64",
+      "sha256": "92110abaede6d7e9c9f9a4effbff7b3ad460c37248bf97ccae5f12575429f835",
+      "bytes": 18956
     },
     {
       "path": "objects/2961f18803d71a73141d73d30dd7ee130757e512269e7b1a2717f3485f22e1ad.gz.b64",
