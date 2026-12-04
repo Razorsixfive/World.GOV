@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 27,
+  "revision": 28,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 47
+      "2026": 48
     },
     "communityRegistry": {
       "version": 1,
@@ -18,9 +18,9 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 27,
+    "revision": 28,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-03T08:10:57.871602+00:00",
+    "lastRunAt": "2026-12-04T15:20:28.4328797+00:00",
     "lastPublicationAt": "2026-12-03T08:11:55.0366755+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-03T16:09:23.8765226+00:00",
@@ -29,56 +29,7 @@
     "observations": [],
     "revolutions": [],
     "cases": [],
-    "pending": [
-      {
-        "id": "ADM-B56A9B19EC3FB53F6E5B57E2",
-        "type": "application.charge",
-        "sender": "BPA",
-        "recipient": "MFA",
-        "at": "2026-12-04T00:00:00+00:00",
-        "caseId": "ADM-232BCF1335E054AE7E85053A",
-        "correlationId": "ADM-232BCF1335E054AE7E85053A",
-        "causationId": "ADM-0699811CF9A3406085CBCC02",
-        "depth": 4,
-        "scheduledForLater": true
-      },
-      {
-        "id": "ADM-AFADA85D543DC5EBCDEB5DE9",
-        "type": "signal.fund",
-        "sender": "DIA",
-        "recipient": "MFA",
-        "at": "2026-12-04T00:00:00+00:00",
-        "caseId": "ADM-3AE6143F9EA0FDC50FCCDF26",
-        "correlationId": "ADM-3AE6143F9EA0FDC50FCCDF26",
-        "causationId": "ADM-878231BCF494E6A5330109EB",
-        "depth": 5,
-        "scheduledForLater": true
-      },
-      {
-        "id": "ADM-55E369FBA7338355EB236AC8",
-        "type": "law.attribute",
-        "sender": "MOT",
-        "recipient": "MOT",
-        "at": "2026-12-04T00:00:00+00:00",
-        "caseId": "ADM-1599184DF1EB2903B2818896",
-        "correlationId": "ADM-1599184DF1EB2903B2818896",
-        "causationId": "ADM-C4328B8D2D5DCA92A435A966",
-        "depth": 5,
-        "scheduledForLater": true
-      },
-      {
-        "id": "ADM-3F0966DCAF3B5CCC2161C914",
-        "type": "reform.renew-again",
-        "sender": "BPA",
-        "recipient": "DEA",
-        "at": "2026-12-04T00:00:00+00:00",
-        "caseId": "ADM-AEF36D20FECD58FA89106050",
-        "correlationId": "ADM-AEF36D20FECD58FA89106050",
-        "causationId": "ADM-29521824DDD8A44098974607",
-        "depth": 6,
-        "scheduledForLater": true
-      }
-    ],
+    "pending": [],
     "processedEvents": [],
     "audit": [],
     "reports": [],
@@ -158,6 +109,11 @@
     {
       "id": "ADM-B3A5549682583C88527D69DC",
       "partition": "current-1",
+      "archived": false
+    },
+    {
+      "id": "ADM-C0FBDB7396354C54B64C4412",
+      "partition": "current-3",
       "archived": false
     },
     {
@@ -323,9 +279,9 @@
   ],
   "parts": [
     {
-      "path": "objects/964c47f5eb1cba398599a1300a3689b4aece61acbf0c0ae1358d295502f3612a.gz.b64",
-      "sha256": "964c47f5eb1cba398599a1300a3689b4aece61acbf0c0ae1358d295502f3612a",
-      "bytes": 15144
+      "path": "objects/6ec6263638629dc7ff679045379d5274cfa3b022afa0027222e50a57353a38de.gz.b64",
+      "sha256": "6ec6263638629dc7ff679045379d5274cfa3b022afa0027222e50a57353a38de",
+      "bytes": 18664
     },
     {
       "path": "objects/95e90e9bba4a85705093e273f9800242a4a422fd89c59c9935a575dbe4301925.gz.b64",
@@ -333,14 +289,14 @@
       "bytes": 9176
     },
     {
-      "path": "objects/eab19eac713db2a4f595756aade794ddba1f269343663f8ad778e10e10fed692.gz.b64",
-      "sha256": "eab19eac713db2a4f595756aade794ddba1f269343663f8ad778e10e10fed692",
-      "bytes": 9264
+      "path": "objects/c92bbe91b96798652dd73d3e35d71947b993cc80320b86e1808ec1d00157502d.gz.b64",
+      "sha256": "c92bbe91b96798652dd73d3e35d71947b993cc80320b86e1808ec1d00157502d",
+      "bytes": 10484
     },
     {
-      "path": "objects/c7982114629964361a16bb448f052fdf64d95502d58d8edaa83c22f2140dc84f.gz.b64",
-      "sha256": "c7982114629964361a16bb448f052fdf64d95502d58d8edaa83c22f2140dc84f",
-      "bytes": 11684
+      "path": "objects/b0851f2a73e1f31440f73149a5a1c957fd091e82bb1b64afa59d2b6e3395af7e.gz.b64",
+      "sha256": "b0851f2a73e1f31440f73149a5a1c957fd091e82bb1b64afa59d2b6e3395af7e",
+      "bytes": 12012
     }
   ]
 }
