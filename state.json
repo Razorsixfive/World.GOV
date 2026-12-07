@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 48,
+  "revision": 49,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
@@ -18,11 +18,14 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 48,
+    "revision": 49,
     "canonicalRepository": "Razorsixfive/World.GOV",
     "lastRunAt": "2026-12-07T20:09:27.7050422+00:00",
-    "lastPublicationAt": "2026-12-06T15:57:53.3097668+00:00",
-    "publicationCases": [],
+    "lastPublicationAt": "2026-12-07T20:10:13.0076754+00:00",
+    "publicationCases": [
+      "ADM-FBE71C070FB87C146AC9FB54",
+      "OBS-2B3613C9ABE36F50D81DB24D"
+    ],
     "forksObservedAt": "2026-12-07T20:09:33.7051495+00:00",
     "lastObservationAt": "2026-12-07T20:09:38.7339161+00:00",
     "nextObservationAt": "2026-12-08T20:09:38.7339161+00:00",
