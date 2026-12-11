@@ -88,6 +88,7 @@ public static class StaticSiteExporter
         };
 
         var orderedIncidents = catalog.Incidents.OrderBy(incident => incident.Date).ThenBy(incident => incident.Id, StringComparer.Ordinal).ToArray();
+        var graphIndexPath = WriteHistoricalGraph(outputRoot, new HistoricalGraphIndex(catalog));
         var manifest = new PublishManifest(
             1,
             generatedAt,
@@ -96,6 +97,7 @@ public static class StaticSiteExporter
                 .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath),
                 "catalog/landing.json", "catalog/countries.json", "catalog/incidents.json", "catalog/timeline.json",
                 "catalog/diagnostics.json", "catalog/evidence",
+                graphIndexPath,
                 .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
@@ -176,7 +178,56 @@ public static class StaticSiteExporter
         }
         WriteFile(outputRoot, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest with
         { PublicationId = Convert.ToHexStringLower(publicationHash.GetHashAndReset()) }, json));
+        var graphDirectory = Path.Combine(outputRoot, PublishedHistoricalGraph.Directory);
+        var activeGraph = Path.GetFullPath(Path.Combine(outputRoot, Path.GetDirectoryName(graphIndexPath)!));
+        foreach (var directory in Directory.EnumerateDirectories(graphDirectory))
+            if (!string.Equals(Path.GetFullPath(directory), activeGraph, StringComparison.Ordinal))
+                Directory.Delete(directory, recursive: true);
         return outputRoot;
+    }
+
+    private static string WriteHistoricalGraph(string outputRoot, HistoricalGraphIndex graph)
+    {
+        var directory = Path.Combine(outputRoot, PublishedHistoricalGraph.Directory);
+        ContentFixture.RequirePlainDirectories(directory);
+        var staging = Path.Combine(outputRoot, $".graph-pending-{Guid.NewGuid():N}");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        void Write(string relative, object value, int maxBytes)
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(value, CompactJsonOptions);
+            if (bytes.Length > maxBytes)
+                throw new InvalidDataException($"Historical graph partition {relative} exceeds its byte budget.");
+            hash.AppendData(Encoding.UTF8.GetBytes(relative + "\0"));
+            hash.AppendData(SHA256.HashData(bytes));
+            WriteFile(staging, relative, bytes);
+        }
+
+        try
+        {
+            var buckets = graph.Members.GroupBy(member => PublishedHistoricalGraph.Bucket(member.Node.Reference))
+                .OrderBy(bucket => bucket.Key, StringComparer.Ordinal).ToArray();
+            Write("index.json", new PublishedHistoricalGraph(1, buckets.Select(bucket => bucket.Key).ToArray()),
+                PublishedHistoricalGraph.IndexMaxBytes);
+            foreach (var bucket in buckets)
+            {
+                Write(PublishedHistoricalGraph.BucketPath(bucket.Key), bucket.ToArray(), PublishedHistoricalGraph.BucketMaxBytes);
+                foreach (var (node, pages) in bucket)
+                    for (var page = 1; page <= pages; page++)
+                        Write(PublishedHistoricalAdjacency.Path(node.Reference, page), graph.Read(node.Reference, page)!,
+                            PublishedHistoricalAdjacency.MaxBytes);
+            }
+            var generation = Convert.ToHexStringLower(hash.GetHashAndReset());
+            Directory.CreateDirectory(directory);
+            var destination = Path.Combine(directory, generation);
+            ContentFixture.RequirePlainDirectories(destination);
+            if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
+            Directory.Move(staging, destination);
+            return $"{PublishedHistoricalGraph.Directory}/{generation}/index.json";
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        }
     }
 
     private static GovernmentDiagnostic ToDiagnostic(GovernmentIncident incident, string countryId) => new()

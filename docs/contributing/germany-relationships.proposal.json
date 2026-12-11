@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "countryId": "DE",
+  "entities": [
+    {
+      "reference": { "kind": "Treaty", "id": "DE-ENTITY-UNIFICATION-TREATY" },
+      "name": "German Unification Treaty",
+      "evidence": {
+        "summary": "The Federal Republic of Germany and the German Democratic Republic concluded the Unification Treaty in 1990.",
+        "evidenceStatus": "Documented",
+        "sources": ["SRC-DE-003", "SRC-DE-007"]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "id": "DE-REL-BORNHOLMER-BEFORE-UNITY",
+      "from": { "kind": "Incident", "id": "DE-1989-001" },
+      "to": { "kind": "Incident", "id": "DE-1990-001" },
+      "type": "Preceded",
+      "basis": "ChronologicalAssociation",
+      "period": { "startYear": 1989, "endYear": 1990, "precision": "range", "calendar": "gregorian", "displayText": "1989–1990" },
+      "evidence": {
+        "summary": "The Bornholmer Straße crossing opened on 9 November 1989. Reunification took effect on 3 October 1990.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "The relationship records the dated sequence. The causal contribution of the crossing is outside its scope.",
+        "sources": ["SRC-DE-010", "SRC-DE-003"]
+      },
+      "attribution": "Hans-Hermann Hertle and the Deutscher Bundestag",
+      "reviewReference": "revision-5.2-implementation.md#historical-evidence"
+    },
+    {
+      "id": "DE-REL-TREATY-UNITY",
+      "from": { "kind": "Treaty", "id": "DE-ENTITY-UNIFICATION-TREATY" },
+      "to": { "kind": "Incident", "id": "DE-1990-001" },
+      "type": "Enabled",
+      "basis": "DocumentedRelationship",
+      "period": { "startYear": 1990, "precision": "year", "calendar": "gregorian", "displayText": "1990" },
+      "evidence": {
+        "summary": "The Unification Treaty set terms for the accession. Article 9 governed the continued application of certain GDR law.",
+        "evidenceStatus": "Documented",
+        "uncertainty": "This edge describes the treaty's legal role in the recorded accession.",
+        "sources": ["SRC-DE-003", "SRC-DE-007"]
+      },
+      "attribution": "Deutscher Bundestag and Article 9 of the Unification Treaty",
+      "reviewReference": "revision-5.2-implementation.md#historical-evidence"
+    }
+  ]
+}

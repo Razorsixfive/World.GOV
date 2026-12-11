@@ -81,6 +81,7 @@ public static class ContentBenchmark
             if (duplicateIssues.Count(issue => issue.Code == "GOVDATA005") != 1)
                 throw new InvalidDataException("Scale validation did not detect the injected duplicate incident ID.");
             var (partitionRows, partition) = Measure(() => ReadCasePartition(output));
+            var graph = MeasureGraph(content, output);
             var artifactBytes = Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
             string[] dataPaths = ["manifest.json", "locales/index.json", "catalog/landing.json"];
             var landingBytes = dataPaths.Sum(path => new FileInfo(Path.Combine(output, path)).Length);
@@ -89,7 +90,8 @@ public static class ContentBenchmark
                 timelines, countryLookup, incidentFilter, dateFilter, stateLoad, partition, export, artifactBytes, landingBytes,
                 process.PeakWorkingSet64, edges, timelineRows, countryRows, filterRows, dateRows, partitionRows, output,
                 timings.FileReadMs, timings.ParseMs, timings.DeserializeMs, searchIndex, timelineIndex, projectionMs,
-                content.HistoricalDatasets.Count, projections.Count(row => row.HasPossibleCoverageGap), projectionHash, duplicateMs));
+                content.HistoricalDatasets.Count, projections.Count(row => row.HasPossibleCoverageGap), projectionHash, duplicateMs)
+                { HistoricalGraph = graph });
         }
 
         return new(info.Profile, info.Seed, info.Countries, info.Incidents, RuntimeInformation.OSDescription,
@@ -118,6 +120,47 @@ public static class ContentBenchmark
             ?? throw new InvalidDataException("Missing fixture case partition.");
     }
 
+    private static HistoricalGraphBenchmark MeasureGraph(ContentCatalog content, string output)
+    {
+        var (index, indexMs) = Measure(() => new HistoricalGraphIndex(content));
+        var graphDirectory = Path.Combine(output, PublishedHistoricalGraph.Directory);
+        var files = Directory.EnumerateFiles(graphDirectory, "*.json", SearchOption.AllDirectories)
+            .Select(path => new FileInfo(path)).ToArray();
+        var generation = Directory.EnumerateDirectories(graphDirectory).Single();
+        var memberCount = index.Members.Count();
+        var root = new HistoricalNodeRef("Incident", content.Incidents[0].Id);
+        var queries = new List<(string Label, HistoricalGraphQuery Query)>
+        {
+            ("direct", new(root)),
+            ("deep", new(root, HistoricalGraph.MaxDepth))
+        };
+        var dataset = content.RelationshipDatasets.FirstOrDefault();
+        if (dataset is not null)
+        {
+            queries.Add(("explicit-cycle", new(dataset.Entities[0].Reference, HistoricalGraph.MaxDepth,
+                Direction: HistoricalGraphDirection.Outgoing, IncludeLegacy: false)));
+            if (dataset.Entities.Count > 1)
+            {
+                var dense = dataset.Entities[1].Reference;
+                queries.Add(("dense", new(dense, HistoricalGraph.MaxDepth)));
+                queries.Add(("high-degree-page-two", new(dense, Page: 2)));
+            }
+        }
+        return new(memberCount, index.EdgeCount, indexMs, files.Length, files.Sum(file => file.Length), files.Max(file => file.Length),
+            queries.Select(probe =>
+            {
+                long adjacencyBytes = 0;
+                var (result, elapsed) = Measure(() => HistoricalGraph.TraverseAsync(probe.Query, (node, page, _) =>
+                {
+                    var path = Path.Combine(generation, PublishedHistoricalAdjacency.Path(node, page));
+                    if (File.Exists(path)) adjacencyBytes += new FileInfo(path).Length;
+                    return Task.FromResult(index.Read(node, page));
+                }).GetAwaiter().GetResult());
+                return new HistoricalGraphBenchmarkProbe(probe.Label, elapsed, result.LoadedNodes, result.InspectedEdges,
+                    result.Steps.Count, adjacencyBytes, result.HasCycle, result.Limited, result.HasMoreRootPages);
+            }).ToArray());
+    }
+
     private static (T Value, double Milliseconds) Measure<T>(Func<T> run)
     {
         var start = Stopwatch.GetTimestamp();
@@ -135,4 +178,13 @@ public sealed record ContentBenchmarkPass(string Pass, double LoadMs, double Sch
     long PeakWorkingSetBytes, int ResolvedReferences, int TimelineRows, int CountryRows, int IncidentFilterRows,
     int DateFilterRows, int CasePartitionRows, string Output, double FileReadMs, double ParseMs, double DeserializeMs,
     double SearchIndexMs, double TimelineIndexMs, double HistoricalProjectionMs, int HistoricalDatasets,
-    int ProjectionsWithCoverageGaps, string HistoricalProjectionHash, double DuplicateValidationMs);
+    int ProjectionsWithCoverageGaps, string HistoricalProjectionHash, double DuplicateValidationMs)
+{
+    public HistoricalGraphBenchmark? HistoricalGraph { get; init; }
+}
+
+public sealed record HistoricalGraphBenchmark(int Nodes, int Edges, double IndexMs, int Files, long Bytes, long LargestFileBytes,
+    IReadOnlyList<HistoricalGraphBenchmarkProbe> Queries);
+
+public sealed record HistoricalGraphBenchmarkProbe(string Name, double Milliseconds, int NodePages, int InspectedEdges, int ReturnedEdges,
+    long AdjacencyBytes, bool HasCycle, bool Limited, bool HasMoreRootPages);

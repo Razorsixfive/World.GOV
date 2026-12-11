@@ -35,6 +35,10 @@
             var period = row.Period;
             <article class="historical-entry">
                 <h4>@T(period.Name)</h4>
+                @if (Data.HasHistoricalGraph)
+                {
+                    <p><a class="text-link" href="@($"history/graph?node={Uri.EscapeDataString($"ConstitutionalPeriod:{period.Id}")}")">@T("Historical relationships")</a></p>
+                }
                 <p><strong>@T(period.Arrangement)</strong> <span class="evidence-pill">@T(row.Timing == HistoricalTiming.Throughout ? "Active throughout the selection" : "Possibly active")</span></p>
                 <p>@T("From {0}", T(period.Start.DisplayText)) · @(period.EndExclusive is { } end ? T("Until {0} (exclusive)", T(end.DisplayText)) : T("Open end"))</p>
                 <HistoricalEvidence Evidence="period.Evidence" />

@@ -222,6 +222,10 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .historical-panel { margin-block: 16px; }
 .historical-entry + .historical-entry { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .historical-entry h4, .historical-entry h5 { margin: 0 0 8px; }
+.historical-graph-filters label:has(input[type="checkbox"]) { display: flex; align-items: center; min-height: 44px; }
+.historical-graph-filters input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }
+.historical-graph-edges { overflow-wrap: anywhere; padding-inline-start: 1.5rem; }
+.historical-graph-edges h3 { margin: 0 0 8px; }
 .historical-sources { margin-block: 8px 14px; }
 .historical-neighbors { display: flex; flex-wrap: wrap; gap: 16px 30px; padding-bottom: 12px; }
 .historical-neighbors > div { flex: 1 1 140px; min-width: 0; }

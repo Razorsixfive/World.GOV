@@ -6,6 +6,8 @@ The selected route reads its country's incidents, sources and constitutional sid
 
 The Territorial Registry links to the same as-of view and shows reviewed incident locations in the selected date window. Its overview uses modern reference geography. [Territorial Registry](territorial-registry.md)
 
+The historical graph links from each recorded constitutional period to its documented relationships. Graph paths and date projections have separate coverage. [Historical relationships](historical-relationships.md)
+
 ## CLI
 
 ```text

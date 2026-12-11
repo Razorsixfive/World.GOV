@@ -35,6 +35,8 @@ The CLI checks data structure and URL format. Reviewers check that links work an
 
 To contribute a constitutional period or transition, add an optional country `history.json` with its own supported bounds and evidence. Reuse existing incident and source IDs. [Historical Time Travel guide](docs/historical-time-travel.md#contributing-a-period)
 
+For an attributed relationship with its own evidence, use the optional country `relationships.json` after editorial review. [Historical relationships guide](docs/historical-relationships.md#contributing-sourced-relationships)
+
 Edit the authored country records and sources when changing content. The exporter derives the overview, directory, search and timeline datasets during publication. [Development profiles](docs/development.md) · [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
 
 Use the optional local MCP adapter to find record IDs, schemas and existing references. You can enable an isolated directory to stage and preview related drafts for maintainer review. Check source evidence and submit reviewed changes through the normal contribution process. [MCP developer guide](docs/mcp.md)

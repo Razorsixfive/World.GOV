@@ -93,6 +93,19 @@ try {
         }
         Write-Host 'Development server served the direct registry link, registry index, geometry and renderer.'
     }
+    $graphIndex = $datasets | Where-Object { $_ -cmatch '^history/graph-v1/[0-9a-f]{64}/index\.json$' }
+    if ($graphIndex) {
+        $graphLink = Get-PortalResponse '/history/graph?node=Incident%3ADE-1990-001'
+        $graphResponse = Get-PortalResponse "/data/$graphIndex"
+        $graph = ConvertFrom-Json -InputObject $graphResponse.Content
+        $bucket = Get-PortalResponse ("/data/" + $graphIndex.Replace('index.json', "nodes/$($graph.buckets[0]).json"))
+        if ($graphLink.Content -cne $shellResponse.Content -or $graph.schemaVersion -ne 1 -or
+            $bucket.Headers['Content-Type'] -notmatch '^application/json' -or
+            -not (ConvertFrom-Json -InputObject $bucket.Content)) {
+            throw 'The development server did not serve the historical graph route and assets.'
+        }
+        Write-Host 'Development server served the direct historical graph link, index and membership bucket.'
+    }
     if ($server.HasExited) { throw 'The development server stopped during the asset checks.' }
 
     $passed = $true

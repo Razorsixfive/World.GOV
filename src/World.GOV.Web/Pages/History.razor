@@ -5,6 +5,10 @@
 
 <section class="page-intro"><p class="eyebrow">@T("VIRTUAL GIT")</p><h1>@T("Historical timeline")</h1><p>@T("Events are ordered by historical date and rendered as clearly fictional simulation commits. Choose all countries, a geographic region, or one country. Shared events appear once, with country perspectives linked from the event.")</p></section>
 <p><a class="text-link" href="history/state">@T("Explore historical government")</a></p>
+@if (Data.HasHistoricalGraph)
+{
+    <p><a class="text-link" href="history/graph">@T("Historical relationships")</a></p>
+}
 
 <section class="notice notice-info history-disclaimer"><strong>@T("Two histories, clearly separated.")</strong><span>@T("Virtual history describes historical events. Authentic Git history records development of this repository. Simulation hashes below never represent real Git commits.")</span></section>
 

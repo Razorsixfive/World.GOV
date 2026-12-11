@@ -50,7 +50,7 @@ public static class ContentFixture
         foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
             "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
             "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1",
-            "territorial-registry-v1" })
+            "territorial-registry-v1", "historical-relationships-v1" })
         {
             var file = schema + ".schema.json";
             var schemaText = File.ReadAllText(Path.Combine(repositoryRoot, "schemas", file));
@@ -145,6 +145,7 @@ public static class ContentFixture
             if (profile == "minimal" || index % 4 != 3)
                 WriteHistoricalFixture(root, periods[index]);
         }
+        WriteGraphFixture(root, periods[0], ids[1], profile is "large" or "extreme");
         Write(root, MarkerFile, new FixtureInfo(profile, seed, countries, incidents));
         // A single rename publishes the completed fixture and fails if another process won the same name.
         Directory.Move(root, destination);
@@ -178,6 +179,56 @@ public static class ContentFixture
         ?? throw new InvalidDataException("Missing fixture periods.");
 
     private static string LabRoot(string root) => Path.GetFullPath(Path.Combine(root, ".artifacts", "content-lab"));
+
+    private static void WriteGraphFixture(string root, FixturePeriod period, string peer, bool dense)
+    {
+        var owner = period.Country;
+        var source = $"SRC-{owner}-FIXTURE-001";
+        var peerSource = $"SRC-{peer}-FIXTURE-001";
+        var institution = new HistoricalNodeRef("Institution", $"{owner}-ENTITY-FIXTURE-OFFICE");
+        var incident = new HistoricalNodeRef("Incident", period.OpeningIncident);
+        var peerCountry = new HistoricalNodeRef("Country", peer);
+        var date = new HistoricalDate { Precision = "year", StartYear = 900, Calendar = "gregorian", DisplayText = "900 (synthetic)" };
+        var unknown = new HistoricalDate { Precision = "unknown", Calendar = "gregorian", DisplayText = "Unknown" };
+        var documented = new HistoricalContext
+        {
+            EvidenceStatus = "Documented", Summary = "An invented institutional relationship for local verification.",
+            Sources = [source]
+        };
+        var edges = new List<HistoricalRelationship>
+        {
+            Edge("ENABLED", institution, incident, "Enabled", "DocumentedRelationship", date, documented),
+            Edge("DISPUTED", incident, institution, "Disputed", "ScholarlyInterpretation", unknown, documented with
+            {
+                EvidenceStatus = "Disputed", Sources = [source, peerSource],
+                Uncertainty = "Two invented accounts disagree about whether the incident affected the office."
+            }),
+            Edge("CROSS", institution, peerCountry, "Influenced", "ScholarlyInterpretation", unknown, documented with
+            {
+                EvidenceStatus = "Uncertain", Sources = [peerSource],
+                Uncertainty = "The invented accounts leave the period and scope of influence open."
+            })
+        };
+        var entities = new List<HistoricalEntity> { new(institution, "Synthetic fixture office", documented) };
+        if (dense)
+        {
+            // 946 forward edges plus a return edge create high-degree pages and a directed cycle.
+            var nodes = Enumerable.Range(0, 44).Select(index => new HistoricalNodeRef("Institution",
+                FormattableString.Invariant($"{owner}-ENTITY-DENSE-{index:D2}"))).ToArray();
+            entities.AddRange(nodes.Select(node => new HistoricalEntity(node, node.Id, documented)));
+            for (var from = 0; from < nodes.Length; from++)
+                for (var to = from + 1; to < nodes.Length; to++)
+                    edges.Add(Edge(FormattableString.Invariant($"DENSE-{from:D2}-{to:D2}"), nodes[from], nodes[to],
+                        "SharedContext", "ChronologicalAssociation", date, documented));
+            edges.Add(Edge("DENSE-RETURN", nodes[1], nodes[0], "SharedContext", "ChronologicalAssociation", date, documented));
+        }
+        Write(root, $"countries/{SlugPrefix}{owner.ToLowerInvariant()}/relationships.json",
+            new HistoricalRelationshipDataset(1, owner, entities, edges));
+
+        HistoricalRelationship Edge(string id, HistoricalNodeRef from, HistoricalNodeRef to, string type, string basis,
+            HistoricalDate periodDate, HistoricalContext evidence) => new($"{owner}-REL-FIXTURE-{id}", from, to, type, basis,
+                periodDate, evidence, "Synthetic fixture accounts", "docs/development.md#profiles");
+    }
 
     private static uint Mix(int seed, int row)
     {

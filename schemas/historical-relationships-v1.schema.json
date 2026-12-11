@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV historical relationships v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "countryId", "entities", "relationships"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "countryId": { "type": "string", "pattern": "^[A-Z]{2,3}$" },
+    "entities": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/entity" } },
+    "relationships": { "type": "array", "maxItems": 1024, "items": { "$ref": "#/$defs/relationship" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "note": { "type": "string", "minLength": 1, "maxLength": 800 },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "enum": ["Incident", "Country", "ConstitutionalPeriod", "Institution", "Government", "Legislation", "Treaty", "Technology", "Achievement", "AdministrativePattern", "Actor"] },
+        "id": { "type": "string", "maxLength": 96, "pattern": "^[A-Z0-9]+(?:-[A-Z0-9]+)*$" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "evidenceStatus", "sources"],
+      "properties": {
+        "summary": { "$ref": "#/$defs/note" },
+        "evidenceStatus": { "enum": ["Documented", "Interpretive", "Uncertain", "Disputed"] },
+        "uncertainty": { "anyOf": [{ "$ref": "#/$defs/note" }, { "type": "null" }] },
+        "sources": {
+          "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 96, "pattern": "^SRC-[A-Z]{2,3}-[A-Za-z0-9-]+$" }
+        }
+      }
+    },
+    "year": { "type": ["integer", "null"], "minimum": -9999, "maximum": 9999, "not": { "const": 0 } },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["precision", "calendar", "displayText"],
+      "properties": {
+        "startYear": { "$ref": "#/$defs/year" },
+        "endYear": { "$ref": "#/$defs/year" },
+        "month": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
+        "day": { "type": ["integer", "null"], "minimum": 1, "maximum": 31 },
+        "precision": { "enum": ["day", "month", "year", "range", "approximate", "unknown"] },
+        "calendar": { "$ref": "#/$defs/text" },
+        "circa": { "type": "boolean" },
+        "displayText": { "$ref": "#/$defs/text" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "name", "evidence"],
+      "properties": {
+        "reference": { "$ref": "#/$defs/reference" },
+        "name": { "$ref": "#/$defs/text" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to", "type", "basis", "period", "evidence", "attribution", "reviewReference"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 96, "pattern": "^[A-Z]{2,3}-REL-[A-Z0-9]+(?:-[A-Z0-9]+)*$" },
+        "from": { "$ref": "#/$defs/reference" },
+        "to": { "$ref": "#/$defs/reference" },
+        "type": { "enum": ["Influenced", "Inspired", "Enabled", "ContributedTo", "Replaced", "Inherited", "Opposed", "Accelerated", "Delayed", "Preceded", "Succeeded", "SharedContext", "Disputed", "Contradicted"] },
+        "basis": { "enum": ["DocumentedRelationship", "ScholarlyInterpretation", "ChronologicalAssociation"] },
+        "period": { "$ref": "#/$defs/period" },
+        "evidence": { "$ref": "#/$defs/evidence" },
+        "attribution": { "$ref": "#/$defs/text" },
+        "reviewReference": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^docs/(?:[A-Za-z0-9-]+/)*[A-Za-z0-9.-]+\\.md#[a-z0-9]+(?:-[a-z0-9]+)*$"
+        }
+      }
+    }
+  }
+}

@@ -16,6 +16,10 @@ else
     <nav class="breadcrumb" aria-label="@T("Breadcrumb")"><a href="countries">@T("Countries")</a><span aria-hidden="true">/</span><span>@Country.Id</span></nav>
     <section class="page-intro country-detail-intro"><p class="eyebrow">@Country.Id · @Country.NativeName</p><h1>@Country.DisplayName</h1><p>@T("Historical coverage from {0} · Published locales: {1}", Country.HistoricalCoverage.StartYear, string.Join(", ", Country.SupportedLocales))</p></section>
     <p><a class="text-link" href="@($"history/state?country={Uri.EscapeDataString(Country.Id)}")">@T("Explore historical government")</a></p>
+    @if (Data.HasHistoricalGraph)
+    {
+        <p><a class="text-link" href="@($"history/graph?node=Country%3A{Country.Id}")">@T("Historical relationships")</a></p>
+    }
     <section class="panel">
         <div class="panel-heading"><div><p class="eyebrow">@T("REGISTER")</p><h2>@T("Published incidents")</h2></div><span class="count-badge">@CountryIncidents.Length</span></div>
         <div class="incident-list">

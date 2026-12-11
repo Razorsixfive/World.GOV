@@ -30,6 +30,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         IReadOnlyList<SourceReference> sources,
         IReadOnlyList<WebsiteLocale> websiteLocales,
         IReadOnlyList<HistoricalDataset> historicalDatasets,
+        IReadOnlyList<HistoricalRelationshipDataset> relationshipDatasets,
         IReadOnlyList<ValidationIssue> loadIssues,
         bool? fixture,
         IReadOnlyDictionary<string, string>? incidentManifestOwners = null)
@@ -41,6 +42,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         Sources = sources;
         WebsiteLocales = websiteLocales;
         HistoricalDatasets = historicalDatasets;
+        RelationshipDatasets = relationshipDatasets;
         LoadIssues = loadIssues;
         LoadErrors = loadIssues.Select(issue => issue.Message).ToArray();
         _fixture = fixture;
@@ -69,6 +71,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public IReadOnlyList<SourceReference> Sources { get; }
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; }
     public IReadOnlyList<HistoricalDataset> HistoricalDatasets { get; }
+    public IReadOnlyList<HistoricalRelationshipDataset> RelationshipDatasets { get; }
     public IReadOnlyList<string> LoadErrors { get; }
     public IReadOnlyList<ValidationIssue> LoadIssues { get; }
     private readonly bool? _fixture;
@@ -117,6 +120,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var standards = new List<StandardDocument>();
         var sources = new List<SourceReference>();
         var historicalDatasets = new List<HistoricalDataset>();
+        var relationshipDatasets = new List<HistoricalRelationshipDataset>();
         var incidentManifestOwners = scope?.Snapshot is not null ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
         var errors = new List<ValidationIssue>();
         bool FileExists(string path) => scope?.FileExists(path) ?? File.Exists(path);
@@ -133,6 +137,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure, scope);
         var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure, scope);
         ContentSchema? historySchema = null;
+        ContentSchema? relationshipSchema = null;
 
         var directories = scope?.Enumerate(countriesRoot, "*", directories: true) ?? Directory.EnumerateDirectories(countriesRoot);
         foreach (var directory in directories.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
@@ -191,6 +196,25 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
                     ReadFailed(historyPath, exception, country.Id);
+                }
+            }
+
+            var relationshipPath = Path.Combine(directory, "relationships.json");
+            if (FileExists(relationshipPath))
+            {
+                try
+                {
+                    if (scope is null && new FileInfo(relationshipPath).Length > PublishedHistoricalAdjacency.MaxBytes)
+                        throw new JsonException("Historical relationships exceed the 1 MiB authored file limit.");
+                    relationshipSchema ??= new ContentSchema(Path.Combine(root, "schemas", "historical-relationships-v1.schema.json"), measure, scope);
+                    var relationships = relationshipSchema.Read<HistoricalRelationshipDataset>(relationshipPath, JsonOptions);
+                    if (relationships.CountryId != country.Id)
+                        throw new JsonException($"Relationship countryId {relationships.CountryId} must match its manifest country {country.Id}.");
+                    relationshipDatasets.Add(relationships);
+                }
+                catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+                {
+                    ReadFailed(relationshipPath, exception, country.Id);
                 }
             }
 
@@ -259,13 +283,12 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
 
         var websiteLocales = WebsiteTranslations.Load(root, errors, scope);
         var indexStart = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, errors,
+        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, relationshipDatasets, errors,
             scope?.FileExists(Path.Combine(root, ContentFixture.MarkerFile)), incidentManifestOwners);
         timings = default;
         if (measure)
         {
-            ContentSchema[] schemas = historySchema is null ? [countrySchema, incidentSchema, sourceSchema]
-                : [countrySchema, incidentSchema, sourceSchema, historySchema];
+            var schemas = new[] { countrySchema, incidentSchema, sourceSchema, historySchema, relationshipSchema }.OfType<ContentSchema>();
             timings = new(schemas.Sum(schema => schema.FileReadTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.ParseTime.TotalMilliseconds), schemas.Sum(schema => schema.ValidationTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.DeserializeTime.TotalMilliseconds),
@@ -282,7 +305,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
 
     internal ContentCatalog WithDrafts(IReadOnlyList<GovernmentIncident> incidents, IReadOnlyList<StandardDocument> standards,
         IReadOnlyList<SourceReference> sources, IReadOnlyList<WebsiteLocale> locales, IReadOnlyList<HistoricalDataset> history) =>
-        new(RepositoryRoot, Countries, incidents, standards, sources, locales, history, LoadIssues, IsFixture);
+        new(RepositoryRoot, Countries, incidents, standards, sources, locales, history, RelationshipDatasets, LoadIssues, IsFixture);
 
     internal string? IncidentManifestOwner(GovernmentIncident incident) =>
         incident.SourcePath is { } path ? _incidentManifestOwners?.GetValueOrDefault(path) : null;

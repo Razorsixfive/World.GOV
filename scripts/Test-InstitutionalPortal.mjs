@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import http from "node:http";
@@ -35,6 +36,14 @@ const registryIndex = "catalog/territorial-registry.json";
 const registryGeometry = "catalog/territorial-reference.geojson";
 const mapReady = 'document.querySelector(".registry-canvas[data-ready=true]")';
 const hasRegistry = json("manifest.json").datasets.includes(registryIndex);
+const graphIndex = json("manifest.json").datasets.find(dataset => /^history\/graph-v1\/[0-9a-f]{64}\/index\.json$/.test(dataset));
+const graphPrefix = graphIndex?.slice(0, -"index.json".length);
+const graphRoute = node => "history/graph?node=" + encodeURIComponent(node);
+const graphKey = node => createHash("sha256").update(node).digest("hex");
+const graphAdjacency = (node, page) => {
+    const key = graphKey(node);
+    return `${graphPrefix}adjacency/${key.slice(0, 2)}/${key}-${page}.json`;
+};
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".geojson": "application/geo+json", ".svg": "image/svg+xml" };
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
@@ -53,6 +62,19 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/history/DK.json" && fixtureMode === "invalid-history") {
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify({ schemaVersion: 1, countryId: "DK", periods: [null], transitions: [] }));
+        return;
+    }
+    if (asset === "data/manifest.json" && fixtureMode === "legacy-graph") {
+        const manifest = json("manifest.json");
+        manifest.datasets = manifest.datasets.filter(dataset => dataset !== graphIndex);
+        delete manifest.publicationId;
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (fixtureMode === "invalid-graph" && asset === "data/" + graphAdjacency("Incident:DE-1990-001", 1)) {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ schemaVersion: 1, incoming: [null] }));
         return;
     }
     if (asset === "data/manifest.json" && ["legacy-registry", "missing-geometry"].includes(fixtureMode)) {
@@ -308,6 +330,45 @@ async function check() {
             await waitFor(`!document.querySelector('.country-card a[href="country/${country}"]')`);
             assert.equal(await evaluate("document.querySelectorAll('.country-card').length"), 24);
         }
+        if (graphIndex) {
+            const node = "Institution:QAA-ENTITY-FIXTURE-OFFICE";
+            const home = graphRoute(node);
+            await route("graphDirect", async () => {
+                await navigate(home);
+                await waitFor("document.querySelectorAll('.historical-graph-edges li.historical-entry').length === 3");
+            }, ["manifest.json", graphIndex, `${graphPrefix}nodes/${graphKey(node).slice(0, 2)}.json`, graphAdjacency(node, 1)]);
+            assert.ok(await evaluate("document.querySelector('.historical-graph-edges').textContent.includes('Two invented accounts disagree')"));
+            await route("graphDisputed", async () => {
+                await navigate(home + "&evidence=Disputed");
+                await waitFor("document.querySelectorAll('.historical-graph-edges li.historical-entry').length === 1");
+            }, ["manifest.json"]);
+            await route("graphCrossCountry", async () => {
+                await navigate(home + "&direction=Outgoing&cross=1&reviewed=1");
+                await waitFor("document.querySelector('.historical-graph-edges h3')?.textContent.includes('Influenced')");
+            }, ["manifest.json"]);
+            const dense = "Institution:QAA-ENTITY-DENSE-00";
+            if (existsSync(path.join(dataRoot, graphAdjacency(dense, 2)))) {
+                await route("graphHighDegree", async () => {
+                    await navigate(graphRoute(dense) + "&direction=Outgoing");
+                    await waitFor("document.querySelectorAll('.historical-graph-edges li.historical-entry').length === 32");
+                }, ["manifest.json", `${graphPrefix}nodes/${graphKey(dense).slice(0, 2)}.json`, graphAdjacency(dense, 1)]);
+                const next = '.historical-panel nav a[href*="page=2"]';
+                await route("graphNextPage", async () => {
+                    await evaluate(`document.querySelector(${JSON.stringify(next)}).focus()`);
+                    await enter();
+                    await waitFor("document.querySelectorAll('.historical-graph-edges li.historical-entry').length === 11");
+                }, ["manifest.json", graphAdjacency(dense, 2)]);
+                await route("graphDense", async () => {
+                    await navigate(graphRoute(dense) + "&depth=4");
+                    await waitFor("document.querySelector('.historical-panel')?.textContent.includes('traversal reached a work')");
+                });
+                const data = routes.graphDense;
+                assert.ok(data.requests <= 27 && data.decoded <= 24 * 1024 * 1024 + 512 * 1024 + 4096);
+                assert.ok(data.paths.every(file => file === "manifest.json" || file.startsWith(graphPrefix)));
+                assert.ok(await evaluate("document.querySelector('.historical-panel').textContent.includes('directed cycle')"));
+            }
+            assert.ok(await evaluate(`document.documentElement.scrollWidth <= ${viewport[0] + 1}`), "The graph overflows.");
+        }
         let registryMs;
         if (hasRegistry) {
             registryMs = await route("registry", async () => {
@@ -383,6 +444,7 @@ async function check() {
     const caseRoutes = (canonicalPages ? [publishedCase.id] : ["APP-001", "INT-001", "EFF-001", "LAW-001"])
         .map(id => "government/cases/" + id);
     const routes = ["", "start", "countries", "country/DK", "country/DE", "history", ...historyRoutes, "incidents",
+        ...(graphIndex ? [graphRoute("Incident:DE-1990-001")] : []),
         ...registryRoutes, ...(canonicalPages ? ["incident/DE-1989-001"] : []),
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
@@ -547,6 +609,11 @@ async function check() {
             }
             if (route === historyRoutes[3])
                 audit(await evaluate("document.querySelectorAll('.historical-comparison .historical-result').length === 2"), "Missing historical comparison");
+            if (route === graphRoute("Incident:DE-1990-001")) {
+                const title = locale === "da-DK" ? "Historiske relationer" : "Historical relationships";
+                audit(await evaluate(`document.querySelector('main h1').textContent === ${JSON.stringify(title)} &&
+                    document.querySelectorAll('.historical-graph-edges a').length >= 2`), "Graph links or localization missing");
+            }
             if (route === "government/cases/APP-001") {
                 const closingBalance = locale === "da-DK" ? "84,01" : "84.01";
                 audit(await evaluate(`Array.from(document.querySelectorAll('.institutional-findings dd')).some(value => value.textContent === '${closingBalance}')`),
@@ -577,6 +644,29 @@ async function check() {
         console.log(locale + ": " + routes.length + " route samples checked at " + (widths.length + 2) + " viewport sizes.");
     }
     if (canonicalPages) {
+        if (graphIndex) {
+            fixtureMode = "invalid-graph";
+            await go(graphRoute("Incident:DE-1990-001"));
+            await waitFor("document.querySelector('main [role=alert] button')");
+            fixtureMode = "";
+            await open("main [role=alert] button");
+            await waitFor("document.querySelector('.historical-graph-edges a')");
+            const { nodes } = await command("Accessibility.getFullAXTree");
+            audit(nodes.some(node => node.role?.value === "list" && /Recorded relationships|Registrerede relationer/.test(node.name?.value)),
+                "The graph's relationship list is absent from the accessibility tree");
+            await field(".historical-graph-filters input", "Country:DE");
+            await evaluate("document.querySelector('.historical-graph-filters button').focus()");
+            await enter();
+            await waitFor(`/Coverage is unknown|Dækningen er ukendt/.test(document.querySelector('.historical-panel [role=status]')?.textContent)`);
+            await navigate(graphRoute("Incident:DE-9999-999"));
+            await waitFor(`/absent from the graph|findes ikke i grafen/.test(document.querySelector('main > [role=status]')?.textContent)`);
+            fixtureMode = "legacy-graph";
+            const start = received.length;
+            await navigate(graphRoute("Incident:DE-1990-001"));
+            await waitFor(`/has no historical graph|indeholder ingen historisk graf/.test(document.querySelector('main > [role=status]')?.textContent)`);
+            audit(!dataPathsSince(start).some(file => file.startsWith(graphPrefix)), "Older publication requested graph files");
+            fixtureMode = "";
+        }
         for (const locale of ["en-US", "da-DK"]) {
             await dimensions(1280, 900);
             await go("");

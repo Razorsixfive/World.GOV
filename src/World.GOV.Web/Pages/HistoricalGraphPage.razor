@@ -1,0 +1,253 @@
+@page "/history/graph"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+@using System.Globalization
+
+<PageTitle>@T("Historical relationships") · World.GOV</PageTitle>
+
+<section class="page-intro">
+    <h1>@T("Historical relationships")</h1>
+    <p>@T("Follow recorded connections. Coverage varies by place and period.")</p>
+    <a class="text-link" href="history">@T("Historical timeline")</a>
+</section>
+
+@if (Data.Manifest is not null && !Data.HasHistoricalGraph)
+{
+    <p role="status">@T("This publication has no historical graph.")</p>
+}
+else if (Data.HasHistoricalGraph)
+{
+    <form class="government-filters historical-graph-filters" aria-label="@T("Relationship filters")" @onsubmit="Apply" @onsubmit:preventDefault>
+        <label>@T("Historical record ID")
+            <input @bind="SelectedNode" maxlength="120" placeholder="Incident:DE-1990-001" required />
+        </label>
+        <label>@T("Direction")
+            <select @bind="SelectedDirection">
+                <option value="Both">@T("Both directions")</option>
+                <option value="Outgoing">@T("Outgoing")</option>
+                <option value="Incoming">@T("Incoming")</option>
+            </select>
+        </label>
+        <label>@T("Path length")
+            <select @bind="SelectedDepth">
+                <option value="1">@T("Direct relationships")</option>
+                @for (var depth = 2; depth <= HistoricalGraph.MaxDepth; depth++)
+                {
+                    <option value="@depth">@T("Up to {0} steps", depth)</option>
+                }
+            </select>
+        </label>
+        <label>@T("Relationship type")
+            <select @bind="SelectedType">
+                <option value="">@T("All types")</option>
+                @foreach (var type in HistoricalRelationship.Types)
+                {
+                    <option value="@type">@T(type)</option>
+                }
+            </select>
+        </label>
+        <label>@T("Evidence status")
+            <select @bind="SelectedEvidence">
+                <option value="">@T("All evidence statuses")</option>
+                @foreach (var status in HistoricalGraphQuery.EvidenceStatuses)
+                {
+                    <option value="@status">@T(status)</option>
+                }
+            </select>
+        </label>
+        <label><input type="checkbox" @bind="CrossCountryOnly" /> @T("Cross-country only")</label>
+        <label><input type="checkbox" @bind="ReviewedOnly" /> @T("Reviewed relationships only")</label>
+        <button type="submit" class="button button-primary">@T("Show relationships")</button>
+    </form>
+
+    @if (NodeQuery is null)
+    {
+        <p><a href="incidents">@T("Incidents")</a> · <a href="countries">@T("Countries")</a> · <a href="history/state">@T("Constitutional periods")</a></p>
+    }
+    @if (Invalid)
+    {
+        <p role="alert">@T("Enter a valid record ID and relationship selection.")</p>
+    }
+    @if (Loading || Failed)
+    {
+        <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+    }
+    else if (Availability == HistoricalGraphAvailability.UnknownNode)
+    {
+        <p role="status">@T("This historical record is absent from the graph.")</p>
+    }
+    else if (Availability == HistoricalGraphAvailability.UnknownPage)
+    {
+        <p role="status">@T("This relationship page is absent from the graph.")</p>
+        @if (CurrentQuery is { } missingPage)
+        {
+            <p><a href="@GraphUrl(missingPage with { Page = 1 })">@T("First page")</a></p>
+        }
+    }
+    else if (Result is { Root: { } root } result && CurrentQuery is { } query)
+    {
+        <section class="panel historical-panel">
+            <h2>@T(root.Name)</h2>
+            <p><code>@root.Reference</code>
+                @if (RecordUrl(root.Reference) is { } recordUrl)
+                {
+                    <a class="text-link" href="@recordUrl">@T("Open historical record")</a>
+                }
+            </p>
+            <CascadingValue Value="Sources">
+                @if (root.EntityEvidence is { } evidence)
+                {
+                    <HistoricalEvidence Evidence="evidence" />
+                }
+                @if (result.Steps.Count == 0)
+                {
+                    <p role="status">@T(result.HasRecordedRelationships
+                        ? "No recorded relationships match this selection. Coverage may be incomplete."
+                        : "No relationships are recorded for this node. Coverage is unknown or incomplete.")</p>
+                }
+                else
+                {
+                    <ol class="historical-graph-edges" aria-label="@T("Recorded relationships")">
+                        @foreach (var (depth, edge) in result.Steps)
+                        {
+                            <li class="historical-entry">
+                                <h3>
+                                    <a href="@GraphUrl(new(edge.From.Reference))">@T(edge.From.Name)</a>
+                                    <span> → @T(edge.Type) → </span>
+                                    <a href="@GraphUrl(new(edge.To.Reference))">@T(edge.To.Name)</a>
+                                </h3>
+                                <p class="muted">@T("Step {0}", depth) · @(edge.CrossCountry ? T("Cross-country") : T("Within one country"))</p>
+                                @if (edge.Relationship is { } relationship)
+                                {
+                                    <p>@T(relationship.Basis) · @T(relationship.Period.DisplayText) · @relationship.Attribution</p>
+                                    <HistoricalEvidence Evidence="relationship.Evidence" />
+                                    <details>
+                                        <summary>@T("Editorial provenance")</summary>
+                                        <p><code>@edge.Id</code> · <code>@edge.Origin</code> · <code>@relationship.ReviewReference</code></p>
+                                    </details>
+                                }
+                                else
+                                {
+                                    <p>@T("Legacy context link") · @T(edge.LegacyLabel!)</p>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </CascadingValue>
+            @if (result.HasCycle)
+            {
+                <p role="status">@T("The displayed relationships contain a directed cycle.")</p>
+            }
+            @if (result.Limited)
+            {
+                <p role="status">@T("The traversal reached a work or descendant page limit.")</p>
+            }
+            @if (query.Page > 1 || result.HasMoreRootPages)
+            {
+                <nav aria-label="@T("Relationship pages")" class="view-switch">
+                    @if (query.Page > 1)
+                    {
+                        <a href="@GraphUrl(query with { Page = query.Page - 1 })">@T("Previous page")</a>
+                    }
+                    <span>@T("Page {0}", query.Page)</span>
+                    @if (result.HasMoreRootPages)
+                    {
+                        <a href="@GraphUrl(query with { Page = query.Page + 1 })">@T("Next page")</a>
+                    }
+                </nav>
+            }
+        </section>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "node")] public string? NodeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "direction")] public string? DirectionQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "depth")] public string? DepthQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "type")] public string? TypeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "evidence")] public string? EvidenceQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "cross")] public string? CrossQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "reviewed")] public string? ReviewedQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public string? PageQuery { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    protected override string RequestKey => Navigation.Uri;
+
+    private string SelectedNode = "", SelectedType = "", SelectedEvidence = "";
+    private HistoricalGraphDirection SelectedDirection;
+    private int SelectedDepth = 1;
+    private bool CrossCountryOnly, ReviewedOnly, Invalid;
+    private HistoricalGraphQuery? CurrentQuery;
+    private HistoricalGraphResult? Result;
+    private HistoricalGraphAvailability? Availability;
+    private IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources = new Dictionary<string, PublishedSourceExcerpt>();
+
+    private string T(string text, params object?[] args) => Data.Translate(text, SelectedLocale, args);
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Invalid = false;
+        Availability = null;
+        Result = null;
+        CurrentQuery = null;
+        SelectedNode = NodeQuery?[..Math.Min(NodeQuery.Length, 120)] ?? "";
+        SelectedType = TypeQuery ?? "";
+        SelectedEvidence = EvidenceQuery ?? "";
+        CrossCountryOnly = CrossQuery == "1";
+        ReviewedOnly = ReviewedQuery == "1";
+        if (!Data.HasHistoricalGraph || NodeQuery is null) return;
+
+        var root = HistoricalNodeRef.Parse(NodeQuery);
+        if (root is null || !Enum.TryParse(DirectionQuery ?? "Both", out SelectedDirection) ||
+            DirectionQuery is not (null or "Both" or "Incoming" or "Outgoing") ||
+            !int.TryParse(DepthQuery ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out SelectedDepth) ||
+            !int.TryParse(PageQuery ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out var page) ||
+            CrossQuery is not (null or "1") || ReviewedQuery is not (null or "1") ||
+            !TryQuery(root, page, out var query))
+        {
+            Invalid = true;
+            return;
+        }
+
+        var (availability, result) = await Data.GetHistoricalGraphAsync(query, token);
+        token.ThrowIfCancellationRequested();
+        CurrentQuery = query;
+        Availability = availability;
+        Result = result;
+        Sources = (result?.Sources ?? []).ToDictionary(source => source.Id, StringComparer.Ordinal);
+    }
+
+    private void Apply()
+    {
+        var root = HistoricalNodeRef.Parse(SelectedNode.Trim());
+        if (root is not null && TryQuery(root, 1, out var query))
+        {
+            Invalid = false;
+            Navigation.NavigateTo(GraphUrl(query));
+        }
+        else Invalid = true;
+    }
+
+    private bool TryQuery(HistoricalNodeRef root, int page, out HistoricalGraphQuery query)
+    {
+        query = new(root, SelectedDepth, SelectedDirection, SelectedType.Length == 0 ? null : SelectedType,
+            SelectedEvidence.Length == 0 ? null : SelectedEvidence, CrossCountryOnly, !ReviewedOnly, page);
+        return query.IsValid && (query.Type is null || HistoricalRelationship.Types.Contains(query.Type, StringComparer.Ordinal));
+    }
+
+    private string GraphUrl(HistoricalGraphQuery query) => Navigation.GetUriWithQueryParameters(
+        Navigation.ToAbsoluteUri("history/graph").AbsoluteUri, new Dictionary<string, object?>
+        {
+            ["node"] = query.Root.ToString(), ["direction"] = query.Direction == HistoricalGraphDirection.Both ? null : query.Direction.ToString(),
+            ["depth"] = query.Depth == 1 ? null : query.Depth, ["type"] = query.Type, ["evidence"] = query.EvidenceStatus,
+            ["cross"] = query.CrossCountryOnly ? 1 : null, ["reviewed"] = query.IncludeLegacy ? null : 1,
+            ["page"] = query.Page == 1 ? null : query.Page
+        });
+
+    private static string? RecordUrl(HistoricalNodeRef node) => node.Kind switch
+    {
+        "Country" => $"country/{node.Id}",
+        "Incident" => $"incident/{node.Id}",
+        _ => null
+    };
+}

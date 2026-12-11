@@ -188,6 +188,7 @@ public static partial class ContentValidator
         }
 
         ValidateHistoricalDatasets(catalog, countryId, issues, cancellationToken, includeLoadLocations);
+        ValidateHistoricalRelationships(catalog, countryId, issues, cancellationToken);
         return issues.OrderBy(issue => issue.Severity, StringComparer.Ordinal).ThenBy(issue => issue.Code, StringComparer.Ordinal).ThenBy(issue => issue.FilePath, StringComparer.Ordinal).ToArray();
     }
 
