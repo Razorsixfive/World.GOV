@@ -423,12 +423,9 @@ public static class VirtualHistoryBuilder
 
     public static VirtualCommit Create(GovernmentIncident incident)
     {
-        var stableInput = $"{incident.Country}\n{incident.Id}\n{incident.Date.DisplayText}";
-        var hashBytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(stableInput));
-        var simulatedHash = Convert.ToHexString(hashBytes.AsSpan(0, 5)).ToLowerInvariant();
         return new VirtualCommit
         {
-            Hash = $"SIM-{simulatedHash}",
+            Hash = Id(incident),
             Country = incident.Country,
             IncidentId = incident.Id,
             Date = incident.Date.DisplayText,
@@ -438,5 +435,12 @@ public static class VirtualHistoryBuilder
             SourcePath = incident.SourcePath,
             IntroducedInGitCommit = incident.IntroducedInGitCommit
         };
+    }
+
+    internal static string Id(GovernmentIncident incident)
+    {
+        var stableInput = $"{incident.Country}\n{incident.Id}\n{incident.Date.DisplayText}";
+        var hashBytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(stableInput));
+        return "SIM-" + Convert.ToHexStringLower(hashBytes.AsSpan(0, 5));
     }
 }

@@ -44,6 +44,8 @@ Revision 4.10 provides an opt-in C# analyzer for fictional administrative review
 
 The static portal loads a small overview summary and reads country records, search indexes and historical evidence when their routes need them. [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
 
+The Historical Compiler builds sourced snapshots for a country and date. Compare dates or countries in the portal or CLI. Virtual Git exposes historical observations and reviewed relationship metaphors through read-only commands. [Historical Compiler guide](docs/historical-compiler.md)
+
 The consolidated Revision 4 report records the local release candidate, acceptance evidence and remaining operator actions. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
 
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
@@ -67,6 +69,8 @@ Run a command from the repository root with `dotnet run --project src/World.GOV.
     incident show DK-1849-001
     incident show DK-1849-001 --view developer
     history DK
+    compile DK --at 1850-01-01
+    diff DK@1848 DK@1850
     trace DK-1915-001
     diagnostics DK
     government constitution run constitution-monarchy

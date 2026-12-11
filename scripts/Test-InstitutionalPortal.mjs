@@ -40,6 +40,9 @@ const graphIndex = json("manifest.json").datasets.find(dataset => /^history\/gra
 const graphPrefix = graphIndex?.slice(0, -"index.json".length);
 const graphRoute = node => "history/graph?node=" + encodeURIComponent(node);
 const graphKey = node => createHash("sha256").update(node).digest("hex");
+const compilerData = country => `history/compiler-v1/${country}.json`;
+const compilerRoute = (country, at) => `history/compiler?country=${country}&at=${at}`;
+const hasCompiler = json("manifest.json").datasets.includes("history/compiler-v1");
 const graphAdjacency = (node, page) => {
     const key = graphKey(node);
     return `${graphPrefix}adjacency/${key.slice(0, 2)}/${key}-${page}.json`;
@@ -62,6 +65,18 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/history/DK.json" && fixtureMode === "invalid-history") {
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify({ schemaVersion: 1, countryId: "DK", periods: [null], transitions: [] }));
+        return;
+    }
+    if (asset === "data/manifest.json" && fixtureMode === "legacy-compiler") {
+        const manifest = json("manifest.json");
+        manifest.datasets = manifest.datasets.filter(dataset => dataset !== "history/compiler-v1");
+        delete manifest.publicationId;
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (asset === "data/" + compilerData("DK") && fixtureMode === "invalid-compiler") {
+        response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-compiler" }).end();
         return;
     }
     if (asset === "data/manifest.json" && fixtureMode === "legacy-graph") {
@@ -297,6 +312,26 @@ async function check() {
                 await waitFor(`document.querySelector('.historical-result').textContent.includes('Synthetic later period')`);
             }
         }, ["manifest.json", ...datasets.filter(path => path === `history/${country}.json`)]);
+        if (hasCompiler) {
+            await route("compilerComparison", async () => {
+                await navigate(compilerRoute(country, "0900") + "&compare=1400-05-01");
+                await waitFor("document.querySelectorAll('.compiler-result').length === 2");
+            }, ["manifest.json", compilerData(country)]);
+            await route("compilerRelationships", async () => {
+                await field(".compiler-result select", "Relationships");
+                await waitFor("document.querySelector('.compiler-result details')");
+            }, []);
+            const edgeCount = json(compilerData(country)).relationships.length;
+            if (edgeCount > 20) {
+                const first = await evaluate("document.querySelector('.compiler-result summary').textContent");
+                await evaluate("document.querySelector('.compiler-result .pagination button:last-child').focus()");
+                await enter();
+                await waitFor(`document.querySelector('.compiler-result summary').textContent !== ${JSON.stringify(first)}`);
+                assert.equal(await evaluate("document.querySelectorAll('.compiler-result:first-child details').length"), 20);
+            }
+            assert.ok(await evaluate("document.documentElement.scrollWidth") <= viewport[0] + 1,
+                "The historical compiler overflows the viewport.");
+        }
         const searchMs = await route("search", async () => {
             await navigate("incidents");
             await waitFor("document.querySelector('.incident-table-row')");
@@ -445,6 +480,7 @@ async function check() {
         .map(id => "government/cases/" + id);
     const routes = ["", "start", "countries", "country/DK", "country/DE", "history", ...historyRoutes, "incidents",
         ...(graphIndex ? [graphRoute("Incident:DE-1990-001")] : []),
+        ...(hasCompiler ? [compilerRoute("DK", "1849-06-05"), compilerRoute("DE", "1949-05-23") + "&compare=1990-10-03"] : []),
         ...registryRoutes, ...(canonicalPages ? ["incident/DE-1989-001"] : []),
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
@@ -644,6 +680,35 @@ async function check() {
         console.log(locale + ": " + routes.length + " route samples checked at " + (widths.length + 2) + " viewport sizes.");
     }
     if (canonicalPages) {
+        if (hasCompiler) {
+            fixtureMode = "invalid-compiler";
+            await go(compilerRoute("DK", "1849-06-05"));
+            await waitFor("document.querySelector('main [role=alert] button')");
+            fixtureMode = "";
+            await open("main [role=alert] button");
+            await waitFor("document.querySelector('.compiler-result details summary')");
+            fixtureMode = "legacy-compiler";
+            const start = received.length;
+            await go(compilerRoute("DK", "1849-06-05"));
+            await waitFor("/no compiler dataset|ingen data til kompilatoren/.test(document.querySelector('main [role=status]')?.textContent)");
+            audit(!dataPathsSince(start).includes(compilerData("DK")), "Older publication requested a compiler file");
+            fixtureMode = "";
+            for (const locale of ["en-US", "da-DK"]) {
+                const start = received.length;
+                await go(compilerRoute("DE", "1949-05-23") + "&compare=1850&with=DK");
+                await waitFor("document.querySelectorAll('.compiler-result').length === 2");
+                audit(JSON.stringify(dataPathsSince(start).sort()) === JSON.stringify(
+                    ["catalog/countries.json", compilerData("DE"), compilerData("DK"), "locales/index.json", "manifest.json"].sort()),
+                    "Compiler compared countries through unrelated datasets");
+                await field("#site-language", locale);
+                await field(".compiler-result select", "Locations");
+                await waitFor("document.querySelector('.compiler-result li a[href=\"incident/DE-1949-001\"]')");
+                const { nodes } = await command("Accessibility.getFullAXTree");
+                audit(nodes.some(node => node.role?.value === "combobox" && /Snapshot records|Oplysninger i øjebliksbilledet/.test(node.name?.value)),
+                    "The compiler's record selector is absent from the accessibility tree");
+                audit(await evaluate("document.querySelector('.compiler-result li').textContent.includes('Bonn')"), "Compiler lost a reviewed incident location");
+            }
+        }
         if (graphIndex) {
             fixtureMode = "invalid-graph";
             await go(graphRoute("Incident:DE-1990-001"));
@@ -959,10 +1024,15 @@ async function check() {
         await screenshot("danish-developer-view");
         await dimensions(390, 844); await go(canonicalPages ? caseRoutes[0] : "government/cases/INT-001"); await screenshot("mobile-case");
     }
+    const simulatedFailures = new Map([
+        ["data/catalog/incidents.json", "invalid-search"],
+        ["data/" + compilerData("DK"), "invalid-compiler"]
+    ]);
     for (const response of received.filter(r => r.status >= 400 && r.url.startsWith(origin + prefix))) {
         const relative = new URL(response.url).pathname.slice(prefix.length);
-        if (response.status === 503 && relative === "data/catalog/incidents.json" &&
-            Object.entries(response.headers).some(([name, value]) => name.toLowerCase() === "x-worldgov-test-failure" && value === "invalid-search"))
+        if (response.status === 503 && simulatedFailures.has(relative) &&
+            Object.entries(response.headers).some(([name, value]) =>
+                name.toLowerCase() === "x-worldgov-test-failure" && value === simulatedFailures.get(relative)))
             continue;
         if (path.extname(relative) && !relative.endsWith("/NO-SUCH-CASE.json"))
             failures.add("Missing static asset " + relative);

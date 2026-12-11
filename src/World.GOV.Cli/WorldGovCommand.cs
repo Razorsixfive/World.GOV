@@ -26,7 +26,8 @@ public static class WorldGovCommand
             var catalog = ContentCatalog.Load(root);
             if (catalog.IsFixture)
             {
-                if (command is not ("countries" or "incident" or "history" or "historical" or "graph" or "trace" or "blame" or "diagnostics" or "standards"))
+                if (command is not ("countries" or "incident" or "history" or "historical" or "graph" or "trace" or "blame" or
+                    "diagnostics" or "standards" or "compile" or "diff" or "dependencies" or "virtual"))
                     throw new InvalidOperationException("For generated data use an explicit content fixture command.");
                 ContentFixture.Open(ContentCatalog.FindRepositoryRoot(), root);
             }
@@ -38,6 +39,14 @@ public static class WorldGovCommand
                 "incident" => ShowIncident(catalog, args),
                 "history" => ShowHistory(catalog, args),
                 "historical" => HistoricalCommand.Run(catalog, args),
+                "compile" or "diff" or "dependencies" => HistoricalCompilerCommand.Run(catalog, args),
+                "virtual" => args.ElementAtOrDefault(1) switch
+                {
+                    "graph" => HistoricalGraphCommand.Run(catalog, ["graph", .. args.Skip(2)]),
+                    "blame" => ShowTrace(catalog, ["blame", .. args.Skip(2)]),
+                    "checkout" => HistoricalCommand.Run(catalog, ["historical", "checkout", .. args.Skip(2)]),
+                    _ => HistoricalCompilerCommand.Run(catalog, args)
+                },
                 "graph" => HistoricalGraphCommand.Run(catalog, args),
                 "trace" or "blame" => ShowTrace(catalog, args),
                 "diagnostics" => ShowDiagnostics(catalog, args),
@@ -345,6 +354,12 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov history <country-id> --at YYYY[-MM-DD] [--root PATH]");
         Console.WriteLine("  worldgov historical compare <country-id> --from DATE --to DATE [--root PATH]");
         Console.WriteLine("  worldgov historical checkout <country-id> --at DATE [--root PATH]");
+        Console.WriteLine("  worldgov compile|dependencies COUNTRY --at DATE [--root PATH]");
+        Console.WriteLine("  worldgov diff COUNTRY@DATE COUNTRY@DATE [--root PATH]");
+        Console.WriteLine("  worldgov virtual log|tag|fork|merge|revert|cherry-pick COUNTRY [--root PATH]");
+        Console.WriteLine("  worldgov virtual show COUNTRY INCIDENT-ID|SIM-ID [--root PATH]");
+        Console.WriteLine("  worldgov virtual bisect COUNTRY KIND:ID [--root PATH]");
+        Console.WriteLine("  worldgov virtual graph|blame|checkout (aliases of existing historical commands)");
         Console.WriteLine("  worldgov graph KIND:ID [--direction both|incoming|outgoing] [--depth N] [--page N]");
         Console.WriteLine("      [--type TYPE] [--evidence STATUS] [--cross-country] [--reviewed-only] [--json] [--root PATH]");
         Console.WriteLine("  worldgov blame <incident-id|country-id|COUNTRY/Government> [--root PATH]");

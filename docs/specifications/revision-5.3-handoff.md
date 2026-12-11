@@ -1,6 +1,6 @@
 # Revision 5.3 Historical Compiler and Virtual Git handoff
 
-**Status** · Planned. Revision 5.3 development requires its own authorization. [Master specification §8](revision-5.0.md#8-revision-53--historical-compiler-and-virtual-git) · [Tracker](revision-5-tracker.md) · [Revision 5.2 verification](revision-5.2-implementation.md)
+This document records the intake checkpoint for Revision 5.3. See the implementation report for the delivered compiler and verification evidence. [Master specification §8](revision-5.0.md#8-revision-53--historical-compiler-and-virtual-git) · [Tracker](revision-5-tracker.md) · [Revision 5.2 verification](revision-5.2-implementation.md) · [Revision 5.3 implementation](revision-5.3-implementation.md)
 
 ## Starting point
 

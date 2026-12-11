@@ -88,7 +88,9 @@ public static class StaticSiteExporter
         };
 
         var orderedIncidents = catalog.Incidents.OrderBy(incident => incident.Date).ThenBy(incident => incident.Id, StringComparer.Ordinal).ToArray();
-        var graphIndexPath = WriteHistoricalGraph(outputRoot, new HistoricalGraphIndex(catalog));
+        var graph = new HistoricalGraphIndex(catalog);
+        var graphIndexPath = WriteHistoricalGraph(outputRoot, graph);
+        var compiler = new HistoricalCompilerCatalog(catalog, graph, registry);
         var manifest = new PublishManifest(
             1,
             generatedAt,
@@ -97,7 +99,7 @@ public static class StaticSiteExporter
                 .. government.Available ? new[] { "government/manifest.json" } : Array.Empty<string>(), .. histories.Select(HistoryPath),
                 "catalog/landing.json", "catalog/countries.json", "catalog/incidents.json", "catalog/timeline.json",
                 "catalog/diagnostics.json", "catalog/evidence",
-                graphIndexPath,
+                graphIndexPath, HistoricalCompilerInput.Directory,
                 .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
@@ -149,6 +151,7 @@ public static class StaticSiteExporter
 
         foreach (var country in countries)
         {
+            WriteBytes(HistoricalCompilerInput.Path(country.Id), compiler.Prepare(country.Id).Bytes);
             var countryIncidents = catalog.GetByCountry(country.Id)
                 .OrderBy(incident => incident.Date)
                 .ThenBy(incident => incident.Id, StringComparer.Ordinal)

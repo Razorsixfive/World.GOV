@@ -1,5 +1,7 @@
 # Historical relationships
 
+The Historical Compiler applies the reviewed relationship periods to a selected date. For explicitly reviewed historical metaphors, the optional `virtualOperation` annotation supports virtual fork, merge, revert and cherry-pick listings. Each annotation requires a compatible relationship and specific evidence for the metaphor. [Dating and CLI guide](historical-compiler.md) · [Operation annotation rules](architecture/ADR-015-historical-compiler.md#virtual-relationship-annotations)
+
 Open **Historical relationships** from an incident, country, constitutional period or the historical timeline. Follow a source or target to make it the next starting record. Each row gives the original direction, how many steps led to the edge, and its evidence where available. Record selections and filters can be shared as URLs.
 
 ```text

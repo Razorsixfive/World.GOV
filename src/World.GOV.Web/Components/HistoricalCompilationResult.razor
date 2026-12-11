@@ -1,0 +1,149 @@
+@inject PortalDataService Data
+
+<section class="panel historical-panel historical-result compiler-result">
+    <h2>@T("{0} at {1}", Country, Snapshot.At)</h2>
+    @if (Snapshot.Coverage.ResourceLimit)
+    {
+        <p role="status">@T("This country exceeds the compiler’s data limit.")</p>
+    }
+    else
+    {
+        @if (Snapshot.Coverage.PossiblePeriodGap)
+        {
+            <p class="notice notice-info">@T(Snapshot.Periods.Count == 0 ? "Government arrangement unknown." : "Coverage is uncertain for some or all of the selection.")</p>
+        }
+        <label>@T("Snapshot records")
+            <select @bind="Section" @bind:after="ResetPage">
+                <option value="@RecordSection.Periods">@T("Constitutional periods")</option>
+                <option value="@RecordSection.Transitions">@T("Constitutional transitions")</option>
+                <option value="@RecordSection.Incidents">@T("Incidents")</option>
+                <option value="@RecordSection.Relationships">@T("Historical relationships")</option>
+                <option value="@RecordSection.Locations">@T("Recorded incident locations")</option>
+            </select>
+        </label>
+        @if (Count == 0)
+        {
+            <p role="status">@T(Section == RecordSection.Relationships && !Snapshot.Coverage.HasRelationshipRecords
+                ? "No sourced relationships are recorded for this country." : "No records for this selection.")</p>
+        }
+        <CascadingValue Value="Sources">
+            @switch (Section)
+            {
+                case RecordSection.Periods:
+                    @foreach (var (period, timing) in PageOf(Snapshot.Periods))
+                    {
+                        <details @key="period.Id" class="historical-entry">
+                            <summary>@T(period.Name) · @T(TimingLabel(timing))</summary>
+                            <p>@T(period.Arrangement)</p>
+                            <HistoricalEvidence Evidence="period.Evidence" />
+                            <h3>@T("Institutions")</h3>
+                            @Claims(period.Institutions)
+                            <h3>@T("Leadership")</h3>
+                            @Claims(period.Leadership)
+                        </details>
+                    }
+                    break;
+                case RecordSection.Transitions:
+                    @foreach (var (transition, timing) in PageOf(Snapshot.Transitions))
+                    {
+                        <details @key="transition.Id" class="historical-entry">
+                            <summary>@T(transition.Name) · @T(TimingLabel(timing))</summary>
+                            <p>@transition.Date.DisplayText</p>
+                            <HistoricalEvidence Evidence="transition.Evidence" />
+                        </details>
+                    }
+                    break;
+                case RecordSection.Incidents:
+                    @foreach (var (incident, timing) in PageOf(Snapshot.Incidents))
+                    {
+                        <details @key="incident.Id" class="historical-entry">
+                            <summary>@incident.Title · @T(TimingLabel(timing))</summary>
+                            <p><a href="@($"incident/{incident.Id}")">@incident.Id</a> · @incident.Date.DisplayText</p>
+                            <HistoricalEvidence Evidence="incident.Evidence" />
+                        </details>
+                    }
+                    break;
+                case RecordSection.Relationships:
+                    @foreach (var (edge, timing) in PageOf(Snapshot.Relationships))
+                    {
+                        var relationship = edge.Relationship!;
+                        <details @key="edge.Id" class="historical-entry">
+                            <summary>@edge.From.Name → @edge.To.Name · @T(edge.Type) · @T(TimingLabel(timing))</summary>
+                            <p><a href="@($"history/graph?node={Uri.EscapeDataString(edge.From.Reference.ToString())}")">@T("Historical relationships")</a></p>
+                            <p>@relationship.Period.DisplayText · @T(relationship.Basis) · @relationship.Attribution</p>
+                            <HistoricalEvidence Evidence="relationship.Evidence" />
+                            <p class="muted"><code>@edge.Id</code> · <code>@relationship.ReviewReference</code></p>
+                        </details>
+                    }
+                    break;
+                case RecordSection.Locations:
+                    <p class="muted">@T("Locations refer to recorded incidents. Historical boundaries are unknown.")</p>
+                    <ul>
+                        @foreach (var (place, timing) in PageOf(Snapshot.IncidentLocations))
+                        {
+                            <li>
+                                @place.Name · <a href="@($"incident/{place.IncidentId}")">@place.IncidentId</a> · @T(TimingLabel(timing))
+                                @if (Sources.GetValueOrDefault(place.SourceId) is { } source)
+                                {
+                                    <a href="@source.Url" lang="@source.Language" rel="noopener noreferrer">@source.Title</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    break;
+            }
+        </CascadingValue>
+        @if (Count > PageSize)
+        {
+            <RecordPager Label="Historical record pages" Page="Page" Count="Count" Size="PageSize" PageChanged="value => Page = value" />
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HistoricalCompilation Snapshot { get; set; } = null!;
+    [Parameter, EditorRequired] public string Country { get; set; } = "";
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private enum RecordSection { Periods, Transitions, Incidents, Relationships, Locations }
+    private const int PageSize = 20;
+    private RecordSection Section;
+    private int Page = 1;
+    private IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources = new Dictionary<string, PublishedSourceExcerpt>();
+    private int Count => Section switch
+    {
+        RecordSection.Periods => Snapshot.Periods.Count,
+        RecordSection.Transitions => Snapshot.Transitions.Count,
+        RecordSection.Incidents => Snapshot.Incidents.Count,
+        RecordSection.Relationships => Snapshot.Relationships.Count,
+        _ => Snapshot.IncidentLocations.Count
+    };
+
+    protected override void OnParametersSet() =>
+        Sources = Snapshot.Sources.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+
+    private IEnumerable<T> PageOf<T>(IReadOnlyList<T> rows) => rows.Skip((Page - 1) * PageSize).Take(PageSize);
+    private void ResetPage() => Page = 1;
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    internal static string TimingLabel(CompilationTiming? timing) => timing switch
+    {
+        CompilationTiming.Throughout => "Supported throughout the selection",
+        CompilationTiming.Possible => "Possibly applicable",
+        CompilationTiming.Indeterminate => "Timing unknown",
+        CompilationTiming.Past => "Before the selection",
+        CompilationTiming.Within => "Within the selection",
+        _ => "No projected record"
+    };
+
+    private RenderFragment Claims(IReadOnlyList<HistoricalClaim> claims) => @<div>
+        @if (claims.Count == 0)
+        {
+            <p>@T("Unknown")</p>
+        }
+        @foreach (var claim in claims)
+        {
+            <p><strong>@T(claim.Name)</strong></p>
+            <HistoricalEvidence Evidence="claim.Evidence" />
+        }
+    </div>;
+}

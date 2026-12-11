@@ -35,6 +35,8 @@ public sealed record PublishedSourceExcerpt(string Id, string Title, string Url,
 {
     public static PublishedSourceExcerpt From(PublishedSource source) =>
         new(source.Id, source.Title, source.Url, source.Publisher, source.Language);
+    public static PublishedSourceExcerpt From(SourceReference source) =>
+        new(source.Id, source.Title, source.Url, source.Publisher, source.Language);
 }
 
 public sealed record PublishedLanding(string BuildStatus, int IncidentCount, int CountryCount,

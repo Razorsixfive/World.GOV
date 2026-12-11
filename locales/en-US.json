@@ -988,6 +988,27 @@
     "Context": "Context",
     "Previous page": "Previous page",
     "Next page": "Next page",
-    "Page {0}": "Page {0}"
+    "Page {0}": "Page {0}",
+    "Historical compiler": "Historical compiler",
+    "Build a snapshot from recorded evidence and compare it with another date or country. Coverage is selective.": "Build a snapshot from recorded evidence and compare it with another date or country. Coverage is selective.",
+    "Comparison country": "Comparison country",
+    "Same country": "Same country",
+    "Compile historical state": "Compile historical state",
+    "Recorded differences": "Recorded differences",
+    "No differences in the selected records.": "No differences in the selected records.",
+    "Historical record pages": "Historical record pages",
+    "This publication has no compiler dataset for the selected country.": "This publication has no compiler dataset for the selected country.",
+    "{0} at {1}": "{0} at {1}",
+    "This country exceeds the compiler’s data limit.": "This country exceeds the compiler’s data limit.",
+    "Snapshot records": "Snapshot records",
+    "Recorded incident locations": "Recorded incident locations",
+    "No sourced relationships are recorded for this country.": "No sourced relationships are recorded for this country.",
+    "No records for this selection.": "No records for this selection.",
+    "Locations refer to recorded incidents. Historical boundaries are unknown.": "Locations refer to recorded incidents. Historical boundaries are unknown.",
+    "Supported throughout the selection": "Supported throughout the selection",
+    "Possibly applicable": "Possibly applicable",
+    "Timing unknown": "Timing unknown",
+    "Before the selection": "Before the selection",
+    "Within the selection": "Within the selection"
   }
 }

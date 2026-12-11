@@ -1,0 +1,179 @@
+@page "/history/compiler"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Historical compiler") · World.GOV</PageTitle>
+
+<section class="page-intro">
+    <h1>@T("Historical compiler")</h1>
+    <p>@T("Build a snapshot from recorded evidence and compare it with another date or country. Coverage is selective.")</p>
+    <a class="text-link" href="history/state">@T("Historical government")</a>
+</section>
+
+@if (Data.LoadError is not null)
+{
+    <p role="alert" class="notice notice-info">@T("Published historical data could not be loaded. Reload to try again.")</p>
+}
+else if (Countries.Length > 0)
+{
+    <form class="government-filters" aria-label="@T("Historical date selection")" @onsubmit="Apply" @onsubmit:preventDefault>
+        <label>@T("Country")
+            <select @bind="SelectedCountry" required>
+                <option value="">@T("Choose a country")</option>
+                @foreach (var country in Countries)
+                {
+                    <option value="@country.Id">@country.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>@T("Year or date") <input @bind="SelectedDate" maxlength="11" placeholder="1849-06-05" required aria-describedby="compiler-date-format" /></label>
+        <label>@T("Compare with (optional)") <input @bind="SelectedComparison" maxlength="11" placeholder="1850" aria-describedby="compiler-date-format" /></label>
+        <label>@T("Comparison country")
+            <select @bind="SelectedPeer">
+                <option value="">@T("Same country")</option>
+                @foreach (var country in Countries)
+                {
+                    <option value="@country.Id">@country.DisplayName</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="button button-primary">@T("Compile historical state")</button>
+    </form>
+    <p id="compiler-date-format" class="muted">@T("Enter YYYY or YYYY-MM-DD. For BCE, use a minus sign, for example -0600. The year zero is excluded.")</p>
+}
+
+@if (Loading)
+{
+    <p role="status">@T("Loading historical government records…")</p>
+}
+else if (Failed)
+{
+    <aside role="alert" class="notice notice-info">
+        <span>@T("The record could not be loaded.")</span>
+        <button type="button" class="button-secondary" @onclick="RetryAsync">@T("Try again")</button>
+    </aside>
+}
+else if (Message is not null)
+{
+    <p role="status" class="notice notice-info">@T(Message)</p>
+}
+else if (Current is not null)
+{
+    @if (Comparison is { } compared && !compared.From.Coverage.ResourceLimit && !compared.To.Coverage.ResourceLimit)
+    {
+        <section class="panel historical-panel historical-result">
+            <h2>@T("Recorded differences")</h2>
+            @if (compared.Changes.Count == 0)
+            {
+                <p>@T("No differences in the selected records.")</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var change in compared.Changes.Skip((ChangePage - 1) * PageSize).Take(PageSize))
+                    {
+                        <li><code>@change.Id</code> · @T("{0} → {1}", T(TimingLabel(change.From)), T(TimingLabel(change.To)))</li>
+                    }
+                </ul>
+                @if (compared.Changes.Count > PageSize)
+                {
+                    <RecordPager Label="Historical record pages" Page="ChangePage" Count="compared.Changes.Count" Size="PageSize" PageChanged="value => ChangePage = value" />
+                }
+            }
+        </section>
+    }
+    <div class="@(Comparison is null ? "historical-results" : "historical-results historical-comparison")">
+        <HistoricalCompilationResult @key="(Current.CountryId, Current.At, 0)" Snapshot="Current" Country="SelectedCountryName" />
+        @if (Comparison is { } result)
+        {
+            <HistoricalCompilationResult @key="(result.To.CountryId, result.To.At, 1)" Snapshot="result.To" Country="PeerName" />
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? DateQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "compare")] public string? ComparisonQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "with")] public string? PeerQuery { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private const int PageSize = 20;
+    private int ChangePage = 1;
+    private PublishedCountry[] Countries = [];
+    private string SelectedCountry = "", SelectedDate = "", SelectedComparison = "", SelectedPeer = "";
+    private string? Message;
+    private HistoricalCompilation? Current;
+    private HistoricalCompilationComparison? Comparison;
+    private string SelectedCountryName => Countries.FirstOrDefault(item => item.Id == Current?.CountryId)?.DisplayName ?? "";
+    private string PeerName => Countries.FirstOrDefault(item => item.Id == Comparison?.To.CountryId)?.DisplayName ?? "";
+    protected override string RequestKey => Navigation.Uri;
+
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private static string TimingLabel(CompilationTiming? timing) => HistoricalCompilationResult.TimingLabel(timing);
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Current = null;
+        Comparison = null;
+        Message = null;
+        ChangePage = 1;
+        var countries = await Data.GetCountriesAsync(token);
+        token.ThrowIfCancellationRequested();
+        Countries = countries;
+        var country = countries.FirstOrDefault(item => item.Id.Equals(CountryQuery, StringComparison.OrdinalIgnoreCase));
+        var peer = countries.FirstOrDefault(item => item.Id.Equals(PeerQuery, StringComparison.OrdinalIgnoreCase));
+        SelectedCountry = country?.Id ?? "";
+        SelectedPeer = peer?.Id ?? "";
+        SelectedDate = DateQuery ?? "";
+        SelectedComparison = ComparisonQuery ?? "";
+        if (CountryQuery is null && DateQuery is null && ComparisonQuery is null && PeerQuery is null) return;
+        if (country is null || PeerQuery is not null && peer is null)
+        {
+            Message = "Choose a country from the registry.";
+            return;
+        }
+        if (!HistoricalQuery.TryParse(DateQuery, out var from) ||
+            (ComparisonQuery is not null || peer is not null) && !HistoricalQuery.TryParse(ComparisonQuery, out _))
+        {
+            Message = "Enter a valid year or date for each selection.";
+            return;
+        }
+
+        var left = Data.GetCompilerInputAsync(country.Id, token);
+        var right = peer is null || peer.Id == country.Id ? left : Data.GetCompilerInputAsync(peer.Id, token);
+        await Task.WhenAll(left, right);
+        token.ThrowIfCancellationRequested();
+        if (await left is not { } input || await right is not { } other)
+        {
+            Message = "This publication has no compiler dataset for the selected country.";
+            return;
+        }
+        if (HistoricalQuery.TryParse(ComparisonQuery, out var to))
+        {
+            Comparison = HistoricalCompiler.Compare(input, from, other, to);
+            Current = Comparison.From;
+        }
+        else
+            Current = HistoricalCompiler.Compile(input, from);
+    }
+
+    private void Apply()
+    {
+        Message = null;
+        if (!HistoricalQuery.TryParse(SelectedDate.Trim(), out var at))
+        {
+            Message = "Enter a valid year or date for each selection.";
+            return;
+        }
+        var compare = SelectedComparison.Trim();
+        if ((compare.Length > 0 || SelectedPeer.Length > 0) && !HistoricalQuery.TryParse(compare, out _))
+        {
+            Message = "Enter a valid year or date for each selection.";
+            return;
+        }
+        Navigation.NavigateTo($"history/compiler?country={Uri.EscapeDataString(SelectedCountry)}&at={at}" +
+            (compare.Length == 0 ? "" : $"&compare={Uri.EscapeDataString(compare)}") +
+            (SelectedPeer.Length == 0 ? "" : $"&with={Uri.EscapeDataString(SelectedPeer)}"));
+    }
+}

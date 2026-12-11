@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Revision 5.3 adds the Historical Compiler, evidence-preserving snapshots and comparisons, and read-only virtual historical operations. The compiler runs in the CLI and the bilingual static portal. [Historical Compiler guide](docs/historical-compiler.md)
+
 - Revision 4.13 adds the documented opening of the Bornholmer Straße border crossing on 9 November 1989, with two German-language sources and a link to the distinct 1990 reunification record. The Danish interface displays the English source text for the new entry. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
 
 - Revision 4.12 adds live status announcements for incident filters and record paging. The release rehearsal now exercises canonical data and the actual Pages fallback alongside the demonstration and older export fixtures. [Release readiness report](docs/specifications/revision-4.12-implementation.md)

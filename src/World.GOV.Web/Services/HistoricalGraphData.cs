@@ -24,14 +24,14 @@ public sealed partial class PortalDataService
 
         var indexPath = indexPaths[0];
         var directory = indexPath[..indexPath.LastIndexOf('/')];
-        var index = await ReadGraphAsync<PublishedHistoricalGraph>(indexPath, PublishedHistoricalGraph.IndexMaxBytes,
+        var index = await ReadBoundedAsync<PublishedHistoricalGraph>(indexPath, PublishedHistoricalGraph.IndexMaxBytes,
             item => item.SchemaVersion == 1 && item.Buckets.Count <= 256 &&
                 item.Buckets.All(bucket => bucket is not null && PublishedHistoricalGraph.IsBucket(bucket)) &&
                 item.Buckets.Distinct(StringComparer.Ordinal).Count() == item.Buckets.Count, token);
         var bucket = PublishedHistoricalGraph.Bucket(query.Root);
         if (!index.Buckets.Contains(bucket, StringComparer.Ordinal)) return (HistoricalGraphAvailability.UnknownNode, null);
 
-        var members = await ReadGraphAsync<HistoricalGraphMember[]>($"{directory}/{PublishedHistoricalGraph.BucketPath(bucket)}",
+        var members = await ReadBoundedAsync<HistoricalGraphMember[]>($"{directory}/{PublishedHistoricalGraph.BucketPath(bucket)}",
             PublishedHistoricalGraph.BucketMaxBytes, items => items.Length > 0 &&
                 items.All(item => item is not null && ValidGraphNode(item.Node) &&
                     item.Pages >= (item.Node.EntityEvidence is null ? 0 : 1) && item.Pages <= PublishedHistoricalAdjacency.MaxPage &&
@@ -53,7 +53,7 @@ public sealed partial class PortalDataService
 
         async Task<PublishedHistoricalAdjacency?> ReadPublishedAdjacencyAsync(HistoricalNodeRef node, int page, CancellationToken cancellation)
         {
-            var value = await ReadGraphAsync<PublishedHistoricalAdjacency>(
+            var value = await ReadBoundedAsync<PublishedHistoricalAdjacency>(
                 $"{directory}/{PublishedHistoricalAdjacency.Path(node, page)}", PublishedHistoricalAdjacency.MaxBytes,
                 item => ValidAdjacency(item, node, page), cancellation);
             if (node == query.Root && entry.Pages != Math.Max(value.Node.EntityEvidence is null ? 0 : 1,
@@ -66,7 +66,7 @@ public sealed partial class PortalDataService
     private static bool IsGraphDataset(string? path) => path == PublishedHistoricalGraph.Directory ||
         path?.StartsWith(PublishedHistoricalGraph.Directory + "/", StringComparison.Ordinal) == true;
 
-    private Task<T> ReadGraphAsync<T>(string dataset, int byteLimit, Func<T, bool> valid, CancellationToken token) where T : class
+    private Task<T> ReadBoundedAsync<T>(string dataset, int byteLimit, Func<T, bool> valid, CancellationToken token) where T : class
     {
         var path = Versioned("data/" + dataset);
         return _requests.ReadAsync(path, async cancellation =>
@@ -76,7 +76,7 @@ public sealed partial class PortalDataService
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength > byteLimit)
-                throw new InvalidDataException("Historical graph data exceeds its transfer budget.");
+                throw new InvalidDataException("Published data exceeds its transfer budget.");
             await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
             using var buffer = new MemoryStream();
             var block = new byte[16 * 1024];
@@ -85,12 +85,12 @@ public sealed partial class PortalDataService
                 cancellation)) != 0)
             {
                 if (buffer.Length + count > byteLimit)
-                    throw new InvalidDataException("Historical graph data exceeds its transfer budget.");
+                    throw new InvalidDataException("Published data exceeds its transfer budget.");
                 buffer.Write(block, 0, count);
             }
             cancellation.ThrowIfCancellationRequested();
             var value = JsonSerializer.Deserialize<T>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), CatalogJsonOptions);
-            if (value is null || !valid(value)) throw new JsonException($"Invalid historical graph data: {dataset}.");
+            if (value is null || !valid(value)) throw new JsonException($"Invalid published data: {dataset}.");
             return value;
         }, token);
     }
@@ -131,6 +131,7 @@ public sealed partial class PortalDataService
                     ? relationship.Id == edge.Id && relationship.From == edge.From.Reference && relationship.To == edge.To.Reference &&
                         relationship.Type == edge.Type && ValidGraphEvidence(relationship.Evidence) &&
                         HistoricalRelationship.ValidSemantics(edge.Type, relationship.Basis, relationship.Evidence.EvidenceStatus) &&
+                        relationship.HasValidVirtualOperation() &&
                         HistoricalTime.IsValid(relationship.Period) && relationship.Evidence.Sources.All(sources.Contains) &&
                         !string.IsNullOrWhiteSpace(relationship.Attribution) && !string.IsNullOrWhiteSpace(relationship.ReviewReference)
                     : !string.IsNullOrWhiteSpace(edge.LegacyLabel))) &&

@@ -54,6 +54,8 @@ public static partial class ContentValidator
                     Error(edge.Id, "At least one endpoint must include the country that owns the relationship.");
                 if (!HistoricalRelationship.ValidSemantics(edge.Type, edge.Basis, edge.Evidence.EvidenceStatus))
                     Error(edge.Id, "Relationship type, basis and evidence status are incompatible.");
+                if (!edge.HasValidVirtualOperation())
+                    Error(edge.Id, "A virtual operation requires an explicitly supported relationship type and evidence basis.");
                 if (string.IsNullOrWhiteSpace(edge.Attribution) || string.IsNullOrWhiteSpace(edge.ReviewReference))
                     Error(edge.Id, "Attribution and an editorial review reference are required.");
                 if (!HistoricalTime.IsValid(edge.Period) ||

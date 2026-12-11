@@ -22,9 +22,7 @@ public sealed class HistoricalGraphIndex
     {
         _nodes = ReadNodes(catalog).Where(node => node.Reference.IsValid).DistinctBy(node => node.Reference)
             .ToDictionary(node => node.Reference);
-        _sources = catalog.Sources.ToDictionary(source => source.Id,
-            source => new PublishedSourceExcerpt(source.Id, source.Title, source.Url, source.Publisher, source.Language),
-            StringComparer.Ordinal);
+        _sources = catalog.Sources.ToDictionary(source => source.Id, PublishedSourceExcerpt.From, StringComparer.Ordinal);
         var edges = new List<HistoricalGraphEdge>();
         foreach (var dataset in catalog.RelationshipDatasets)
             foreach (var relationship in dataset.Relationships)
@@ -65,6 +63,13 @@ public sealed class HistoricalGraphIndex
         .ThenBy(node => node.Reference.Id, StringComparer.Ordinal).Select(node => new HistoricalGraphMember(node, PageCount(node)));
 
     public bool Contains(HistoricalNodeRef reference) => _nodes.ContainsKey(reference);
+
+    internal ILookup<string, HistoricalGraphEdge> SourcedRelationshipsByCountry() =>
+        _outgoing.Values.SelectMany(edges => edges).Where(edge => edge.Relationship is not null)
+            .OrderBy(edge => edge.Id, StringComparer.Ordinal)
+            .SelectMany(edge => edge.From.Countries.Union(edge.To.Countries, StringComparer.Ordinal)
+                .Select(country => (Country: country, Edge: edge)))
+            .ToLookup(item => item.Country, item => item.Edge, StringComparer.Ordinal);
 
     private int PageCount(HistoricalGraphNode node)
     {

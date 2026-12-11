@@ -5,7 +5,7 @@ using World.GOV.Core;
 
 namespace World.GOV.Tooling;
 
-internal sealed record TerritorialRegistry(byte[] Index, byte[] Geometry)
+internal sealed record TerritorialRegistry(byte[] Index, byte[] Geometry, IReadOnlyList<RegistryPlace> Places)
 {
     private const string RegistryPath = "geography/registry.json";
     private const string GeometryPath = "geography/modern-reference.geojson";
@@ -87,7 +87,7 @@ internal sealed record TerritorialRegistry(byte[] Index, byte[] Geometry)
         { Features = features.Select(feature => feature with { Properties = null }).ToArray() }, Json);
         CheckBudget(index, 48, 16, PublishedTerritorialRegistry.DatasetPath);
         CheckBudget(shapes, 256, 64, PublishedTerritorialRegistry.GeometryPath);
-        return new(index, shapes);
+        return new(index, shapes, places);
     }
 
     private static Dictionary<string, string> ReadProposals(string path)

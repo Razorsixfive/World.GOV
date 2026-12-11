@@ -72,6 +72,7 @@
         "to": { "$ref": "#/$defs/reference" },
         "type": { "enum": ["Influenced", "Inspired", "Enabled", "ContributedTo", "Replaced", "Inherited", "Opposed", "Accelerated", "Delayed", "Preceded", "Succeeded", "SharedContext", "Disputed", "Contradicted"] },
         "basis": { "enum": ["DocumentedRelationship", "ScholarlyInterpretation", "ChronologicalAssociation"] },
+        "virtualOperation": { "enum": ["Fork", "Merge", "Revert", "CherryPick"] },
         "period": { "$ref": "#/$defs/period" },
         "evidence": { "$ref": "#/$defs/evidence" },
         "attribution": { "$ref": "#/$defs/text" },

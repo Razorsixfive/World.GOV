@@ -163,12 +163,8 @@ public static class HistoricalProjection
             coveredUntil = Math.Max(coveredUntil, end);
         }
 
-        var pastIncidents = incidents.Select(incident => (Incident: incident, Bounds: HistoricalTime.Bounds(incident.Date)))
-            .Where(item => item.Bounds is null || item.Bounds.Value.First <= last)
-            .OrderBy(item => item.Bounds?.First ?? int.MaxValue)
-            .ThenBy(item => item.Incident.Id, StringComparer.Ordinal)
-            .Select(item => new ProjectedIncident(item.Incident, item.Bounds?.Last <= first
-                ? HistoricalTiming.Throughout : HistoricalTiming.Possible)).ToArray();
+        var pastIncidents = SelectIncidents(incidents, item => item.Date, item => item.Id, query)
+            .Select(item => new ProjectedIncident(item.Record, item.Timing ?? HistoricalTiming.Possible)).ToArray();
 
         var transitions = dataset.Transitions.Select(item => (Transition: item, Bounds: HistoricalTime.Bounds(item.Date)))
             .OrderBy(item => item.Bounds?.First ?? int.MaxValue)
@@ -191,6 +187,18 @@ public static class HistoricalProjection
         return new(query, periods, coveredUntil <= last, pastIncidents, transitions,
             previous.Where(item => HistoricalTime.Bounds(item.Date)!.Value.Last >= latestEarlierStart).ToArray(),
             next.Where(item => HistoricalTime.Bounds(item.Date)!.Value.First <= earliestLaterEnd).ToArray());
+    }
+
+    internal static IEnumerable<(T Record, HistoricalTiming? Timing)> SelectIncidents<T>(IEnumerable<T> incidents,
+        Func<T, HistoricalDate> date, Func<T, string> id, HistoricalQuery query)
+    {
+        var (first, last) = query.Bounds;
+        return incidents.Select(item => (Record: item, Bounds: HistoricalTime.Bounds(date(item))))
+            .Where(item => item.Bounds is null || item.Bounds.Value.First <= last)
+            .OrderBy(item => item.Bounds?.First ?? int.MaxValue)
+            .ThenBy(item => id(item.Record), StringComparer.Ordinal)
+            .Select(item => (item.Record, item.Bounds is null ? (HistoricalTiming?)null :
+                item.Bounds.Value.Last <= first ? HistoricalTiming.Throughout : HistoricalTiming.Possible));
     }
 
     public static HistoricalComparison Compare(HistoricalDataset dataset, IEnumerable<GovernmentIncident> incidents,

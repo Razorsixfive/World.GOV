@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using World.GOV.Core;
 using World.GOV.Core.Government;
@@ -82,6 +83,7 @@ public static class ContentBenchmark
                 throw new InvalidDataException("Scale validation did not detect the injected duplicate incident ID.");
             var (partitionRows, partition) = Measure(() => ReadCasePartition(output));
             var graph = MeasureGraph(content, output);
+            var compiler = MeasureCompiler(content, output);
             var artifactBytes = Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
             string[] dataPaths = ["manifest.json", "locales/index.json", "catalog/landing.json"];
             var landingBytes = dataPaths.Sum(path => new FileInfo(Path.Combine(output, path)).Length);
@@ -91,11 +93,36 @@ public static class ContentBenchmark
                 process.PeakWorkingSet64, edges, timelineRows, countryRows, filterRows, dateRows, partitionRows, output,
                 timings.FileReadMs, timings.ParseMs, timings.DeserializeMs, searchIndex, timelineIndex, projectionMs,
                 content.HistoricalDatasets.Count, projections.Count(row => row.HasPossibleCoverageGap), projectionHash, duplicateMs)
-                { HistoricalGraph = graph });
+                { HistoricalGraph = graph, HistoricalCompiler = compiler });
         }
 
         return new(info.Profile, info.Seed, info.Countries, info.Incidents, RuntimeInformation.OSDescription,
             RuntimeInformation.FrameworkDescription, RuntimeInformation.ProcessArchitecture.ToString(), Environment.ProcessorCount, runs);
+    }
+
+    private static HistoricalCompilerBenchmark MeasureCompiler(ContentCatalog catalog, string output)
+    {
+        var files = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal)
+            .Select(country => new FileInfo(Path.Combine(output, HistoricalCompilerInput.Path(country.Id)))).ToArray();
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var (inputs, readMs) = Measure(() => files.Select(file =>
+        {
+            using var stream = file.OpenRead();
+            return JsonSerializer.Deserialize<HistoricalCompilerInput>(stream, json) ??
+                throw new InvalidDataException("Missing compiler input from the fixture export.");
+        }).ToArray());
+        HistoricalQuery.TryParse("0900", out var from);
+        HistoricalQuery.TryParse("1400-05-01", out var to);
+        var (comparisons, compareMs) = Measure(() => inputs.Select(input =>
+            HistoricalCompiler.Compare(input, from!, input, to!)).ToArray());
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var result in comparisons)
+            digest.AppendData(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(result, json)));
+        var dense = inputs.MaxBy(input => input.Relationships.Count)!;
+        var (dependencies, dependencyMs) = Measure(() => HistoricalCompiler.Dependencies(dense, from!));
+        return new(files.Length, files.Sum(file => file.Length), files.Max(file => file.Length), readMs, compareMs,
+            inputs.Count(input => input.ResourceLimit), Convert.ToHexStringLower(digest.GetHashAndReset()),
+            dense.CountryId, dependencies.Relationships.Count, dependencyMs);
     }
 
     private static HistoricalState[] Project(ContentCatalog catalog)
@@ -181,7 +208,11 @@ public sealed record ContentBenchmarkPass(string Pass, double LoadMs, double Sch
     int ProjectionsWithCoverageGaps, string HistoricalProjectionHash, double DuplicateValidationMs)
 {
     public HistoricalGraphBenchmark? HistoricalGraph { get; init; }
+    public HistoricalCompilerBenchmark? HistoricalCompiler { get; init; }
 }
+
+public sealed record HistoricalCompilerBenchmark(int Files, long Bytes, long LargestFileBytes, double ReadMs, double CompareMs,
+    int LimitedCountries, string ComparisonHash, string DensestCountry, int DensestDependencyRows, double DependencyMs);
 
 public sealed record HistoricalGraphBenchmark(int Nodes, int Edges, double IndexMs, int Files, long Bytes, long LargestFileBytes,
     IReadOnlyList<HistoricalGraphBenchmarkProbe> Queries);

@@ -988,6 +988,27 @@
     "Context": "Kontekst",
     "Previous page": "Forrige side",
     "Next page": "Næste side",
-    "Page {0}": "Side {0}"
+    "Page {0}": "Side {0}",
+    "Historical compiler": "Historisk kompilator",
+    "Build a snapshot from recorded evidence and compare it with another date or country. Coverage is selective.": "Saml et øjebliksbillede ud fra dokumenterede kilder, og sammenlign det med en anden dato eller et andet land. Dækningen er selektiv.",
+    "Comparison country": "Land til sammenligning",
+    "Same country": "Samme land",
+    "Compile historical state": "Saml historisk øjebliksbillede",
+    "Recorded differences": "Registrerede forskelle",
+    "No differences in the selected records.": "Der er ingen forskelle i de valgte oplysninger.",
+    "Historical record pages": "Sider med historiske oplysninger",
+    "This publication has no compiler dataset for the selected country.": "Denne udgivelse indeholder ingen data til kompilatoren for det valgte land.",
+    "{0} at {1}": "{0} på tidspunktet {1}",
+    "This country exceeds the compiler’s data limit.": "Landets data overskrider kompilatorens grænse.",
+    "Snapshot records": "Oplysninger i øjebliksbilledet",
+    "Recorded incident locations": "Dokumenterede hændelsessteder",
+    "No sourced relationships are recorded for this country.": "Der er ingen registrerede relationer med kildebelæg for dette land.",
+    "No records for this selection.": "Der er ingen registrerede oplysninger for dette valg.",
+    "Locations refer to recorded incidents. Historical boundaries are unknown.": "Stederne knytter sig til dokumenterede hændelser. De historiske grænser er ukendte.",
+    "Supported throughout the selection": "Underbygget for hele den valgte periode",
+    "Possibly applicable": "Gælder muligvis",
+    "Timing unknown": "Tidspunkt ukendt",
+    "Before the selection": "Før den valgte periode",
+    "Within the selection": "I den valgte periode"
   }
 }

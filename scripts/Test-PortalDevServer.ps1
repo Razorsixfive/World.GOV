@@ -106,6 +106,16 @@ try {
         }
         Write-Host 'Development server served the direct historical graph link, index and membership bucket.'
     }
+    if ('history/compiler-v1' -in $datasets) {
+        $compilerLink = Get-PortalResponse '/history/compiler?country=DK&at=1849-06-05'
+        $compilerInput = Get-PortalResponse '/data/history/compiler-v1/DK.json'
+        $compiler = ConvertFrom-Json -InputObject $compilerInput.Content
+        if ($compilerLink.Content -cne $shellResponse.Content -or $compilerInput.Headers['Content-Type'] -notmatch '^application/json' -or
+            $compiler.schemaVersion -ne 1 -or $compiler.countryId -cne 'DK') {
+            throw 'The development server did not serve the historical compiler route and country data.'
+        }
+        Write-Host 'Development server served the direct historical compiler link and country input.'
+    }
     if ($server.HasExited) { throw 'The development server stopped during the asset checks.' }
 
     $passed = $true

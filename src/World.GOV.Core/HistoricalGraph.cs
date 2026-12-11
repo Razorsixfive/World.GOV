@@ -34,6 +34,14 @@ public sealed record HistoricalEntity(HistoricalNodeRef Reference, string Name, 
 public sealed record HistoricalRelationship(string Id, HistoricalNodeRef From, HistoricalNodeRef To, string Type,
     string Basis, HistoricalDate Period, HistoricalContext Evidence, string Attribution, string ReviewReference)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VirtualOperation { get; init; }
+
+    public bool HasValidVirtualOperation() => VirtualOperation is null ||
+        Basis != "ChronologicalAssociation" && Evidence.EvidenceStatus is "Documented" or "Interpretive" &&
+        (VirtualOperation, Type) is ("Fork", "Inherited") or ("CherryPick", "Inherited") or
+            ("Merge", "Succeeded") or ("Revert", "Replaced");
+
     public static IReadOnlyList<string> Types { get; } = Array.AsReadOnly(new[]
     {
         "Influenced", "Inspired", "Enabled", "ContributedTo", "Replaced", "Inherited", "Opposed",
