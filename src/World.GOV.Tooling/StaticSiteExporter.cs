@@ -200,8 +200,11 @@ public static class StaticSiteExporter
             if (Directory.Exists(governmentOutput)) Directory.Delete(governmentOutput, recursive: true);
             foreach (var (relative, value) in governmentFiles.OrderBy(file => file.Key, StringComparer.Ordinal)) Write($"government/{relative}", value);
         }
+        var publicationId = Convert.ToHexStringLower(publicationHash.GetHashAndReset());
+        var apiDigest = HistoryApi.Write(outputRoot, catalog, publicationId);
         WriteFile(outputRoot, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest with
-        { PublicationId = Convert.ToHexStringLower(publicationHash.GetHashAndReset()) }, json));
+        { PublicationId = publicationId, ApiV1Sha256 = apiDigest }, json));
+        _ = HistoryApi.Read(outputRoot) ?? throw new InvalidDataException("Missing history API.");
         HistoricalPostmortemPublication.RemoveObsolete(postmortemDirectory, postmortems);
         var graphDirectory = Path.Combine(outputRoot, PublishedHistoricalGraph.Directory);
         var activeGraph = Path.GetFullPath(Path.Combine(outputRoot, Path.GetDirectoryName(graphIndexPath)!));

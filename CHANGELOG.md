@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Revision 5.16 introduces the [static history API v1 and .NET example](docs/public-api.md). The optional manifest checksum links country names and paged incident references to an existing publication. Government state stays outside the API.
+
 - Revision 5.15 adds an [offline three-party federation rehearsal](docs/federation.md) with independent approvals, private diplomatic reviews, withdrawal and historical draft preview. The v1 demonstration and wire schemas remain compatible.
 
 - Revision 5.14 adds [The Daily Bureaucrat, Government Gazette, status and local services](docs/government-press.md). Optional report index fields link approved decisions to their status changes.

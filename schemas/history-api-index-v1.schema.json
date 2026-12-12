@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV history API v1 index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "publicationId", "synthetic", "countries", "incidentCount", "pageSha256"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "publicationId": { "$ref": "#/$defs/hash" },
+    "synthetic": { "type": "boolean" },
+    "countries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "displayName"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z]{2,3}$" },
+          "displayName": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "incidentCount": { "type": "integer", "minimum": 0, "maximum": 50000 },
+    "pageSha256": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/hash" } }
+  },
+  "$defs": { "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" } }
+}

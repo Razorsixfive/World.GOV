@@ -272,9 +272,22 @@ public sealed partial class GovernmentEngineTests : IDisposable
         var path = Path.Combine(_root, "state.json");
         var output = StaticSiteExporter.Export(ContentCatalog.Load(_root), "published", governmentStatePath: path);
         Assert.True(File.Exists(Path.Combine(output, "government", "cases", "CASE-00001.json")));
-        state.Cases[0] = state.Cases[0] with { ApprovedForPublicRelease = false };
+        var page = Path.Combine(output, "api-v1", "incidents-0000.json");
+        var history = File.ReadAllBytes(page);
+        var stale = Path.Combine(output, "api-v1", "incidents-0001.json");
+        File.Copy(page, stale);
+        state.Cases[0] = state.Cases[0] with { ApprovedForPublicRelease = false, OriginalProblem = "private-case-marker" };
         Store().Save(state, state.Revision);
         StaticSiteExporter.Export(ContentCatalog.Load(_root), "published", governmentStatePath: path);
+        Assert.False(File.Exists(stale));
+        Assert.Equal(history, File.ReadAllBytes(page));
+        Assert.False(HistoryApi.Read(output)!.Index.Synthetic);
+        foreach (var file in Directory.GetFiles(Path.Combine(output, "api-v1")))
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("private-case-marker", text);
+            Assert.DoesNotContain("CASE-00001", text);
+        }
         Assert.False(File.Exists(Path.Combine(output, "government", "cases", "CASE-00001.json")));
         Assert.False(Directory.Exists(Path.Combine(output, "government", "reports")) && Directory.EnumerateFiles(Path.Combine(output, "government", "reports"), "ADM-*.json").Any());
     }

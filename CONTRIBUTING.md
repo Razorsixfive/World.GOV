@@ -1,5 +1,7 @@
 # Contributing
 
+Start with [one incident in a browser editor or a generated development workspace](docs/public-api.md#extend-one-part). The same guide covers country, agency, government and simulation examples.
+
 To propose a historical achievement or constructive pattern, follow the [data-only library checklist](docs/civilizational-library.md#data-only-contribution-checklist).
 
 For a fictional issue or vulnerability, follow the [register authoring checks](docs/fictional-register.md). Reuse the reviewed report and existing pattern IDs.

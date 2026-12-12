@@ -52,6 +52,8 @@ Revision 4.11 records seed 4202 scale checks for historical data, browser routes
 
 The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md) · [Research and editorial review](docs/historical-research.md)
 
+Read the [static history API](docs/public-api.md) from .NET or generate a local workspace with two countries, fictional agencies and simulations.
+
 Try [local fictional federation](docs/federation.md) with two independent offices or a three-party agreement. Revision 5.15 adds local mandates, explicit permissions, disconnected withdrawal and a separate historical proposal preview.
 
 Revision 4.10 provides an opt-in C# analyzer for fictional administrative reviews. Try `GOV9001` in a separate sample project using a locally packed NuGet feed. [Analyzer guide](src/World.GOV.Analyzers/README.md)
