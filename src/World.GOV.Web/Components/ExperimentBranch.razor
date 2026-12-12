@@ -1,0 +1,131 @@
+@inject PortalDataService Data
+
+<section class="panel experiment" data-branch="@Slot">
+    <h2>@T("Counterfactual branch {0}", Slot)</h2>
+    @if (Reference is not null)
+    {
+        <p>@Reference.Selection · @T("Historical powers and ballots are not inferred.")</p>
+    }
+    <p>@T("The fictional cabinet faces an election after four days. Archive and Renewal seek confidence. Archive, Renewal and Records start with 4, 3 and 3 seats.")</p>
+    <p>@T("The assembly legislates and the court judges unless you transfer those powers. Two voters back the challenger. The third backs the incumbent unless absent.")</p>
+    <fieldset disabled="@(Audit is not null)">
+        <legend>@T("Invented assumptions · v1")</legend>
+        <label><input type="checkbox" name="Crown" @bind:get="Plan.Crown" @bind:set="value => Plan = Plan with { Crown = value, Ranked = false }" />
+            @T("Add a crown and succession dispute")</label>
+        <label><input type="checkbox" name="Ranked" disabled="@(!Plan.Crown)" @bind:get="Plan.Ranked" @bind:set="value => Plan = Plan with { Ranked = value }" />
+            @T("Rank the two heirs instead of requiring a sole claimant")</label>
+        <label><input type="checkbox" name="Regional" @bind:get="Plan.Regional" @bind:set="value => Plan = Plan with { Regional = value }" />
+            @T("Grant the north regional executive power")</label>
+        <label><input type="checkbox" name="FullQuorum" @bind:get="Plan.FullQuorum" @bind:set="value => Plan = Plan with { FullQuorum = value }" />
+            @T("Require all three voters instead of two")</label>
+        <label><input type="checkbox" name="ShiftSeat" @bind:get="Plan.ShiftSeat" @bind:set="value => Plan = Plan with { ShiftSeat = value }" />
+            @T("Move one seat from Archive to Records (3/3/4)")</label>
+        <label><input type="checkbox" name="Supermajority" @bind:get="Plan.Supermajority" @bind:set="value => Plan = Plan with { Supermajority = value }" />
+            @T("Require seven seats for confidence instead of six")</label>
+        <label><input type="checkbox" name="Oversight" @bind:get="Plan.Oversight" @bind:set="value => Plan = Plan with { Oversight = value }" />
+            @T("Allow the assembly to call a confidence vote")</label>
+        <label><input type="checkbox" name="SecondChamber" @bind:get="Plan.SecondChamber" @bind:set="value => Plan = Plan with { SecondChamber = value }" />
+            @T("Transfer legislative power to the senate")</label>
+        <label><input type="checkbox" name="AppealCourt" @bind:get="Plan.AppealCourt" @bind:set="value => Plan = Plan with { AppealCourt = value }" />
+            @T("Transfer judgment and succession review to the appeals court")</label>
+        <label><input type="checkbox" name="Seed" @bind:get="Plan.Seed == 1" @bind:set="value => Plan = Plan with { Seed = value ? 1 : 0 }" />
+            @T("Seed 1 · Third voter abstains (default seed 0)")</label>
+    </fieldset>
+    <div class="citizen-actions">
+        @if (Audit is null)
+        {
+            <button type="button" class="button-primary" @onclick="Run">@T("Run counterfactual")</button>
+        }
+        <button type="button" class="button-secondary" @onclick="Reset">@T("Reset branch")</button>
+    </div>
+    @if (Audit is not null)
+    {
+        <p role="status" tabindex="-1" @ref="Status" class="notice notice-info">
+            @T("Counterfactual branch {0}", Slot) · @Outcome(Audit[^1]) · @State(Audit[^1].After)
+        </p>
+        <a download="@($"counterfactual-{Slot}.txt")" href="@Download">@T("Download counterfactual configuration")</a>
+        <h3>@T("Counterfactual audit")</h3>
+        <ol>
+            @foreach (var entry in Audit)
+            {
+                <li>
+                    <strong>@T("Counterfactual") · @Outcome(entry)</strong>
+                    <div><code>@entry.Command.Effective.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) · @entry.Command.Actor · @(entry.Command.Grant is { } grant ? $"{grant.Power}/{grant.Scope}" : entry.Command.Action.ToString())</code></div>
+                    @if (Explain(entry) is { } reason) { <div>@reason</div> }
+                    @if (entry.Details.Count > 0) { <div>@string.Join(", ", entry.Details)</div> }
+                    <div>@State(entry.Before) → @State(entry.After)</div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [Parameter] public char Slot { get; set; } = 'A';
+    [Parameter] public ExperimentReference? Reference { get; set; }
+    private ConstitutionalExperiment Plan = new();
+    private IReadOnlyList<ConstitutionalTransition>? Audit;
+    private string? Download;
+    private ElementReference Status;
+    private bool FocusResult;
+    private string T(string key, params object?[] args) => Data.Translate(key, SelectedLocale, args);
+    private string Outcome(ConstitutionalTransition entry) => T(ConstitutionalSimulations.OutcomeLabel(entry.Outcome));
+
+    private string? Explain(ConstitutionalTransition entry)
+    {
+        var charter = entry.Before.Arrangement;
+        if (entry.Outcome == ConstitutionalOutcome.AuthorityDenied)
+            return T(entry.Command.Action switch
+            {
+                ConstitutionalAction.Regency => "An heir already holds the crown. A regent requires a vacancy.",
+                ConstitutionalAction.Confidence => "The assembly has no mandate to call this vote.",
+                _ => "The active officeholder lacks this power in the requested scope."
+            });
+        if (entry.Outcome == ConstitutionalOutcome.SuccessionCrisis)
+            return T("Both heirs qualify. This charter requires a single claimant.");
+        if (entry.Command.Action == ConstitutionalAction.Election)
+            return T("{0} ballots cast · quorum {1}", entry.Command.Ballots.Count, charter.Election!.Quorum);
+        if (entry.Outcome is ConstitutionalOutcome.ConfidenceLost or ConstitutionalOutcome.ConfidenceRetained
+            or ConstitutionalOutcome.MinoritySupportRequired)
+        {
+            var support = entry.Command.Action == ConstitutionalAction.Confidence
+                ? entry.Command.Support : entry.Before.Coalition!.Parties;
+            var seats = charter.Coalition!.Parties.Where(p => support.Contains(p.Id)).Sum(p => p.Seats);
+            return T("{0} supporting seats · {1} required", seats, charter.Coalition.ConfidenceThreshold);
+        }
+        return null;
+    }
+
+    private string State(ConstitutionalSnapshot state)
+    {
+        string Holder(string id) => state.Officeholders.FirstOrDefault(x => x.Office == id)?.Person ?? T("Vacant");
+        var cabinet = T("Cabinet {0}", Holder("cabinet"));
+        if (state.TermEnds is { } end && state.Effective >= end) cabinet += " " + T("Term expired");
+        if (state.Coalition is not null) cabinet += " + " + string.Join(", ", state.Coalition.Parties);
+        return Plan.Crown ? cabinet + " · " + T("Crown {0}", Holder("crown")) +
+            (state.Regent is null ? "" : $" + {state.Regent}") : cabinet;
+    }
+
+    private void Run()
+    {
+        Audit = Plan.Run();
+        Download = "data:text/plain;charset=utf-8;base64," + Convert.ToBase64String(Plan.Export(Slot, Reference));
+        FocusResult = true;
+    }
+
+    private void Reset()
+    {
+        Plan = new();
+        Audit = null;
+        Download = null;
+        FocusResult = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!FocusResult) return;
+        FocusResult = false;
+        await Status.FocusAsync();
+    }
+}

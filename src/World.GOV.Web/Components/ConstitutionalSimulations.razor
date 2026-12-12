@@ -26,7 +26,7 @@
                 {
                     <li>
                         <time datetime="@entry.Effective.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@Date(entry.Effective)</time>
-                        · @Outcome(entry.Outcome) · <code>@entry.Version</code>
+                        · @T(OutcomeLabel(entry.Outcome)) · <code>@entry.Version</code>
                         <span class="muted"> · @Systems(entry.Systems)</span>
                     </li>
                 }
@@ -84,26 +84,26 @@
         GovernmentSystem.RepresentativeDemocracy => T("Representative democracy"),
         _ => value.ToString()
     };
-    private string Outcome(ConstitutionalOutcome value) => value switch
+    internal static string OutcomeLabel(ConstitutionalOutcome value) => value switch
     {
-        ConstitutionalOutcome.AbdicationRecorded => T("Abdication recorded"),
-        ConstitutionalOutcome.AccessionRecorded => T("Accession recorded"),
-        ConstitutionalOutcome.AuthorityDenied => T("Authority denied"),
-        ConstitutionalOutcome.Authorized => T("Action authorized"),
-        ConstitutionalOutcome.CeremonyRetained => T("Required ceremony retained"),
-        ConstitutionalOutcome.CoalitionConflict => T("Coalition terms conflict"),
-        ConstitutionalOutcome.CoalitionEnded => T("Coalition ended"),
-        ConstitutionalOutcome.CoalitionFormed => T("Coalition formed"),
-        ConstitutionalOutcome.ConfidenceLost => T("Confidence lost"),
-        ConstitutionalOutcome.ConfidenceRetained => T("Confidence retained"),
-        ConstitutionalOutcome.ConstitutionMigrated => T("New charter took effect"),
-        ConstitutionalOutcome.ConstitutionRolledBack => T("Previous powers restored"),
-        ConstitutionalOutcome.ElectionPending => T("Election unresolved"),
-        ConstitutionalOutcome.ElectionResolved => T("Election certified"),
-        ConstitutionalOutcome.InstitutionalFork => T("Institutional fork recorded"),
-        ConstitutionalOutcome.MinoritySupportRequired => T("Outside support required"),
-        ConstitutionalOutcome.RegencyEstablished => T("Regency appointed"),
-        ConstitutionalOutcome.SuccessionCrisis => T("Succession crisis"),
+        ConstitutionalOutcome.AbdicationRecorded => "Abdication recorded",
+        ConstitutionalOutcome.AccessionRecorded => "Accession recorded",
+        ConstitutionalOutcome.AuthorityDenied => "Authority denied",
+        ConstitutionalOutcome.Authorized => "Action authorized",
+        ConstitutionalOutcome.CeremonyRetained => "Required ceremony retained",
+        ConstitutionalOutcome.CoalitionConflict => "Coalition terms conflict",
+        ConstitutionalOutcome.CoalitionEnded => "Coalition ended",
+        ConstitutionalOutcome.CoalitionFormed => "Coalition formed",
+        ConstitutionalOutcome.ConfidenceLost => "Confidence lost",
+        ConstitutionalOutcome.ConfidenceRetained => "Confidence retained",
+        ConstitutionalOutcome.ConstitutionMigrated => "New charter took effect",
+        ConstitutionalOutcome.ConstitutionRolledBack => "Previous powers restored",
+        ConstitutionalOutcome.ElectionPending => "Election unresolved",
+        ConstitutionalOutcome.ElectionResolved => "Election certified",
+        ConstitutionalOutcome.InstitutionalFork => "Institutional fork recorded",
+        ConstitutionalOutcome.MinoritySupportRequired => "Outside support required",
+        ConstitutionalOutcome.RegencyEstablished => "Regency appointed",
+        ConstitutionalOutcome.SuccessionCrisis => "Succession crisis",
         _ => value.ToString()
     };
     private string Date(DateOnly date) => date.ToString("d", System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale));

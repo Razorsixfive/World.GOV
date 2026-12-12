@@ -1,0 +1,18 @@
+# ADR 024. Disposable constitutional experiments
+
+Accepted locally for Revision 5.12 on 12 December 2026. [Data authority](ADR-013-revision-5-data-authority.md) · [Scenario rules](../constitutional-sandbox.md)
+
+## Decision
+
+The published five examples contain outcomes and charter summaries. Faithful replay needs holders, dated commands and exact grants. Keep the existing summary allowlist. Move the pure admission, authority and replay code into [ConstitutionalRules](../../src/World.GOV.Core/ConstitutionalRules.cs). The Tooling adapter retains DOJ routing and delegates replay and legislative grant checks. No change to GovernmentCatalog schema admission, GovernmentEngine, scheduler, public projection, state or receipts.
+
+[ConstitutionalExperiment](../../src/World.GOV.Core/ConstitutionalExperiment.cs) builds two fixed v1 plans inspired by the federal coalition and royal crisis examples. Code review covers the plans and their input switches. Changing the model requires a new version and replay tests. No private plan, browser expression, arbitrary instruction, archive or user-supplied actor enters the page. General constitutional rules operate on trusted plans. Only the closed experiment constructor and switches are exposed through the UI.
+
+What If? retains a single compiler snapshot in the parent page. A validated ExperimentReference copies only the compiler version, publication ID, country, canonical query and possible coverage gap. No object from the evidence graph is passed to the decision function. The historical selection supplies context only. A dated selection cannot independently justify an institutional assumption. Disputes, timing and source titles remain in the compiler view. Missing publication identity disables branching. PublicationPage binds reads to the navigation and manifest lifetime. A new reference replaces the keyed components. Versioned requests rely on the same host and cache guarantees as the compiler. They do not authenticate a dishonest server.
+
+## Limits and recovery
+
+- One sandbox or two What If? slots per mounted page. One synchronous replay at a time, no background queue, recursion, random stream, clock, session storage or cross-tab communication. The 768 valid settings combine three crown choices with eight binary choices including turnout. Commands follow array order even on the same day. Each run creates new collections. At most seven offices, two claimants, three voters, three parties and twelve transitions per run. Each slot retains only the current audit and download. Tabs use independent browser resources.
+- The existing country index and one selected compiler partition use normal versioned reads. The compiler input limit is 2 MiB per country with its existing record ceilings and 20-row display pages. In-flight reads cancel on replacement or disposal. No historical graph traversal or simulation traffic. No additional published dataset or archive growth.
+- At most 2,048 UTF-8 bytes per configuration, at most 2,732 base64 characters plus the fixed plain-text URL prefix. Only validated ASCII identifiers, a normalized date, booleans, fixed text, a slot and one of two seeds enter the export. No HTML, translations, authored prose or parser. Repeated saves are browser-managed. A download is an informal replay aid without evidence or receipt status.
+- Technical read failures offer retry. Unknown coverage is a historical result. Invalid settings are rejected before replay. Model denials remain visible. Reset replaces a branch and leaving clears both. No migration, resume or recovery of visitor memory. Removing the routes and links leaves all existing government state readable.

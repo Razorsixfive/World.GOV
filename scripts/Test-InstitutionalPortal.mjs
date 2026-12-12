@@ -64,6 +64,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
 const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
+const sandboxOnly = process.env.WORLDGOV_BROWSER_SANDBOX === "1";
 const citizenRequests = [];
 const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
@@ -73,6 +74,7 @@ const server = http.createServer(async (request, response) => {
         const locales = json("locales/index.json");
         const strings = locales.find(item => item.locale === "da-DK").strings;
         delete strings["Citizen portal"];
+        delete strings["Constitutional sandbox"];
         strings["Fictional case record"] = "ø".repeat(4096);
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify(locales));
@@ -212,7 +214,7 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
         if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
         if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
             javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-        if (citizenOnly && message.method === "Network.requestWillBeSent")
+        if ((citizenOnly || sandboxOnly) && message.method === "Network.requestWillBeSent")
             citizenRequests.push(message.params.request.url);
         if (message.method === "Network.responseReceived") received.push(message.params.response);
     }
@@ -282,6 +284,123 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (sandboxOnly) {
+        const route = "history/what-if?country=DK&at=1849-06-05";
+        const first = session;
+        const ready = () => waitFor("document.querySelector('[data-branch=B]') && document.querySelector('.compiler-result details')");
+        const count = slot => evaluate(`document.querySelectorAll('[data-branch=${slot}] li').length`);
+        const run = async slot => {
+            await evaluate(`document.querySelector('[data-branch=${slot}] .button-primary').focus()`);
+            assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+            await enter();
+            await waitFor(`document.activeElement.matches('[data-branch=${slot}] [role=status]')`);
+        };
+        for (const [locale, title] of [["en-US", "Constitutional sandbox"], ["da-DK", "Forfatningslaboratorium"]]) {
+            await dimensions(1440, 900);
+            await go("government/sandbox");
+            await field("#site-language", locale);
+            await waitFor('document.querySelector("main h1").textContent === ' + JSON.stringify(title));
+            await run("A");
+            assert.equal(await count("A"), 9);
+            const start = performance.now();
+            await open('main a[href="history/what-if"]');
+            await waitFor("document.querySelector('.government-filters input')");
+            await field(".government-filters select", "DK");
+            await field(".government-filters input", "1849-06-05");
+            await open(".government-filters button");
+            await ready();
+            const startupMs = Math.round(performance.now() - start);
+            await open(".compiler-result summary");
+            await waitFor("document.querySelector('.compiler-result details[open] a')");
+            const history = await evaluate("document.querySelector('.compiler-result').innerText");
+            const storage = "JSON.stringify([localStorage, sessionStorage])";
+            const initial = await evaluate(storage);
+            const requests = citizenRequests.length;
+            const begin = performance.now();
+            await run("A");
+            assert.equal(await count("B"), 0);
+            for (const key of ["Crown", "ShiftSeat", "Supermajority"])
+                await open("[data-branch=B] [name=" + key + "]");
+            await run("B");
+            const runMs = Math.round(performance.now() - begin);
+            assert.equal(await count("A"), 9);
+            assert.equal(await count("B"), 12);
+            const strings = json("locales/index.json").find(item => item.locale === locale).strings;
+            for (const [slot, outcome] of [["A", "Confidence retained"], ["B", "Confidence lost"]]) {
+                const status = await evaluate(`document.querySelector('[data-branch=${slot}] [role=status]').innerText`);
+                assert.ok(status.includes(strings[outcome]), status);
+                assert.ok(await evaluate(`[...document.querySelectorAll('[data-branch=${slot}] li')].every(li=>li.innerText.includes(${JSON.stringify(strings.Counterfactual)}))`));
+            }
+            const uri = await evaluate("document.querySelector('[data-branch=B] a[download]').href");
+            assert.match(uri, /^data:text\/plain;charset=utf-8;base64,/);
+            const bytes = Buffer.from(uri.split(",")[1], "base64");
+            assert.ok(bytes.length <= 2048);
+            assert.match(bytes.toString(), /^WORLD.GOV · COUNTERFACTUAL · SIM-SANDBOX-v1 · B/);
+            assert.ok(bytes.toString().includes(json("manifest.json").publicationId + " · DK · 1849-06-05"));
+            assert.ok(bytes.toString().includes("Crown=True"));
+            assert.equal(await evaluate("document.querySelector('.compiler-result').innerText"), history);
+            assert.deepEqual(citizenRequests.slice(requests), []);
+            assert.equal(await evaluate(storage), initial);
+            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+                await dimensions(width, height);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), locale + " " + width);
+            }
+            const downloadPath = path.join(profile, locale);
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath }, null);
+            await open("[data-branch=B] a[download]");
+            const file = path.join(downloadPath, "counterfactual-B.txt");
+            for (let attempt = 0; attempt < 100 && !existsSync(file); attempt++) await delay(50);
+            assert.deepEqual(readFileSync(file), bytes);
+            console.log({ locale, startupMs, runMs, bytes: bytes.length, viewports: widths.length + 2 });
+            const { targetId: other } = await command("Target.createTarget", { url: "about:blank" }, null);
+            session = (await command("Target.attachToTarget", { targetId: other, flatten: true }, null)).sessionId;
+            await command("Page.enable");
+            await go(route);
+            await ready();
+            assert.equal(await count("B"), 0);
+            await run("B");
+            assert.equal(await count("B"), 9);
+            await command("Target.closeTarget", { targetId: other }, null);
+            session = first;
+            assert.equal(await count("B"), 12);
+            await open("[data-branch=B] .button-secondary");
+            await waitFor("!document.querySelector('[data-branch=B] a[download]')");
+            assert.equal(await count("A"), 9);
+            for (const key of ["Crown", "Ranked", "Seed", "FullQuorum", "Oversight", "Regional", "SecondChamber", "AppealCourt"])
+                await open("[data-branch=B] [name=" + key + "]");
+            await run("B");
+            const decisions = await evaluate("[...document.querySelectorAll('[data-branch=B] li strong')].map(e=>e.innerText)");
+            for (const [index, label] of [[1, "Accession recorded"], [2, "Authority denied"], [3, "Election unresolved"],
+                [5, "Authority denied"], [7, "Action authorized"], [9, "Action authorized"], [11, "Authority denied"]])
+                assert.ok(decisions[index].includes(strings[label]), decisions[index]);
+            assert.equal(await count("A"), 9);
+            fixtureMode = "new-publication";
+            await navigate(route + "&refresh=1");
+            await waitFor("document.querySelector('.experiments code')?.textContent === 'f'.repeat(64)");
+            assert.equal(await count("A"), 0);
+            fixtureMode = "";
+            await navigate("history/what-if?country=DK&at=-0600");
+            await waitFor("document.querySelector('.compiler-result .notice') && !document.querySelector('.experiment li')");
+            await navigate("history/what-if?country=DK&at=0000");
+            await waitFor("document.querySelector('main [role=alert]')");
+            assert.equal(await evaluate("!!document.querySelector('.experiment')"), false);
+        }
+        fixtureMode = "partial-citizen";
+        await go("government/sandbox?fallback");
+        await waitFor('document.querySelector("main h1").textContent === "Constitutional sandbox" && document.querySelector(".experiment h2").textContent.includes("Kontrafaktisk")');
+        for (const mode of ["legacy-compiler", "invalid-compiler"]) {
+            fixtureMode = mode;
+            await go(route);
+            await waitFor("document.querySelector('main [role=alert]')");
+            assert.equal(await evaluate("!!document.querySelector('.experiment')"), false);
+        }
+        fixtureMode = "";
+        await open("main [role=alert] button");
+        await ready();
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Sandbox, reference, isolation, navigation, limits and recovery passed");
+        return;
+    }
     if (citizenOnly) {
         const route = "government/citizen";
         const ready = action => waitFor('document.querySelector("[data-action=' + action + ']")');

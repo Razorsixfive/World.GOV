@@ -2,6 +2,8 @@
 
 The portal's Constitutional simulations page at `government/constitutions` shows five reviewed examples with invented officeholders, ballots, parties and dates. The Crown and the Cabinet links to the existing Danish constitution incident. A Majority on Paper links to the German Basic Law incident. Those links lead to the historical accounts and their sources. The simulation dates belong to the examples.
 
+For interactive experiments, open the [Constitutional sandbox or World.GOV: What If?](constitutional-sandbox.md). The browser runs separate fictional plans through the same authority rules.
+
 ## Run a simulation
 
 ```powershell

@@ -1,0 +1,107 @@
+@page "/history/what-if"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("World.GOV: What If?")</PageTitle>
+<header class="page-intro">
+    <h1>@T("World.GOV: What If?")</h1>
+    <p>@T("Choose a historical reference. Only its identity and coverage travel with each branch. All rules, dates, people and ballots in the experiments are invented. These outcomes are not predictions.")</p>
+    <a href="history/compiler">@T("Historical compiler")</a> · <a href="government/sandbox">@T("Constitutional sandbox")</a>
+</header>
+@if (Data.LoadError is not null)
+{
+    <p role="alert">@T("Published historical data could not be loaded. Reload to try again.")</p>
+}
+else if (Loading)
+{
+    <p role="status">@T("Loading historical government records…")</p>
+}
+else if (Failed)
+{
+    <aside role="alert">
+        @T("The record could not be loaded.")
+        <button class="button-secondary" @onclick="RetryAsync">@T("Try again")</button>
+    </aside>
+}
+else if (!Data.HasHistoricalCompiler || Data.Manifest?.PublicationId is null)
+{
+    <p role="alert">@T("This publication has no compiler dataset for the selected country.")</p>
+}
+else
+{
+    <form class="government-filters" @onsubmit="Select" @onsubmit:preventDefault>
+        <label>@T("Country")
+            <select @bind="Country" required>
+                <option value="">@T("Choose a country")</option>
+                @foreach (var country in Countries)
+                {
+                    <option value="@country.Id">@country.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>@T("Year or date") <input @bind="Date" maxlength="11" required aria-describedby="date-format" /></label>
+        <button class="button-primary" type="submit">@T("Compile historical state")</button>
+    </form>
+    <p id="date-format">@T("Enter YYYY or YYYY-MM-DD. For BCE, use a minus sign, for example -0600. The year zero is excluded.")</p>
+    <p>@T("Changing the reference or leaving this page clears both counterfactual branches.")</p>
+    @if (Message is not null)
+    {
+        <p role="alert">@T(Message)</p>
+    }
+    else if (Snapshot is not null && Reference is not null)
+    {
+        <div class="historical-results historical-comparison experiments" @key="Reference">
+            <section>
+                <h2>@T("Historical reference")</h2>
+                <code>@Data.Manifest.PublicationId</code>
+                <HistoricalCompilationResult Snapshot="Snapshot" Country="Name" />
+            </section>
+            <ExperimentBranch Reference="Reference" />
+            <ExperimentBranch Reference="Reference" Slot="@('B')" />
+        </div>
+    }
+}
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? DateQuery { get; set; }
+    protected override string RequestKey => Navigation.Uri;
+    private PublishedCountry[] Countries = [];
+    private string Country = "", Date = "", Name = "";
+    private string? Message;
+    private HistoricalCompilation? Snapshot;
+    private ExperimentReference? Reference;
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Snapshot = null;
+        Reference = null;
+        Message = null;
+        if (!Data.HasHistoricalCompiler || Data.Manifest?.PublicationId is not { } publication) return;
+        var countries = await Data.GetCountriesAsync(token);
+        token.ThrowIfCancellationRequested();
+        Countries = countries;
+        var selected = countries.FirstOrDefault(c => c.Id == CountryQuery);
+        Country = selected?.Id ?? "";
+        Date = DateQuery is { Length: <= 11 } ? DateQuery : "";
+        if (CountryQuery is null && DateQuery is null) return;
+        if (selected is null) { Message = "Choose a country from the registry."; return; }
+        if (!HistoricalQuery.TryParse(Date, out var query)) { Message = "Enter a valid year or date for each selection."; return; }
+
+        var input = await Data.GetCompilerInputAsync(Country, token);
+        token.ThrowIfCancellationRequested();
+        if (input is null) { Message = "This publication has no compiler dataset for the selected country."; return; }
+        if (input.ResourceLimit) { Message = "This country exceeds the compiler’s data limit."; return; }
+        Name = selected.DisplayName;
+        Snapshot = HistoricalCompiler.Compile(input, query);
+        Reference = ExperimentReference.Capture(Snapshot, publication);
+    }
+
+    private void Select()
+    {
+        var at = HistoricalQuery.TryParse(Date.Trim(), out var query) ? query.ToString() : "";
+        Navigation.NavigateTo($"history/what-if?country={Uri.EscapeDataString(Country)}&at={at}");
+    }
+}

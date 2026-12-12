@@ -1,0 +1,16 @@
+@page "/government/sandbox"
+@inject PortalDataService Data
+
+<PageTitle>@T("Constitutional sandbox") · World.GOV</PageTitle>
+<header class="page-intro">
+    <h1>@T("Constitutional sandbox")</h1>
+    <p>@T("Test a fictional charter. Leaving or reloading clears the experiment. No decisions enter the published government.")</p>
+    <a class="text-link" href="history/what-if">@T("World.GOV: What If?")</a>
+</header>
+<GovernmentNavigation />
+<ExperimentBranch @key="Data.PublicationVersion" />
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+}

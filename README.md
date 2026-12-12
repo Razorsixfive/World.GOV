@@ -27,6 +27,8 @@ The government dashboard running locally with four demo cases.
 
 **The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
+**Explore the [Constitutional sandbox and World.GOV: What If?](docs/constitutional-sandbox.md).** Test an invented charter or compare two fictional outcomes beside a sourced historical snapshot.
+
 **Try the [Citizen portal](docs/citizen-portal.md).** Apply for a fictional building permit, compare an early referral with a closed counter and appeal a refusal. The case stays in the current page.
 
 **The code.** A .NET CLI validates the JSON, resolves references and exports the data for the Blazor WebAssembly site. GitHub Actions builds and deploys the site to Pages, runs the simulation, and publishes approved fictional cases in limited batches. The CLI can also run the simulation locally without credentials. A normal local export starts with an empty government. To seed six demo cases on Windows, run `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo`. [Local demo, state storage and publishing limits](docs/government-operations.md#local-demonstration)

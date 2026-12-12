@@ -1,0 +1,20 @@
+# Revision 5.13. Government Observability and Distributed Tracing
+
+**Planning only. Await explicit authorization.** [Master section 18](revision-5.0.md#18-revision-513---government-observability-and-distributed-tracing) · [Tracker](revision-5-tracker.md) · [5.12 evidence](revision-5.12-implementation.md)
+
+## Intake and authority
+
+Record HEAD, worktree, SDK, tests, production safeguards and the latest available copied archive and publication pins. Read AGENTS.md, [data authority](../architecture/ADR-013-revision-5-data-authority.md), [government operations](../government-operations.md), [legislative](../architecture/ADR-021-legislative-runtime.md), [economic](../architecture/ADR-022-economic-runtime.md), [citizen](../architecture/ADR-023-citizen-portal.md) and [sandbox](../architecture/ADR-024-constitutional-sandbox.md) decisions.
+
+Trace a synthetic case through [event and decision contracts](../../src/World.GOV.Core/GovernmentContracts.cs), GovernmentCatalog, GovernmentEngine, OperationRegistry, GovernmentScheduler, GovernmentStateStore and [GovernmentProjection](../../src/World.GOV.Tooling/GovernmentProjection.cs). Inspect existing case, activity, agency, budget, publication receipt and transparency views before adding a projection. Compare what is recorded privately, approved for release and already verified publicly. Include an older rehydrated archive.
+
+## Decisions for the authorized phase
+
+1. **Operations Center.** Inventory the existing measures first. Distinguish unique cases, operations and reports. Reconcile closure events, reopenings, actual problem resolution, agency work, allocations, delays and repeated referrals to approved records. Define observation window, units, denominator and handling of missing data. Keep technical measurements separately identified and sourced. Use no external telemetry.
+2. **Case trace.** Check AdministrativeEvent.Id, CaseId, CorrelationId, CausationId, Depth and ScheduledForLater against actual emission and retention. Map previous and next status, findings, links and published reports. Verify which ID each reference targets. Never assign parents by chronology. Show unavailable stages explicitly. Check intake, routing, funding, committee, legislative, judicial, decision and publication coverage. Rejected, repeated and deferred operations need distinct representations. Bound fan-out, depth, nodes, bytes, pages, cache and requests. Provide accessible text and cycle handling.
+3. **Administrative Debt Index.** Select explainable fictional indicators with reproducible arithmetic, examples, units and limitations. Separate elapsed simulated dates from measured latency. Never rank real countries. Visitor receipts, branch letters, constitutional previews, court sittings and ledgers are separate local contexts. They cannot fill gaps in published case history. Do not collect visitor activity.
+4. **Delivery.** Prefer existing approved projections. If insufficient, decide a minimal versioned allowlist with deterministic publication, verification, old-publication fallback and explicit redaction before introducing new datasets. Preserve historical records, approval rules, state and receipt formats, schedule keys and live gates. No direct archive, pending queue, credential or private case access from WebAssembly.
+
+## Evidence required before closure
+
+Reconcile fixtures to raw admitted records and the public subset. Test missing and redacted parents, invalid links, duplicates, cycles, deep and broad traces, replays, archival recovery, stale manifests, unsupported versions and resource ceilings. Verify bilingual navigation, keyboard use, mobile layout and offline computation after data loading. Repeat Release build, full suite including MCP, complete authored validation, fixed-time exports, previous pins, UTC equivalence, source hashes and representative scale measurements. Record exact scope, security and performance evidence, update the tracker and prepare the 5.14 handoff. No 5.13 implementation is part of 5.12.

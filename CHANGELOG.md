@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Revision 5.12 adds the [Constitutional sandbox and World.GOV: What If?](docs/constitutional-sandbox.md) with local replay, two counterfactual branches, read-only historical references and downloadable settings.
 - Revision 5.11 adds the bilingual [Citizen portal](docs/citizen-portal.md) with a disposable building permit application, complaint, appeal and downloadable fictional records.
 - Revision 5.10 adds a [fictional economy dry run](docs/economic-runtime.md) with balanced postings, competitive bids and an audit of costs and unpaid obligations through contractor succession.
 
