@@ -252,6 +252,18 @@ public sealed partial class GovernmentEngineTests : IDisposable
     }
 
     [Fact]
+    public void ScheduledStateUsesTheSameClockAcrossLocalMidnight()
+    {
+        var utc = Epoch.AddMinutes(-23);
+        var local = utc.ToOffset(TimeSpan.FromHours(1));
+        var first = GovernmentScheduler.Run(Catalog(), new(), utc, preview: true);
+        var alternate = GovernmentScheduler.Run(Catalog(), new(), local, preview: true);
+        Assert.NotEmpty(first.State.Reports);
+        Assert.Equal(JsonSerializer.Serialize(first.State, GovernmentCatalog.JsonOptions),
+            JsonSerializer.Serialize(alternate.State, GovernmentCatalog.JsonOptions));
+    }
+
+    [Fact]
     public void ScheduledReviewsAreIdempotentByPeriodAndRequireActualEnablement()
     {
         Assert.Empty(GovernmentScheduler.Run(Catalog(), new(), Epoch).State.Cases);

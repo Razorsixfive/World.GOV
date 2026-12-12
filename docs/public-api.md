@@ -42,6 +42,19 @@ Use the directory containing `manifest.json`, typically `data/`. Read a complete
 
 The reader checks the whole snapshot before returning it. Limits are 500 pages, 50,000 rows, 1 MiB per file including the root, 32 MiB for index and pages together and JSON depth 12. It rejects unexpected files inside `api-v1`, linked paths, duplicate properties, unknown fields, unsupported versions, missing pages and mismatched identities or hashes. Handle IO, access, JSON and invalid-data errors as unavailable. Refresh the entire snapshot from a trusted source. Never combine generations or downgrade after an error. Checksums detect corruption and mixing. Anyone able to replace the entire copy can recompute them. Choose a trusted, stationary local directory without concurrent writers. Render text as text.
 
+Use the raw exporter output for the SDK. A Blazor publish directory can also contain `.br` and `.gz` files, which the strict reader rejects. To check a trusted assembled site, copy its root data manifest and **all** uncompressed API JSON files to a fresh directory, preserving the layout. Leave the site intact.
+
+```powershell
+$data = '.artifacts/web/wwwroot/data'
+$copy = New-Item -ItemType Directory -Path ".artifacts/api-$([Guid]::NewGuid())"
+$api = New-Item -ItemType Directory -Path "$copy/api-v1"
+Copy-Item -LiteralPath "$data/manifest.json" -Destination $copy
+Get-ChildItem -LiteralPath "$data/api-v1" -File -Filter '*.json' | Copy-Item -Destination $api
+dotnet $client read $copy.FullName
+```
+
+Revision 5.18 aligns the reader with catalog rules GOVDATA031 and GOVDATA032. Include the incident ID's owning country in `countryIds`. Interpretive, uncertain and disputed accounts require a nonblank explanation. The v1 fields and checksums remain unchanged.
+
 ## Extend one part
 
 The generated workspace is `.artifacts/content-lab/minimal-516` for the above seed. Edit copies locally. Validate with `dotnet run --project src/World.GOV.Cli -c Release --no-build -- content validate-fixture --fixture .artifacts/content-lab/minimal-516`. Preserve fixture IDs, tags, counts and cross-references.

@@ -66,12 +66,17 @@ let fixtureMode = "";
 const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
 const sandboxOnly = process.env.WORLDGOV_BROWSER_SANDBOX === "1";
 const pressOnly = process.env.WORLDGOV_BROWSER_PRESS === "1";
+const engineeringOnly = process.env.WORLDGOV_BROWSER_ENGINEERING === "1";
 const operationsOnly = process.env.WORLDGOV_BROWSER_OPERATIONS === "1";
 const citizenRequests = [];
 const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/manifest.json" && fixtureMode === "missing-engineering-manifest") {
+        response.writeHead(503).end();
+        return;
+    }
     if (asset === "data/manifest.json" && fixtureMode === "no-operations") {
         const manifest = json("manifest.json");
         manifest.publicationId = "e".repeat(64);
@@ -105,6 +110,13 @@ const server = http.createServer(async (request, response) => {
         response.end(JSON.stringify(rows));
         return;
     }
+    if (asset === "data/government/agencies.json" && fixtureMode === "negative-allocation") {
+        const agencies = json("government/agencies.json");
+        agencies[0].allocated = -1;
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(agencies));
+        return;
+    }
     if (asset === "data/build-report.json" && fixtureMode.startsWith("press-")) {
         const build = json("build-report.json");
         build.buildStatus = "Failed";
@@ -125,6 +137,10 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/locales/index.json" && fixtureMode === "partial-citizen") {
         const locales = json("locales/index.json");
         const strings = locales.find(item => item.locale === "da-DK").strings;
+        if (engineeringOnly) {
+            delete strings["Engineering"];
+            strings["Direct references"] = "<script>window.engineeringInjection = true</script>";
+        }
         delete strings["Citizen portal"];
         delete strings["Constitutional sandbox"];
         delete strings["Operations Center"];
@@ -268,7 +284,7 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
         if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
         if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
             javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-        if ((citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
+        if ((engineeringOnly || citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
             citizenRequests.push(message.params.request.url);
         if (message.method === "Network.responseReceived") received.push(message.params.response);
     }
@@ -339,6 +355,58 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (engineeringOnly) {
+        for (const locale of ["en-US", "da-DK"]) {
+            const start = citizenRequests.length;
+            await go("engineering");
+            await field("#site-language", locale);
+            const title = locale === "da-DK" ? "Teknik" : "Engineering";
+            await waitFor(`document.querySelector("main h1").textContent === "${title}"`);
+            assert.equal(await evaluate('document.querySelector("#nav-developer [href=engineering]").textContent'), title);
+            const reads = citizenRequests.slice(start).filter(url => url.includes("/data/"));
+            assert.ok(reads.length <= 2 && reads.every(url => /\/data\/(manifest|locales\/index)\.json/.test(url)), reads);
+            await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            const count = await evaluate('document.querySelectorAll("main details").length');
+            assert.equal(count, 13);
+            for (let i = 0; i < count; i++) {
+                await evaluate(`document.querySelectorAll("main summary")[${i}].focus()`);
+                await enter();
+                await waitFor(`document.querySelectorAll("main details")[${i}].open`);
+            }
+            const { nodes } = await command("Accessibility.getFullAXTree");
+            assert.ok(nodes.some(n => n.role?.value === "heading" && n.name?.value === title));
+            assert.equal(nodes.filter(n => n.role?.value === "DisclosureTriangle" && n.name?.value &&
+                n.properties.some(p => p.name === "expanded" && p.value.value)).length, count);
+            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+                await dimensions(width, height);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "engineering " + width);
+            }
+            await dimensions(1440, 900);
+            assert.equal(citizenRequests.slice(start).filter(url => url.includes("/data/")).length, reads.length);
+            await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            console.log({ locale, requests: reads.length, disclosures: count, viewports: widths.length + 2 });
+        }
+        fixtureMode = "partial-citizen";
+        await go("engineering");
+        await field("#site-language", "da-DK");
+        await waitFor('document.querySelector("main h1").textContent === "Engineering"');
+        await waitFor('document.querySelector("main").textContent.includes("<script>window.engineeringInjection")');
+        assert.equal(await evaluate("window.engineeringInjection"), undefined);
+        if (legacyRoot) {
+            fixtureMode = "legacy-history";
+            await go("engineering");
+            await waitFor('document.querySelector("main h1").textContent === "Engineering"');
+        }
+        fixtureMode = "missing-engineering-manifest";
+        await command("Page.navigate", { url: origin + prefix + "engineering?missing" });
+        await waitFor('document.querySelector("main [role=alert]") && document.querySelectorAll("main details").length === 13');
+        fixtureMode = "";
+        await go("engineering");
+        assert.equal(await evaluate('document.querySelectorAll("main [role=alert]").length'), 0);
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Engineering fallback, safe labels, missing manifest and recovery passed", { legacy: !!legacyRoot });
+        return;
+    }
     if (pressOnly) {
         const pages = json("government/reports/index.json").pages;
         const layout = async () => {
@@ -386,7 +454,9 @@ async function check() {
             }
             await navigate("government/status");
             await waitFor('document.querySelector("#fictional-status")');
-            assert.ok(await evaluate('document.querySelector("#fictional-status").textContent.includes("6000")'));
+            const allocated = json("government/agencies.json").reduce((total, agency) => total + agency.allocated, 0);
+            assert.equal(await evaluate('document.querySelector("#fictional-status dd:nth-of-type(3)").textContent.split(" ")[0]'),
+                String(allocated));
             await layout();
             await navigate("government/jobs");
             await waitFor('document.querySelector("#local-office button")');
@@ -425,6 +495,10 @@ async function check() {
         await go("government/press");
         await waitFor('document.querySelector("#reviewed-history select")');
         assert.equal(await evaluate('document.querySelectorAll("[data-report]").length'), 0);
+        fixtureMode = "negative-allocation";
+        await go("government/status");
+        await waitFor('document.querySelector("main [role=alert] button")');
+        assert.equal(await evaluate('!!document.querySelector("#fictional-status")'), false);
         fixtureMode = "press-failure";
         await go("government/status");
         await waitFor('document.querySelector("#publication-status .notice-warning")');

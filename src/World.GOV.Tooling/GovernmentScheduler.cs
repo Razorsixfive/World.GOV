@@ -10,6 +10,8 @@ public static class GovernmentScheduler
         bool preview = false, string? agency = null, CancellationToken cancellationToken = default, bool includeBootstrap = false)
     {
         catalog.ThrowIfInvalid();
+        // Use the period clock for new deadlines and report text as well as deduplication.
+        at = at.ToUniversalTime();
         if (!preview && !catalog.Configuration.Enabled)
             return new(state, 0, "Scheduled operations disabled");
         if (!preview && !catalog.Configuration.ScheduledOperations)

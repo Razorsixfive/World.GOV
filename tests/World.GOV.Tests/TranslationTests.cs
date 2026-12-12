@@ -14,6 +14,29 @@ namespace World.GOV.Tests;
 public sealed partial class ContentPipelineTests
 {
     [Fact]
+    public async Task EngineeringUsesEnglishWhenOlderCatalogsLackTheTranslation()
+    {
+        var portal = await LoadPortalAsync();
+        Assert.Equal("Teknik", portal.Translate("Engineering", "da-DK"));
+        Assert.Equal("Engineering", portal.Translate("Engineering", "fr-FR"));
+        Change("locales/da-DK.json", json => json["strings"]!.AsObject().Remove("Engineering"));
+        var html = await RenderPortalPageAsync<Engineering>(await LoadPortalAsync(), locale: "da-DK");
+        Assert.Contains("<h1>Engineering</h1>", html);
+    }
+
+    [Fact]
+    public async Task EngineeringEscapesLabelsAndSeparatesArchivedMeasurements()
+    {
+        Change("locales/da-DK.json", json => json["strings"]!["Direct references"] = "<script>bad()</script>");
+        var html = await RenderPortalPageAsync<Engineering>(await LoadPortalAsync(), locale: "da-DK");
+        Assert.Contains("&lt;script&gt;bad()&lt;/script&gt;", html);
+        Assert.DoesNotContain("<script>", html);
+        Assert.Contains("Arkiveret lokal kontrol", html);
+        Assert.Contains("Eksportm", html);
+        Assert.Equal(13, Regex.Matches(html, "<summary>").Count);
+    }
+
+    [Fact]
     public void EnglishCatalogCoversEveryLiteralWebsiteTranslation()
     {
         var english = Load().WebsiteLocales.Single(locale => locale.Locale == "en-US");

@@ -149,7 +149,9 @@ public static class HistoryApi
                     string.CompareOrdinal(last, row.Id) < 0 && !string.IsNullOrWhiteSpace(row.Title) &&
                     !string.IsNullOrWhiteSpace(row.Date) &&
                     row.EvidenceStatus is "Documented" or "Interpretive" or "Uncertain" or "Disputed" &&
+                    (row.EvidenceStatus == "Documented" || !string.IsNullOrWhiteSpace(row.Uncertainty)) &&
                     row.CountryIds.Length > 0 && row.CountryIds.All(ids.Contains) &&
+                    row.CountryIds.Contains(row.Id[..row.Id.IndexOf('-')], StringComparer.Ordinal) &&
                     row.CountryIds.Distinct().Count() == row.CountryIds.Length &&
                     row.SourceIds.Length > 0 && row.SourceIds.Distinct().Count() == row.SourceIds.Length &&
                     row.SourceIds.All(id => id is not null && Regex.IsMatch(id, @"\ASRC-[A-Z]{2,3}-[a-zA-Z0-9-]+\z")));

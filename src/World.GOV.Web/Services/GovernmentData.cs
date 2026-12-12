@@ -36,7 +36,8 @@ public sealed partial class PortalDataService
             var agencies = await agencyRead;
             if (government is null || government.SchemaVersion != 1 || string.IsNullOrWhiteSpace(government.Repository) || government.Executive?.Articles is null ||
                 government.Executive.Titles is null || government.Metrics is null || agencies is null ||
-                agencies.Any(x => x is null || !SafeId(x.Id) || x.Operations is null || x.Policies is null))
+                agencies.Any(x => x is null || !SafeId(x.Id) || x.Operations is null || x.Policies is null) ||
+                !ValidAllocations(agencies))
                 throw new JsonException("Invalid government publication.");
             if (version == PublicationVersion)
             {

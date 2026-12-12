@@ -89,6 +89,32 @@ public sealed class HistoryApiTests : IDisposable
     }
 
     [Fact]
+    public void RecomputedChecksumsCannotRemoveIncidentOwnershipOrEvidenceQualifications()
+    {
+        var rows = Read(_page);
+        var row = rows[0]!;
+        var owner = row["id"]!.ToString().Split('-')[0];
+        row["countryIds"] = new JsonArray(owner == "QAA" ? "QAB" : "QAA");
+        File.WriteAllText(_page, rows.ToJsonString());
+        Rebind();
+        Assert.Throws<InvalidDataException>(() => HistoryApi.Read(_output));
+
+        row["countryIds"] = new JsonArray(owner);
+        foreach (var status in new[] { "Disputed", "Uncertain", "Interpretive" })
+        {
+            row["evidenceStatus"] = status;
+            row["uncertainty"] = " ";
+            File.WriteAllText(_page, rows.ToJsonString());
+            Rebind();
+            Assert.Throws<InvalidDataException>(() => HistoryApi.Read(_output));
+        }
+        row["uncertainty"] = "Synthetic interpretation for review.";
+        File.WriteAllText(_page, rows.ToJsonString());
+        Rebind();
+        Assert.NotNull(HistoryApi.Read(_output));
+    }
+
+    [Fact]
     public void RecomputedChecksumsCannotAuthorizeNewFieldsPathsOrDuplicateIdentities()
     {
         var rows = Read(_page);

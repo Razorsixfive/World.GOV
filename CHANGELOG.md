@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Revision 5.18](docs/specifications/revision-5.18-implementation.md) uses UTC for scheduled deadlines across local midnight, checks incident ownership and uncertainty in the history reader, rejects invalid agency allocation totals, reconciles the browser status check with published allocations and pins direct workflow actions to reviewed commits.
+
+- Revision 5.17 adds a bilingual [engineering portal](docs/specifications/revision-5.17-implementation.md) at `/engineering` with expandable project references, trust boundaries and a reproducible snapshot of local verification.
 - Revision 5.16 introduces the [static history API v1 and .NET example](docs/public-api.md). The optional manifest checksum links country names and paged incident references to an existing publication. Government state stays outside the API.
 
 - Revision 5.15 adds an [offline three-party federation rehearsal](docs/federation.md) with independent approvals, private diplomatic reviews, withdrawal and historical draft preview. The v1 demonstration and wire schemas remain compatible.

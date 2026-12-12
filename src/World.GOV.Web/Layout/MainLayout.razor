@@ -32,6 +32,7 @@
             <button type="button" class="nav-disclosure" @ref="DeveloperToggle" aria-expanded='@(OpenNavigation == "developer" ? "true" : "false")'
                     aria-controls="nav-developer" @onclick='() => ToggleNavigation("developer")' @onclick:stopPropagation>Developer</button>
             <div id="nav-developer" hidden='@(OpenNavigation != "developer")'>
+                <NavLink href="engineering" lang="@SelectedLocale">@T("Engineering")</NavLink>
                 <NavLink href="standards">Standards</NavLink>
                 <NavLink href="government/patterns">Administrative patterns</NavLink>
                 <NavLink href="build">Build console</NavLink>

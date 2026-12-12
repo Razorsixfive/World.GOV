@@ -12,6 +12,24 @@ namespace World.GOV.Tests;
 public sealed partial class GovernmentEngineTests
 {
     [Fact]
+    public async Task InvalidAgencyTotalsFailBeforeRenderingAndAllowRetry()
+    {
+        var portal = await Portal(Run().State);
+        var path = Path.Combine(_root, "published", "government", "agencies.json");
+        var original = File.ReadAllBytes(path);
+        var rows = JsonNode.Parse(original)!.AsArray();
+        foreach (var amount in new[] { -1m, decimal.MaxValue })
+        {
+            rows[0]!["allocated"] = amount;
+            rows[1]!["allocated"] = 1m;
+            File.WriteAllText(path, rows.ToJsonString());
+            await Assert.ThrowsAsync<JsonException>(() => portal.ReadWorkloadAsync(default));
+        }
+        File.WriteAllBytes(path, original);
+        Assert.Equal(portal.Agencies.Count, (await portal.ReadWorkloadAsync(default)).Length);
+    }
+
+    [Fact]
     public async Task PressUsesOnlyReleasedReportsAndMatchingDecisions()
     {
         var state = Run().State;

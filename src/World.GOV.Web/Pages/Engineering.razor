@@ -1,0 +1,111 @@
+@page "/engineering"
+@inject PortalDataService Data
+@using static World.GOV.Web.Services.EngineeringInventory
+
+<PageTitle>@T("Engineering") · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">World.GOV · .NET 10 · Blazor WebAssembly</p>
+    <h1>@T("Engineering")</h1>
+    <p>@T("Follow a record from review to publication, then inspect the projects behind each step.")</p>
+</header>
+<div class="engineering">
+    <section class="panel">
+        <p class="eyebrow">5.16 · 2026-12-12 · Windows x64 · .NET SDK 10.0.404 · .NET 10.0.15 · 12 CPU</p>
+        <h2>@T("Archived local verification")</h2>
+        <p>@T("This snapshot predates the portal. Current build, deployment and code coverage are unknown.")</p>
+        <a href="@($"{Repository}/tree/{Commit}")"><code>@Commit</code></a>
+        <dl>
+            <dt>@T("Release build")</dt><dd>@T("Succeeded with no warnings")</dd>
+            <dt>@T("Solution tests")</dt><dd>@T("{0} passed · {1} failed · {2} skipped", Passed, Failed, Skipped)</dd>
+            <dt>@T("Reviewed incident files")</dt><dd>@T("{0} records · {1} bytes", EngineeringInventory.Incidents, IncidentBytes)</dd>
+            <dt>@T("Documentation")</dt><dd>@T("{0} Markdown bytes · {1} architecture decisions", DocumentationBytes, Decisions)</dd>
+            <dt>@T("MCP tools")</dt><dd>@T("{0} by default · {1} more with draft staging", ReadTools, DraftTools)</dd>
+        </dl>
+        <p>@T("Tests cover schemas, deterministic replay, isolated drafts and analyzer behavior. Fictional GOV findings cannot turn a failed build into a pass.")</p>
+        <a href="build">@T("Build console")</a> ·
+        <a href="@Source("docs/specifications/revision-5.16-implementation.md")">@T("Previous verification report")</a> ·
+        <a href="@($"{Repository}/blob/main/docs/specifications/revision-5.17-implementation.md")">@T("Measurement method and results")</a>
+    </section>
+    <section class="panel">
+        <h2>@T("How records move")</h2>
+        @foreach (var flow in Flows)
+        {
+            <details>
+                <summary>@T(flow.Title)</summary>
+                <ol>
+                    @foreach (var step in flow.Steps)
+                    {
+                        <li>@T(step)</li>
+                    }
+                </ol>
+                <a href="@Source("docs/" + flow.Document)">@T("Read the design")</a>
+            </details>
+        }
+        <p><a href="government/operations">@T("Operations Center")</a> · <a href="@Source("docs/government-release.md")">@T("Release and recovery")</a></p>
+        <p>@T("For rollback, rebuild compatible code against the verified archive. Check receipts and public references before an authorized deployment.")</p>
+    </section>
+    <section class="panel">
+        <h2>@T("Project dependencies")</h2>
+        <p>@T("Expand a project to see its direct references and physical C# and Razor line count, including comments and blank lines.")</p>
+        @foreach (var project in Projects)
+        {
+            var folder = project.Name.EndsWith(".Tests", StringComparison.Ordinal) ? "tests" : "src";
+            <details>
+                <summary><code>@project.Name</code> · @T("{0} lines", project.Lines)</summary>
+                <p>@T(Roles[project.Name])</p>
+                <p>@T("Direct references") · <code>@(project.References.Length == 0 ? T("None") : project.References)</code></p>
+                <a href="@Source($"{folder}/{project.Name}/{project.Name}.csproj")">@T("Project file")</a>
+            </details>
+        }
+        <a href="@Source("docs/architecture/ADR-013-revision-5-data-authority.md")">@T("Data ownership")</a>
+    </section>
+    <section class="panel">
+        <h2>@T("Synthetic export benchmark")</h2>
+        <p>@T("Seed 4202 generated 200 fictional countries and 10,000 synthetic incidents. These fixtures measure export cost only.")</p>
+        <p>@T("Two exports took {0} and {1} ms. Each produced {2} bytes of static data. Timings depend on load and caching.", FirstMs, SecondMs, PublicationBytes)</p>
+        <p>@T("History API v1 limits the reader to 500 pages, 50,000 rows and 32 MiB for the index and pages combined. The local .NET client checks hashes within a generation. Publisher trust is separate.")</p>
+        <p>@T("World.GOV.Analyzers 0.1.0 was packaged locally. The API and SDK are repository contracts. No package release is implied.")</p>
+        <a href="@Source("docs/public-api.md")">@T("Public contracts")</a> ·
+        <a href="@Source("docs/development.md")">@T("Reproduce the workload")</a>
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private const string Repository = "https://github.com/Razorsixfive/World.GOV";
+    private static string Source(string file) => $"{Repository}/blob/{Commit}/{file}";
+
+    private static readonly (string Title, string Document, string[] Steps)[] Flows =
+    [
+        ("Historical publication", "architecture/ADR-007-route-specific-static-publication.md", [
+            "Reviewers check sources, stable IDs and uncertainty. Missing evidence stays unknown.",
+            "ContentCatalog loads the records. ContentValidator checks schemas and references.",
+            "StaticSiteExporter writes deterministic datasets for fixed inputs and time. Blazor reads only the projections needed by each route."]),
+        ("Fictional government", "government-observability.md", [
+            "GovernmentScheduler selects due UTC work and deduplicates schedule keys.",
+            "GovernmentEngine records fictional decisions in private state. Visitor simulations stay in the browser.",
+            "Publication checks protect the public projection. Operations links case traces without exposing the private queue."]),
+        ("Local MCP review", "mcp.md", [
+            "The local stdio server starts with read access. External text is untrusted.",
+            "Explicit staging keeps drafts separate. Validate and preview the selected versions.",
+            "A human reviews evidence before any change enters the authored catalog."]),
+        ("Federation consent", "architecture/ADR-027-federation-universes.md", [
+            "Independent fictional offices retain local authority in the demonstration.",
+            "Each peer checks consent and message identity. Private review grants no publication rights.",
+            "Withdrawal stops exchange. Peer claims cannot become reviewed history."])
+    ];
+
+    private static readonly Dictionary<string, string> Roles = new()
+    {
+        ["Denmark.NET"] = "Reviewed executable country example. Germany contributes data alone.",
+        ["World.GOV.Analyzers"] = "Optional Roslyn checks for fictional administrative rules.",
+        ["World.GOV.Cli"] = "Local commands for validation, export and government operations.",
+        ["World.GOV.Core"] = "Shared contracts and pure historical projections.",
+        ["World.GOV.Mcp"] = "Local discovery and optional draft review.",
+        ["World.GOV.Tooling"] = "Catalog validation, government execution and static export.",
+        ["World.GOV.Web"] = "Static WebAssembly client for public data and disposable simulations.",
+        ["World.GOV.Analyzers.Tests"] = "Regression checks for analyzer diagnostics.",
+        ["World.GOV.Tests"] = "Integration tests for content, publication, government, browser services and MCP."
+    };
+}

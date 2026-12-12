@@ -1,0 +1,33 @@
+{
+  "commit": "81905037cb6b36b11a0b02d68c544bfe40bdd531",
+  "date": "2026-12-12",
+  "tests": [
+    [
+      16,
+      16,
+      0,
+      0
+    ],
+    [
+      317,
+      317,
+      0,
+      0
+    ]
+  ],
+  "seed": 4202,
+  "countries": 200,
+  "incidents": 10000,
+  "exports": [
+    {
+      "exportMs": 15353.6085,
+      "artifactBytes": 75639243,
+      "peakWorkingSetBytes": 250933248
+    },
+    {
+      "exportMs": 13544.6051,
+      "artifactBytes": 75639243,
+      "peakWorkingSetBytes": 255746048
+    }
+  ]
+}

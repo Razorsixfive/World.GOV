@@ -16,7 +16,16 @@ public sealed partial class PortalDataService
         ReadBoundedAsync<PublicAgency[]>("government/agencies.json", 512 * 1024, rows =>
             rows.Length <= 128 && rows.All(a => a is not null && AdministrativeIdentity.Valid(a.Id) &&
                 a.Decisions >= 0 && a.Cases >= 0 && a.Reports >= 0) &&
-            rows.DistinctBy(a => a.Id).Count() == rows.Length, token);
+            rows.DistinctBy(a => a.Id).Count() == rows.Length && ValidAllocations(rows), token);
+
+    private static bool ValidAllocations(PublicAgency[] agencies)
+    {
+        // The status page displays the total. Valid individual decimals can still overflow it.
+        if (agencies.Any(a => a.Allocated < 0)) return false;
+        try { _ = agencies.Sum(a => a.Allocated); }
+        catch (OverflowException) { return false; }
+        return true;
+    }
 
     public Task<BuildReport> ReadStatusAsync(CancellationToken token) =>
         ReadBoundedAsync<BuildReport>("build-report.json", 64 * 1024,
