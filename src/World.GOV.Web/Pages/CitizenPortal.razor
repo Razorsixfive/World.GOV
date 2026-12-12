@@ -1,0 +1,155 @@
+@page "/government/citizen"
+@using System.Globalization
+@using System.Text
+@inject PortalDataService Data
+
+<PageTitle>@T("Citizen portal") · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">WORLD.GOV</p>
+    <h1>@T("Citizen portal")</h1>
+    <p>@T("Local simulation only. No real authority, payments or personal details. Leaving or refreshing clears the case. Nothing enters the published government.")</p>
+</header>
+<GovernmentNavigation />
+@{
+    var desk = Session;
+    var revision = desk.Receipts.Count;
+}
+<div class="citizen-desk">
+    <section class="panel">
+        <p class="eyebrow">BPA · @CitizenSession.Reference</p>
+        <h2>@T("Fictional building permit")</h2>
+        <div role="status" aria-atomic="true" tabindex="-1" @ref="Status" class="notice notice-info">
+            @Result(desk.Stage)
+        </div>
+        <dl>
+            <dt>@T("Deadline")</dt><dd>@Date(desk.Deadline)</dd>
+            <dt>@T("Fictional balance")</dt><dd>@Money(desk.Balance)</dd>
+            @if (desk.Stage == CitizenStage.Referred || desk.Balance < CitizenApplication.OpeningBalance)
+            {
+                @foreach (var fee in FeeNames)
+                {
+                    <dt>@T(fee)</dt><dd>@Money(Fees[fee])</dd>
+                }
+            }
+        </dl>
+        <div class="citizen-actions">
+            @foreach (var action in desk.Choices)
+            {
+                <button @key="action" type="button" class="button-primary" data-action="@action"
+                        @onclick="() => Apply(desk, revision, action)">@Label(action)</button>
+            }
+            @if (desk.Stage == CitizenStage.Approved)
+            {
+                @Download(true)
+            }
+        </div>
+    </section>
+    @if (revision > 0)
+    {
+        <section class="panel">
+            <h2>@T("Case receipts") · @revision / @CitizenSession.MaxActions</h2>
+            <div class="citizen-actions">
+                @Download(false)
+                <button class="button-secondary" type="button" @onclick="Reset">@T("Reset case")</button>
+            </div>
+            <ol>
+                @foreach (var receipt in desk.Receipts)
+                {
+                    <li><strong>@Label(receipt.Action)</strong><br />@Result(receipt.Result)<br />
+                        <small>@Summary(receipt.Deadline, receipt.Balance)</small></li>
+                }
+            </ol>
+        </section>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private CitizenSession Session = new();
+    private ElementReference Status;
+    private static readonly string[] FeeNames = ["Intake fee", "Review fee", "Receipt fee"];
+    private readonly Dictionary<string, decimal> Fees = CitizenApplication.CalculateFees();
+    private string T(string text, params object?[] args) => Data.Translate(text, SelectedLocale, args);
+    private string Money(decimal value) => value.ToString("F2", CultureInfo.GetCultureInfo(SelectedLocale));
+    private static string Date(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private string Summary(DateOnly deadline, decimal balance) =>
+        $"{T("Deadline")} {Date(deadline)} · {T("Fictional balance")} {Money(balance)}";
+
+    private async Task Apply(CitizenSession desk, int revision, CitizenAction action)
+    {
+        if (desk == Session && desk.TryApply(revision, action)) await Status.FocusAsync();
+    }
+
+    private async Task Reset()
+    {
+        Session = new();
+        await Status.FocusAsync();
+    }
+
+    private RenderFragment Download(bool certificate) => @<text>
+        @if (Document(certificate) is { } uri)
+        {
+            <a class="button-secondary" download="@(certificate ? "fictional-permit.txt" : "fictional-case.txt")" href="@uri">
+                @(certificate ? T("Download fictional permit") : T("Download fictional case"))
+            </a>
+        }
+        else
+        {
+            <span role="alert">@T("Document exceeds the download limit.")</span>
+        }
+    </text>;
+
+    private string? Document(bool certificate)
+    {
+        var title = certificate ? T("Fictional building permit") : T("Fictional case record");
+        var lines = new List<string> { $"WORLD.GOV · FICTION · {CitizenSession.Reference}", title,
+            Result(Session.Stage), Summary(Session.Deadline, Session.Balance) };
+        if (!certificate)
+        {
+            foreach (var receipt in Session.Receipts)
+            {
+                lines.Add($"{receipt.Number}. {Label(receipt.Action)} · {Result(receipt.Result)}");
+                if (receipt.Action == CitizenAction.Pay)
+                    foreach (var fee in FeeNames) lines.Add($"{T(fee)} {Money(Fees[fee])}");
+                lines.Add(Summary(receipt.Deadline, receipt.Balance));
+            }
+        }
+        var text = string.Join("\n", lines);
+        return Encoding.UTF8.GetByteCount(text) <= 8192
+            ? "data:text/plain;charset=utf-8;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(text))
+            : null;
+    }
+
+    private string Label(CitizenAction action) => action switch
+    {
+        CitizenAction.File => T("Apply for a permit"),
+        CitizenAction.Retry => T("Request FORM-B again"),
+        CitizenAction.Extend => T("Accept the DEA extension"),
+        CitizenAction.RetryAgain => T("Use the final retry"),
+        CitizenAction.Refer => T("Refer the case to MFA"),
+        CitizenAction.Pay => T("Pay {0} fictional units", Money(Fees["Total fees"])),
+        CitizenAction.Review => T("Request a BPA decision"),
+        CitizenAction.Complain => T("File a service complaint"),
+        CitizenAction.Appeal => T("Appeal the refusal to DOJ"),
+        CitizenAction.AttachA => T("Use FORM-B to obtain FORM-A"),
+        CitizenAction.Submit => T("Submit both forms"),
+        _ => throw new ArgumentOutOfRangeException(nameof(action))
+    };
+
+    private string Result(CitizenStage stage) => stage switch
+    {
+        CitizenStage.Ready => T("BPA requires two certificates for a building permit. Start with a fictional application."),
+        CitizenStage.Missing => T("FORM-A requires FORM-B and FORM-B requires FORM-A. Ask MFA for a fee review to break the cycle or retry the same checklist."),
+        CitizenStage.Deferred => T("FORM-B is still missing. DEA offers one extra year to collect the documents."),
+        CitizenStage.Extended => T("Deadline extended by one year. Another failed request will close the counter. Referral keeps it open."),
+        CitizenStage.Exhausted => T("Both retries failed. BPA closed the counter. MFA can still process the fees for a formal decision."),
+        CitizenStage.Referred => T("MFA charges three fees in order. Each uses the remaining balance. Payment buys a review, even if BPA refuses the permit."),
+        CitizenStage.Paid => T("MFA received the fees. BPA will check whether the counter can issue a provisional certificate."),
+        CitizenStage.Refused => T("BPA refused the permit because the counter closed. You can complain once about the circular requirements."),
+        CitizenStage.Complaint => T("BPA accepted the complaint but kept the refusal. One appeal is available. DOJ can waive the first prerequisite."),
+        CitizenStage.FormB => T("Exception granted. Provisional FORM-B is attached. It now satisfies the requirement for FORM-A."),
+        CitizenStage.CompleteForms => T("Both certificates are attached. Submit them to BPA for final approval."),
+        CitizenStage.Approved => T("BPA approved your fictional building permit. The case is closed."),
+        _ => throw new ArgumentOutOfRangeException(nameof(stage))
+    };
+}

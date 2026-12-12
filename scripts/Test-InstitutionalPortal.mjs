@@ -63,10 +63,21 @@ const graphAdjacency = (node, page) => {
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".geojson": "application/geo+json", ".svg": "image/svg+xml" };
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
+const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
+const citizenRequests = [];
 const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/locales/index.json" && fixtureMode === "partial-citizen") {
+        const locales = json("locales/index.json");
+        const strings = locales.find(item => item.locale === "da-DK").strings;
+        delete strings["Citizen portal"];
+        strings["Fictional case record"] = "ø".repeat(4096);
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(locales));
+        return;
+    }
     if (asset.startsWith("data/") && dataDelay > 0) await delay(dataDelay);
     if (asset === "data/manifest.json" && fixtureMode === "legacy-history" && !legacyRoot) {
         const manifest = json("manifest.json");
@@ -201,6 +212,8 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
         if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
         if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
             javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
+        if (citizenOnly && message.method === "Network.requestWillBeSent")
+            citizenRequests.push(message.params.request.url);
         if (message.method === "Network.responseReceived") received.push(message.params.response);
     }
 });
@@ -268,6 +281,102 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
+    const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (citizenOnly) {
+        const route = "government/citizen";
+        const ready = action => waitFor('document.querySelector("[data-action=' + action + ']")');
+        const actions = ["File", "Retry", "Extend", "RetryAgain", "Refer", "Pay", "Review", "Complain", "Appeal", "AttachA", "Submit"];
+        const layout = async () => assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+        const first = session;
+        for (const [locale, title] of [["en-US", "Citizen portal"], ["da-DK", "Borgerportal"]]) {
+            await dimensions(locale === "da-DK" ? 320 : 1440, locale === "da-DK" ? 568 : 900);
+            const start = performance.now();
+            await go(route);
+            await field("#site-language", locale);
+            await waitFor('document.querySelector("main h1").textContent === ' + JSON.stringify(title));
+            await ready("File");
+            const startupMs = Math.round(performance.now() - start);
+            const storage = "JSON.stringify([localStorage, sessionStorage])";
+            const initial = await evaluate(storage);
+            const requests = citizenRequests.length;
+            const begin = performance.now();
+            for (const [index, action] of actions.entries()) {
+                await ready(action);
+                assert.equal(await evaluate("!!document.querySelector('.citizen-desk input, .citizen-desk textarea, [download^=fictional-permit]')"), false);
+                await evaluate(`document.querySelector('[data-action=${action}]').focus()`);
+                assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+                if (action === "Pay")
+                    await evaluate("(() => { const b = document.activeElement; b.click(); b.click(); })()");
+                else await enter();
+                await waitFor(`document.querySelectorAll('.citizen-desk li').length === ${index + 1}`);
+                await waitFor("document.activeElement.matches('.citizen-desk [role=status]')");
+                await layout();
+            }
+            const journeyMs = Math.round(performance.now() - begin);
+            assert.equal(await evaluate("document.querySelectorAll('[data-action]').length"), 0);
+            const files = await evaluate("[...document.querySelectorAll('.citizen-desk a[download]')].map(a => [a.download,a.href])");
+            assert.equal(files.length, 2);
+            const sizes = {};
+            const downloadPath = path.join(profile, locale);
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath }, null);
+            for (const [name, uri] of files) {
+                assert.match(uri, /^data:text\/plain;charset=utf-8;base64,/);
+                const bytes = Buffer.from(uri.split(",")[1], "base64");
+                assert.ok(["fictional-permit.txt", "fictional-case.txt"].includes(name));
+                const file = path.join(downloadPath, name);
+                await open('[download="' + name + '"]');
+                for (let attempt = 0; attempt < 100 && !existsSync(file); attempt++) await delay(50);
+                assert.deepEqual(readFileSync(file), bytes);
+                sizes[name] = bytes.length;
+                assert.ok(bytes.length <= 8192);
+                const text = bytes.toString();
+                assert.ok(text.startsWith("WORLD.GOV · FICTION · SIM-APP-001"));
+                assert.ok(text.includes("2028-01-01") && text.includes(locale === "da-DK" ? "84,01" : "84.01"));
+                if (name === "fictional-case.txt") assert.equal(text.match(/^\d+\. /gm).length, 11);
+            }
+            assert.deepEqual(Object.keys(sizes).sort(), ["fictional-case.txt", "fictional-permit.txt"]);
+            assert.deepEqual(citizenRequests.slice(requests), []);
+            assert.equal(await evaluate(storage), initial);
+            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+                await dimensions(width, height);
+                await layout();
+            }
+            console.log({ locale, startupMs, journeyMs, sizes, viewports: widths.length + 2 });
+            const { targetId: other } = await command("Target.createTarget", { url: "about:blank" }, null);
+            session = (await command("Target.attachToTarget", { targetId: other, flatten: true }, null)).sessionId;
+            await command("Page.enable");
+            await go(route);
+            await ready("File");
+            await open("[data-action=File]");
+            await ready("Refer");
+            await command("Target.closeTarget", { targetId: other }, null);
+            session = first;
+            assert.equal(await evaluate("document.querySelectorAll('.citizen-desk li').length"), 11);
+            await open(".citizen-desk button.button-secondary");
+            await ready("File");
+            assert.equal(await evaluate("document.querySelectorAll('.citizen-desk a').length"), 0);
+            await open("[data-action=File]");
+            await ready("Refer");
+            await navigate("government/cases");
+            await waitFor("!document.querySelector('.citizen-desk')");
+            await evaluate("history.back()");
+            await ready("File");
+            await open("[data-action=File]");
+            await ready("Refer");
+            await command("Page.reload");
+            await ready("File");
+        }
+        fixtureMode = "partial-citizen";
+        await go(route + "?fallback");
+        await ready("File");
+        await waitFor(`document.querySelector("main h1").textContent === "Citizen portal" && document.querySelector("[data-action=File]").textContent.includes("Ansøg")`);
+        await open("[data-action=File]");
+        await ready("Refer");
+        await waitFor("document.querySelector('.citizen-desk [role=alert]') && !document.querySelector('.citizen-desk a')");
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Citizen isolation, navigation, fallback and resource checks passed");
+        return;
+    }
     if (scaleData) {
         const constrained = process.env.WORLDGOV_BROWSER_CONSTRAINED === "1";
         const viewport = constrained ? [390, 844] : [1440, 900];
@@ -590,7 +699,6 @@ async function check() {
         "government/deadlines", "government/news", "government/transparency",
         "government/documents/" + firstRecord("documents").id, "government/revolutions", "government/community",
         "government/patterns", "government/constitutions", "government/cases/NO-SUCH-CASE", "not-found"];
-    const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
     const checkWidths = async (route, locale, variant = "") => {
         for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
             await dimensions(width, height);

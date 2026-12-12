@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Revision 5.11 adds the bilingual [Citizen portal](docs/citizen-portal.md) with a disposable building permit application, complaint, appeal and downloadable fictional records.
 - Revision 5.10 adds a [fictional economy dry run](docs/economic-runtime.md) with balanced postings, competitive bids and an audit of costs and unpaid obligations through contractor succession.
 
 - Revision 5.9 adds a [local legislative and judicial preview](docs/legislative-runtime.md) with version history, scoped powers, bounded appeals and deterministic conflict diagnostics.
