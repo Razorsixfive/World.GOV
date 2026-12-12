@@ -1,0 +1,246 @@
+@inject PortalDataService Data
+
+<section class="panel museum-snapshot historical-result">
+    <h2>@Data.Translate("{0} at {1}", SelectedLocale, Country, Snapshot.At)</h2>
+    @if (Snapshot.Coverage.ResourceLimit)
+    {
+        <p role="status">@T("This country exceeds the compiler’s data limit.")</p>
+    }
+    else
+    {
+        <p class="muted">@T("The records cover selected events and institutions.")</p>
+        @if (Snapshot.Coverage.PossiblePeriodGap)
+        {
+            <p class="notice notice-info">@T(Snapshot.Periods.Count == 0 ? "Government arrangement unknown." : "Coverage is uncertain for some or all of the selection.")</p>
+        }
+        <CascadingValue Value="Sources">
+            @if (SelectedEvent is { } selected)
+            {
+                <article class="museum-featured">
+                    <p class="muted">@selected.Record.Date.DisplayText · @Timing(selected.Timing)</p>
+                    <h3>@T(selected.Record.Title)</h3>
+                    <HistoricalEvidence Evidence="selected.Record.Evidence" />
+                    @foreach (var transition in Snapshot.Transitions.Where(entry => entry.Record.IncidentIds.Contains(selected.Record.Id, StringComparer.Ordinal)).Take(PageSize))
+                    {
+                        <details class="historical-entry">
+                            <summary>@T("Linked constitutional change") · @T(transition.Record.Name)</summary>
+                            <p>@transition.Record.Date.DisplayText · @Timing(transition.Timing)</p>
+                            @Transition(transition.Record)
+                        </details>
+                    }
+                    <a class="text-link" href="@IncidentLocation(selected.Record.Id)">@T("Open the event and related records")</a>
+                </article>
+            }
+
+            <label class="museum-section-control">@T("Explore the records")
+                <select @bind="Section" @bind:after="ResetPage">
+                    <option value="@MuseumSection.Institutions">@T("Institutions and authorities")</option>
+                    <option value="@MuseumSection.Timeline">@T("Historical timeline")</option>
+                    <option value="@MuseumSection.Evolution">@T("Constitutional evolution")</option>
+                    <option value="@MuseumSection.Relationships">@T("Historical relationships")</option>
+                    <option value="@MuseumSection.Geography">@T("Recorded incident locations")</option>
+                </select>
+            </label>
+
+            @switch (Section)
+            {
+                case MuseumSection.Institutions:
+                    @foreach (var (period, timing) in PageOf(Snapshot.Periods))
+                    {
+                        <article class="museum-period" @key="period.Id">
+                            <header>
+                                <span class="evidence-pill">@T(period.Evidence.EvidenceStatus)</span>
+                                <h3>@T(period.Name)</h3>
+                                <p>@T(period.Arrangement) · @Timing(timing)</p>
+                                <dl class="museum-transition">
+                                    <dt>@T("Recorded start")</dt><dd>@period.Start.DisplayText</dd>
+                                    <dt>@T("Recorded end boundary")</dt><dd>@(period.EndExclusive?.DisplayText ?? T("Unknown"))</dd>
+                                </dl>
+                                <details><summary>@T("Sources and evidence")</summary><HistoricalEvidence Evidence="period.Evidence" /></details>
+                            </header>
+                            <div class="museum-branches">
+                                @ClaimList("Institutions", period.Institutions)
+                                @ClaimList("Recorded leadership", period.Leadership)
+                            </div>
+                        </article>
+                    }
+                    break;
+                case MuseumSection.Timeline:
+                    <ol class="museum-timeline" start="@((Page - 1) * PageSize + 1)">
+                        @foreach (var (incident, timing) in PageOf(Snapshot.Incidents))
+                        {
+                            <li @key="incident.Id">
+                                <span class="museum-date">@incident.Date.DisplayText</span>
+                                <div>
+                                    <a class="text-link" aria-current="@(incident.Id == Selection.Event ? "true" : null)"
+                                       href="@((Selection with { Event = incident.Id }).Location())">@T(incident.Title)</a>
+                                    <p class="muted">@T(incident.Evidence.EvidenceStatus) · @Timing(timing)</p>
+                                    @if (HistoricalTime.NavigationDate(incident.Date) is { } date && date != Snapshot.At)
+                                    {
+                                        <a href="@((Selection with { At = date, Event = incident.Id }).Location())">@T("Explore {0}", date)</a>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    break;
+                case MuseumSection.Evolution:
+                    <ol class="museum-timeline" start="@((Page - 1) * PageSize + 1)">
+                        @foreach (var transition in PageOf(Transitions))
+                        {
+                            <li @key="transition.Id">
+                                <span class="museum-date">@transition.Date.DisplayText</span>
+                                <div>
+                                    <details>
+                                        <summary>@T(transition.Name) · @TransitionTiming(transition)</summary>
+                                        @Transition(transition)
+                                    </details>
+                                    @if (HistoricalTime.NavigationDate(transition.Date) is { } date && date != Snapshot.At)
+                                    {
+                                        <a href="@((Selection with { At = date, Event = null }).Location())">@T("Explore {0}", date)</a>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    break;
+                case MuseumSection.Relationships:
+                    @if (Data.HasHistoricalGraph)
+                    {
+                        var node = Selection.Event is { } id ? $"Incident:{id}" : $"Country:{Snapshot.CountryId}";
+                        <p><a class="text-link" href="@GraphLocation(node)">@T("Explore the relationship graph")</a></p>
+                    }
+                    @foreach (var (edge, timing) in PageOf(Snapshot.Relationships))
+                    {
+                        var relation = edge.Relationship!;
+                        <details class="historical-entry museum-relationship" @key="edge.Id">
+                            <summary>@edge.From.Name → @edge.To.Name · @T(edge.Type) · @T(relation.Evidence.EvidenceStatus)</summary>
+                            <p>@relation.Period.DisplayText · @Timing(timing) · @T(relation.Basis)</p>
+                            <p>@relation.Attribution</p>
+                            <HistoricalEvidence Evidence="relation.Evidence" />
+                            @if (Data.HasHistoricalGraph)
+                            {
+                                <a class="text-link" href="@GraphLocation(edge.From.Reference.ToString())">@T("Explore the relationship graph")</a>
+                            }
+                        </details>
+                    }
+                    break;
+                case MuseumSection.Geography:
+                    <p>@T("Locations refer to recorded incidents. Historical boundaries are unknown.")</p>
+                    @if (Data.HasTerritorialRegistry)
+                    {
+                        <p><a class="text-link" href="@($"registry?at={Snapshot.At}")">@T("Open the Territorial Registry")</a></p>
+                    }
+                    <ul class="plain-list registry-periods">
+                        @foreach (var (place, timing) in PageOf(Snapshot.IncidentLocations))
+                        {
+                            <li @key="(place.IncidentId, place.GeographyId)">
+                                <strong>@place.Name</strong>
+                                <p>@place.Date.DisplayText · @Timing(timing)</p>
+                                <a href="@IncidentLocation(place.IncidentId)">@place.IncidentId</a>
+                                @if (Sources.GetValueOrDefault(place.SourceId) is { } source)
+                                {
+                                    <a href="@source.Url" lang="@source.Language" rel="noopener noreferrer">@source.Title</a>
+                                }
+                                @if (Data.HasTerritorialRegistry && HistoricalTime.NavigationDate(place.Date) is { } locationDate)
+                                {
+                                    <a class="text-link" href="@($"registry?area={place.FeatureId}&at={locationDate}")">@T("Show area in the Territorial Registry")</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    break;
+            }
+        </CascadingValue>
+        @if (Count == 0 && Section != MuseumSection.Institutions)
+        {
+            <p role="status">@T(Section == MuseumSection.Relationships && !Snapshot.Coverage.HasRelationshipRecords
+                ? "No sourced relationships are recorded for this country." : "No records for this selection.")</p>
+        }
+        @if (Count > PageSize)
+        {
+            <RecordPager Label="Historical record pages" Page="Page" Count="Count" Size="PageSize" PageChanged="value => Page = value" />
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HistoricalCompilation Snapshot { get; set; } = null!;
+    [Parameter, EditorRequired] public HistoricalCompilerInput Input { get; set; } = null!;
+    [Parameter, EditorRequired] public string Country { get; set; } = "";
+    [Parameter, EditorRequired] public MuseumSelection Selection { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private enum MuseumSection { Institutions, Timeline, Evolution, Relationships, Geography }
+    private const int PageSize = 10;
+    private MuseumSection Section;
+    private int Page = 1;
+    private IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources = new Dictionary<string, PublishedSourceExcerpt>();
+    private IReadOnlyDictionary<string, HistoricalPeriod> Periods = new Dictionary<string, HistoricalPeriod>();
+    private IReadOnlyDictionary<string, CompilationTiming> TransitionTimings = new Dictionary<string, CompilationTiming>();
+    private HistoricalTransition[] Transitions = [];
+    private CompiledRecord<HistoricalObservation>? SelectedEvent;
+    private int Count => Section switch
+    {
+        MuseumSection.Institutions => Snapshot.Periods.Count,
+        MuseumSection.Timeline => Snapshot.Incidents.Count,
+        MuseumSection.Evolution => Transitions.Length,
+        MuseumSection.Relationships => Snapshot.Relationships.Count,
+        _ => Snapshot.IncidentLocations.Count
+    };
+
+    protected override void OnInitialized()
+    {
+        // The component is keyed by selection, including its selected event.
+        Sources = Input.Sources.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        Periods = Input.History.Periods.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        TransitionTimings = Snapshot.Transitions.ToDictionary(item => item.Record.Id, item => item.Timing, StringComparer.Ordinal);
+        Transitions = Input.History.Transitions.OrderBy(item => HistoricalTime.Bounds(item.Date)?.First ?? int.MaxValue)
+            .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray();
+        SelectedEvent = Snapshot.Incidents.FirstOrDefault(item => item.Record.Id == Selection.Event);
+    }
+
+    private IEnumerable<T> PageOf<T>(IReadOnlyList<T> rows) => rows.Skip((Page - 1) * PageSize).Take(PageSize);
+    private void ResetPage() => Page = 1;
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+    private string Timing(CompilationTiming timing) => T(HistoricalCompilationResult.TimingLabel(timing));
+    private string TransitionTiming(HistoricalTransition transition) => TransitionTimings.TryGetValue(transition.Id, out var timing)
+        ? Timing(timing) : T("After the selection");
+    private static string GraphLocation(string node) => $"history/graph?node={Uri.EscapeDataString(node)}";
+    private static string IncidentLocation(string id) => $"incident/{Uri.EscapeDataString(id)}?view=history";
+    private string PeriodName(string? id) => id is not null && Periods.TryGetValue(id, out var period) ? T(period.Name) : T("Unknown");
+
+    private RenderFragment Transition(HistoricalTransition transition) => @<div>
+        <dl class="museum-transition">
+            <dt>@T("Earlier arrangement")</dt><dd>@PeriodName(transition.FromPeriodId)</dd>
+            <dt>@T("Later arrangement")</dt><dd>@PeriodName(transition.ToPeriodId)</dd>
+        </dl>
+        <HistoricalEvidence Evidence="transition.Evidence" />
+        @if (transition.IncidentIds.Count > 0)
+        {
+            <ul aria-label="@T("Related incidents")">
+                @foreach (var id in transition.IncidentIds.Take(PageSize))
+                {
+                    <li><a href="@IncidentLocation(id)">@id</a></li>
+                }
+            </ul>
+        }
+    </div>;
+
+    private RenderFragment ClaimList(string heading, IReadOnlyList<HistoricalClaim> claims) => @<section>
+        <h4>@T(heading)</h4>
+        @if (claims.Count == 0)
+        {
+            <p>@T("Unknown")</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var claim in claims)
+                {
+                    <li><details><summary>@T(claim.Name) · @T(claim.Evidence.EvidenceStatus)</summary><HistoricalEvidence Evidence="claim.Evidence" /></details></li>
+                }
+            </ul>
+        }
+    </section>;
+}

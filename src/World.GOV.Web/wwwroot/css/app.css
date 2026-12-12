@@ -218,6 +218,57 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .timeline-panel { padding-bottom: 8px; }
 .historical-results { display: grid; gap: 18px; margin-top: 20px; }
 .historical-comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+
+.museum-intro {
+    padding: clamp(24px, 5vw, 58px);
+    border-radius: 14px;
+    background: linear-gradient(120deg, #173b57, #103d3b);
+    color: #e9f4f4;
+}
+.museum-intro h1 { margin: 0 0 12px; color: white; font-size: clamp(2.2rem, 5vw, 3.8rem); }
+.museum-intro p { max-width: 46ch; font-size: 1.15rem; }
+.museum-intro a { color: #d3faf2; }
+.museum-filters, .museum-exhibits, .museum-comparison, .museum-selection-links { margin-block: 20px; }
+.museum-filters .government-filters { margin: 0; }
+.museum-filters p:last-child { margin-block: 10px 0; }
+.museum-selection-links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.museum-cards, .museum-changes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+    gap: 14px;
+    padding: 0;
+}
+.museum-cards article { border-block-start: 4px solid #347a72; }
+.museum-cards article p:last-child { margin-bottom: 0; }
+.museum-snapshot, .museum-comparison { min-width: 0; overflow-wrap: anywhere; }
+.museum-featured { margin-block: 16px 24px; padding: 16px; border-inline-start: 4px solid #347a72; background: #edf6f3; }
+.museum-featured h3 { margin-top: 4px; }
+.museum-section-control { display: grid; gap: 5px; width: min(100%, 370px); margin-block: 20px 14px; font-weight: 700; }
+.museum-section-control select { min-width: 0; min-height: 44px; padding: 6px; border: 1px solid #98aab6; border-radius: 5px; background: white; color: var(--ink); }
+.museum-period { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.museum-period > header { padding: 14px; border-radius: 6px; background: #eaf3f5; }
+.museum-period > header h3 { margin: 8px 0; }
+.museum-branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; }
+.museum-branches section { position: relative; margin-top: 16px; padding: 12px; border: 1px solid #aebfc8; border-radius: 6px; background: white; }
+.museum-branches section::before { position: absolute; inset-inline-start: 24px; top: -17px; width: 2px; height: 16px; background: #819ba6; content: ""; }
+.museum-branches h4 { margin: 0 0 8px; }
+.museum-branches ul { padding-inline-start: 20px; }
+.museum-branches li + li { margin-top: 6px; }
+.museum-timeline { margin: 0; padding-inline-start: 24px; }
+.museum-timeline li { padding: 10px 12px; border-inline-start: 2px solid #88b0ab; border-block-end: 1px solid var(--line); }
+.museum-timeline li::marker { color: #27645c; }
+.museum-timeline p { margin: 2px 0; }
+.museum-timeline a { display: inline-block; padding-block: 4px; }
+.museum-timeline summary { padding-block: 4px; }
+.museum-date { display: block; color: #385968; font-variant-numeric: tabular-nums; }
+.museum-transition dt, .museum-changes dt { font-weight: 700; }
+.museum-transition dd, .museum-changes dd { margin-inline-start: 0; margin-bottom: 6px; }
+.museum-changes { padding-inline-start: 24px; }
+.museum-changes li { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.museum-changes li > p { margin: 0; }
+.museum-changes h3 { margin-block: 4px 10px; font-size: 1rem; }
+.museum-changes dl { margin: 0; }
+.museum-view-switch { flex-wrap: wrap; }
 .historical-result { min-width: 0; overflow-wrap: anywhere; }
 .historical-panel { margin-block: 16px; }
 .historical-entry + .historical-entry { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }

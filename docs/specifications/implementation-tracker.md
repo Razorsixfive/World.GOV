@@ -1,6 +1,6 @@
 # World.GOV implementation tracker
 
-**Revision 5 continuation** · Revision 5.3 is locally verified. The [Revision 5 implementation tracker](revision-5-tracker.md) records its evidence and the planned [Revision 5.4 handoff](revision-5.4-handoff.md). This page retains the Revision 4 verification record.
+**Revision 5 continuation** · Revision 5.4 is locally verified. The [Revision 5 implementation tracker](revision-5-tracker.md) records its evidence and the planned [Revision 5.5 handoff](revision-5.5-handoff.md). This page retains the Revision 4 verification record.
 
 **Current state, 3 December 2026** · Revisions 4.1 through 4.13 are implemented and the final candidate is locally verified on Windows and Debian. The consolidated report records the acceptance evidence, limitations and operator handoff. [Final implementation report](revision-4.13-implementation.md)
 

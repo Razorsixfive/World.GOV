@@ -46,6 +46,8 @@ The static portal loads a small overview summary and reads country records, sear
 
 The Historical Compiler builds sourced snapshots for a country and date. Compare dates or countries in the portal or CLI. Virtual Git exposes historical observations and reviewed relationship metaphors through read-only commands. [Historical Compiler guide](docs/historical-compiler.md)
 
+The Historical Museum brings dated timelines, constitutional change, institutional diagrams and sourced places into one visitor view. Open an exhibit or compare two dates or countries. [Historical Museum guide](docs/historical-museum.md)
+
 The consolidated Revision 4 report records the local release candidate, acceptance evidence and remaining operator actions. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
 
 If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.

@@ -1,0 +1,213 @@
+@page "/museum"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Historical Museum") · World.GOV</PageTitle>
+
+<header class="museum-intro">
+    <h1>@T("Historical Museum")</h1>
+    <p>@T("Explore how institutions changed through dated records and the evidence behind them.")</p>
+    <a class="text-link" href="history">@T("Browse the full timeline")</a>
+</header>
+
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else if (!Data.HasHistoricalCompiler && Data.Manifest is not null)
+{
+    <p role="status" class="notice notice-info">@T("Museum snapshots are unavailable in this publication.")</p>
+}
+
+@if (Countries.Length > 0)
+{
+    <form class="panel museum-filters" aria-label="@T("Historical date selection")" @onsubmit="Apply" @onsubmit:preventDefault>
+        <div class="government-filters">
+            <label>@T("Country")
+                <select @bind="SelectedCountry" required>
+                    <option value="">@T("Choose a country")</option>
+                    @foreach (var country in Countries)
+                    {
+                        <option value="@country.Id">@country.DisplayName</option>
+                    }
+                </select>
+            </label>
+            <label>@T("Year or date") <input @bind="SelectedDate" maxlength="11" placeholder="1849-06-05" required aria-describedby="museum-date-format" /></label>
+            <label>@T("Compare with (optional)") <input @bind="SelectedComparison" maxlength="11" placeholder="1850" aria-describedby="museum-date-format" /></label>
+            <label>@T("Comparison country")
+                <select @bind="SelectedPeer">
+                    <option value="">@T("Same country")</option>
+                    @foreach (var country in Countries)
+                    {
+                        <option value="@country.Id">@country.DisplayName</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button button-primary">@T("Explore selection")</button>
+        </div>
+        <p id="museum-date-format" class="muted">@T("Enter YYYY or YYYY-MM-DD. For BCE, use a minus sign, for example -0600. The year zero is excluded.")</p>
+        @if (FormError is not null)
+        {
+            <p role="alert" class="notice notice-info">@T(FormError)</p>
+        }
+    </form>
+
+    @if (!Loading && !Failed && Message is not null)
+    {
+        <p role="status" class="notice notice-info">@T(Message)</p>
+    }
+
+    @if (!Loading && !Failed && Selection is { } selected && Current is { } current)
+    {
+        <p class="museum-selection-links"><a class="text-link" href="@selected.CompilerLocation()">@T("Open the historical compiler for this selection")</a> <a class="text-link" href="museum">@T("All exhibits")</a></p>
+        @if (Comparison is { } comparison)
+        {
+            <MuseumComparison @key="selected" Comparison="comparison" />
+        }
+        <div class="@(Peer is null ? "historical-results" : "historical-results historical-comparison")">
+            <MuseumSnapshot @key="(selected, 0)" Snapshot="current" Input="CurrentInput!" Country="@CountryName(current.CountryId)" Selection="selected" />
+            @if (Peer is { } peer)
+            {
+                var reverse = new MuseumSelection(peer.CountryId, peer.At, current.At, current.CountryId == peer.CountryId ? null : current.CountryId);
+                <MuseumSnapshot @key="(selected, 1)" Snapshot="peer" Input="PeerInput!" Country="@CountryName(peer.CountryId)" Selection="reverse" />
+            }
+        </div>
+    }
+
+    @if (!Loading && Current is null && Exhibits.Any(Available))
+    {
+        <section class="museum-exhibits">
+            <h2>@T("Curated exhibits")</h2>
+            <div class="museum-cards">
+                @foreach (var exhibit in Exhibits.Where(Available))
+                {
+                    <article class="panel">
+                        <p class="muted">@CountryName(exhibit.Selection.Country) · @exhibit.Selection.At</p>
+                        <h3><a href="@($"museum?exhibit={exhibit.Id}")">@T(exhibit.Title)</a></h3>
+                        <p>@T(exhibit.Achievement ? "Documented reform" : "Constitutional comparison")</p>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "at")] public string? DateQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "compare")] public string? ComparisonQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "with")] public string? PeerQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "event")] public string? EventQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "exhibit")] public string? ExhibitQuery { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+
+    private sealed record Exhibit(string Id, string Title, MuseumSelection Selection, bool Achievement = false);
+    private static readonly Exhibit[] Exhibits =
+    [
+        new("june-constitution", "The June Constitution", new("DK", "1849-06-05", "1849-06-04", Event: "DK-1849-001")),
+        new("voting-rights-1915", "The 1915 Constitutional Reform", new("DK", "1915-06-05", Event: "DK-1915-001"), Achievement: true),
+        new("german-reunification", "German Reunification", new("DE", "1990-10-03", "1990-10-02", Event: "DE-1990-001"))
+    ];
+
+    private PublishedCountry[] Countries = [];
+    private string SelectedCountry = "", SelectedDate = "", SelectedComparison = "", SelectedPeer = "";
+    private string? FormError, Message;
+    private MuseumSelection? Selection;
+    private HistoricalCompilation? Current, Peer;
+    private HistoricalCompilerInput? CurrentInput, PeerInput;
+    private HistoricalCompilationComparison? Comparison;
+    protected override string RequestKey => Navigation.Uri.Split('#')[0];
+
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+    private bool Available(Exhibit exhibit) => Countries.Any(country => country.Id == exhibit.Selection.Country);
+    private string CountryName(string id) => Countries.FirstOrDefault(country => country.Id == id)?.DisplayName ?? id;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Comparison = null;
+        Current = Peer = null;
+        CurrentInput = PeerInput = null;
+        Selection = null;
+        FormError = Message = null;
+        if (!Data.HasHistoricalCompiler)
+        {
+            Countries = [];
+            return;
+        }
+
+        var countries = await Data.GetCountriesAsync(token);
+        token.ThrowIfCancellationRequested();
+        Countries = countries;
+        var exhibit = Exhibits.FirstOrDefault(item => item.Id == ExhibitQuery && Available(item));
+        var country = countries.FirstOrDefault(item => item.Id.Equals(exhibit?.Selection.Country ?? CountryQuery, StringComparison.OrdinalIgnoreCase));
+        var peer = countries.FirstOrDefault(item => item.Id.Equals(PeerQuery, StringComparison.OrdinalIgnoreCase));
+        SelectedCountry = country?.Id ?? "";
+        SelectedDate = exhibit?.Selection.At ?? DateQuery ?? "";
+        SelectedComparison = exhibit?.Selection.Compare ?? ComparisonQuery ?? "";
+        SelectedPeer = peer?.Id ?? "";
+        if (ExhibitQuery is not null && (exhibit is null ||
+            CountryQuery is not null || DateQuery is not null || ComparisonQuery is not null || PeerQuery is not null || EventQuery is not null))
+        {
+            Message = "This exhibit is unavailable.";
+            return;
+        }
+        if (exhibit is null && CountryQuery is null && DateQuery is null && ComparisonQuery is null && PeerQuery is null && EventQuery is null)
+            return;
+        if (country is null || PeerQuery is not null && peer is null)
+        {
+            Message = "Choose a country from the registry.";
+            return;
+        }
+        if (!HistoricalQuery.TryParse(SelectedDate, out var from) ||
+            !TryComparison(SelectedComparison, SelectedPeer, out var to))
+        {
+            Message = "Enter a valid year or date for each selection.";
+            return;
+        }
+
+        var left = Data.GetCompilerInputAsync(country.Id, token);
+        var right = peer is null || peer.Id == country.Id ? left : Data.GetCompilerInputAsync(peer.Id, token);
+        await Task.WhenAll(left, right);
+        token.ThrowIfCancellationRequested();
+        if (await left is not { } input || await right is not { } other)
+        {
+            Message = "This publication has no compiler dataset for the selected country.";
+            return;
+        }
+
+        CurrentInput = input;
+        PeerInput = other;
+        if (to is null)
+            Current = HistoricalCompiler.Compile(input, from);
+        else
+        {
+            Comparison = HistoricalCompiler.Compare(input, from, other, to);
+            Current = Comparison.From;
+            Peer = Comparison.To;
+        }
+        var eventId = exhibit?.Selection.Event ?? EventQuery;
+        var selectedEvent = Current.Incidents.FirstOrDefault(item => item.Record.Id.Equals(eventId, StringComparison.OrdinalIgnoreCase));
+        Selection = new(country.Id, from.ToString(), to?.ToString(), peer?.Id, selectedEvent?.Record.Id);
+        if (eventId is not null && selectedEvent is null && !Current.Coverage.ResourceLimit)
+            Message = "The event is outside this selection’s recorded coverage.";
+    }
+
+    private static bool TryComparison(string date, string peer, out HistoricalQuery? query)
+    {
+        query = null;
+        return date.Length == 0 && peer.Length == 0 || HistoricalQuery.TryParse(date, out query);
+    }
+
+    private void Apply()
+    {
+        FormError = null;
+        if (!HistoricalQuery.TryParse(SelectedDate.Trim(), out var at) ||
+            !TryComparison(SelectedComparison.Trim(), SelectedPeer, out var to))
+        {
+            FormError = "Enter a valid year or date for each selection.";
+            return;
+        }
+        Navigation.NavigateTo(new MuseumSelection(SelectedCountry, at.ToString(), to?.ToString(),
+            SelectedPeer.Length == 0 ? null : SelectedPeer).Location());
+    }
+}

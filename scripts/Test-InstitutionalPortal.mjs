@@ -313,10 +313,45 @@ async function check() {
             }
         }, ["manifest.json", ...datasets.filter(path => path === `history/${country}.json`)]);
         if (hasCompiler) {
+            await route("museumLanding", async () => {
+                await navigate("museum");
+                await waitFor("document.querySelector('.museum-filters select option[value=QAA]')");
+            }, ["manifest.json"]);
+            await route("museumDiagram", async () => {
+                await navigate("museum?country=QAA&at=1400-05-01");
+                await waitFor(`document.querySelector('.museum-period .museum-branches') &&
+                    document.querySelector('.museum-period h3').textContent === 'Synthetic later period'`);
+            }, ["manifest.json", compilerData("QAA")]);
+            const museumSection = ".museum-section-control select";
+            await route("museumTimeline", async () => {
+                await field(museumSection, "Timeline");
+                await waitFor("document.querySelector('.museum-timeline li a')");
+                assert.ok(await evaluate("document.querySelectorAll('.museum-timeline > li').length <= 10"));
+            }, []);
+            await route("museumGeography", async () => {
+                await field(museumSection, "Geography");
+                await waitFor("document.querySelector('.museum-snapshot a[href=\"registry?area=XAA&at=-0600\"]')");
+                assert.ok(await evaluate("!document.querySelector('.registry-canvas')"));
+            }, []);
+            await route("museumComparison", async () => {
+                await navigate("museum?country=QAA&at=1400-05-01&compare=0900&with=QAB");
+                await waitFor("document.querySelectorAll('.museum-snapshot').length === 2 && document.querySelector('.museum-changes li')");
+            }, ["manifest.json", compilerData("QAB")]);
+            await field(museumSection, "Relationships");
+            await waitFor(`Array.from(document.querySelectorAll('.museum-relationship summary'))
+                .some(node => node.textContent.includes('Disputed'))`);
+            const dispute = await evaluate(`(() => {
+                const row = Array.from(document.querySelectorAll('.museum-relationship')).find(node => node.querySelector('summary').textContent.includes('Disputed'));
+                row.open = true;
+                return { text: row.textContent, sources: row.querySelectorAll('.historical-sources a').length };
+            })()`);
+            assert.match(dispute.text, /Timing unknown.*Two invented accounts disagree/s);
+            assert.equal(dispute.sources, 2);
+            assert.ok(await evaluate(`document.documentElement.scrollWidth <= ${viewport[0] + 1}`), "The museum overflows.");
             await route("compilerComparison", async () => {
                 await navigate(compilerRoute(country, "0900") + "&compare=1400-05-01");
                 await waitFor("document.querySelectorAll('.compiler-result').length === 2");
-            }, ["manifest.json", compilerData(country)]);
+            }, ["manifest.json"]);
             await route("compilerRelationships", async () => {
                 await field(".compiler-result select", "Relationships");
                 await waitFor("document.querySelector('.compiler-result details')");
@@ -480,7 +515,9 @@ async function check() {
         .map(id => "government/cases/" + id);
     const routes = ["", "start", "countries", "country/DK", "country/DE", "history", ...historyRoutes, "incidents",
         ...(graphIndex ? [graphRoute("Incident:DE-1990-001")] : []),
-        ...(hasCompiler ? [compilerRoute("DK", "1849-06-05"), compilerRoute("DE", "1949-05-23") + "&compare=1990-10-03"] : []),
+        ...(hasCompiler ? [compilerRoute("DK", "1849-06-05"), compilerRoute("DE", "1949-05-23") + "&compare=1990-10-03",
+            "museum", "museum?exhibit=june-constitution", "museum?exhibit=voting-rights-1915",
+            "museum?country=DE&at=1990-10-03&compare=1849-06-05&with=DK", "incident/DK-1915-001?view=history"] : []),
         ...registryRoutes, ...(canonicalPages ? ["incident/DE-1989-001"] : []),
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
@@ -669,9 +706,9 @@ async function check() {
                 await waitFor("location.pathname.endsWith('/incident/DE-1949-001')");
             }
             if (route.startsWith("incident/DK-")) {
-                await open(".view-switch button:last-child");
-                await waitFor("document.querySelector('.view-switch button:last-child').classList.contains('selected')");
-                audit(await evaluate("document.querySelector('.view-switch button:last-child').getAttribute('aria-pressed') === 'true'"), "Missing selected state: " + route);
+                await open(".view-switch button[lang=en]");
+                await waitFor("document.querySelector('.view-switch button[lang=en]').classList.contains('selected')");
+                audit(await evaluate("document.querySelector('.view-switch button[lang=en]').getAttribute('aria-pressed') === 'true'"), "Missing selected state: " + route);
                 audit(await evaluate("!!document.querySelector('.developer-panel[lang=en][dir=ltr] .diagnostic-box')"),
                     "Developer diagnostics lost their English language boundary: " + route);
                 await checkWidths(route, locale, "developer");
@@ -681,6 +718,94 @@ async function check() {
     }
     if (canonicalPages) {
         if (hasCompiler) {
+            const museumRoute = "museum?exhibit=june-constitution";
+            fixtureMode = "invalid-compiler";
+            await go(museumRoute);
+            await waitFor("document.querySelector('main [role=alert] button')");
+            fixtureMode = "";
+            await open("main [role=alert] button");
+            await waitFor("document.querySelectorAll('.museum-snapshot').length === 2");
+            fixtureMode = "legacy-compiler";
+            const legacyStart = received.length;
+            await go(museumRoute);
+            await waitFor("/snapshots are unavailable|øjebliksbilleder er ikke tilgængelige/.test(document.querySelector('main [role=status]')?.textContent)");
+            audit(!dataPathsSince(legacyStart).includes(compilerData("DK")), "Older publication requested a museum snapshot");
+            fixtureMode = "";
+
+            for (const [locale, title] of [["en-US", "Historical Museum"], ["da-DK", "Historisk museum"]]) {
+                await dimensions(390, 844);
+                const start = received.length;
+                await go(museumRoute);
+                await field("#site-language", locale);
+                await waitFor(`document.querySelector('main h1').textContent === ${JSON.stringify(title)} &&
+                    document.querySelector('.museum-featured .historical-sources a') && document.querySelector('.museum-branches')`);
+                audit(JSON.stringify(dataPathsSince(start)) === JSON.stringify(
+                    ["catalog/countries.json", compilerData("DK"), "locales/index.json", "manifest.json"].sort()),
+                    "Museum exhibit requested unrelated data");
+                audit(await evaluate("document.querySelector('.museum-branches').textContent.includes('Rigsdag')"), "Museum omitted a recorded institution");
+                const { nodes } = await command("Accessibility.getFullAXTree");
+                audit(nodes.some(node => node.role?.value === "combobox" && /Explore the records|Udforsk optegnelserne/.test(node.name?.value)),
+                    "Museum record views are absent from the accessibility tree");
+                audit(nodes.some(node => node.role?.value === "DisclosureTriangle" && /Rigsdag/.test(node.name?.value)),
+                    "The institutional diagram's claim is missing from the accessibility tree");
+                await evaluate("document.querySelector('.museum-featured summary').focus()");
+                await enter();
+                await waitFor("document.querySelector('.museum-featured details[open] .historical-sources a')");
+                audit(await evaluate(`Array.from(document.querySelectorAll('.museum-changes details .historical-sources a')).every(a => a.protocol === 'https:') &&
+                    document.querySelectorAll('.museum-changes details .historical-sources a').length > 0`),
+                    "Museum comparison lost its source links");
+                await field(".museum-section-control select", "Evolution");
+                await waitFor("document.querySelector('.museum-timeline li')");
+                await field(".museum-section-control select", "Timeline");
+                await waitFor("document.querySelector('.museum-timeline a[aria-current=true]')");
+                await checkWidths(museumRoute, locale, "timeline and expanded evidence");
+                await dimensions(390, 844);
+                await open(".museum-timeline li a[href*='event=']");
+                await waitFor("new URLSearchParams(location.search).has('event') && document.querySelector('.museum-featured')");
+                await evaluate("history.back()");
+                await waitFor("new URLSearchParams(location.search).has('exhibit') && document.querySelector('.museum-featured')");
+                await open(".museum-featured a[href$='?view=history']");
+                await waitFor("document.querySelector('.museum-view-switch') && document.querySelector('.sources-panel a')");
+                audit(await evaluate("!document.querySelector('.public-note, .diagnostic-box, .archive-dossier')"),
+                    "Museum incident showed fictional material before a view was selected");
+                await open(".museum-view-switch button[lang=en]");
+                await waitFor("document.querySelector('.diagnostic-box')");
+                audit(await evaluate("document.querySelector('.diagnostic-box').closest('[lang=en]') !== null"), "Developer output lost its English boundary");
+                await open(".museum-view-switch button:last-child");
+                await waitFor("document.querySelector('.public-note') && !document.querySelector('.diagnostic-box')");
+                await open(".museum-view-switch button:first-child");
+                await waitFor("!document.querySelector('.public-note') && document.querySelector('.fact-panel')");
+
+                await go("museum?exhibit=voting-rights-1915");
+                await waitFor(`document.querySelector('.museum-featured h3')?.textContent === ${JSON.stringify(locale === "en-US"
+                    ? "The 1915 Constitutional Reform" : "Grundlovsændringen i 1915")}`);
+                await open(".museum-featured a[href$='?view=history']");
+                await waitFor("document.querySelector('.related-list a[href=\"incident/DK-1953-001?view=history\"]')");
+
+                await go("museum?country=DE&at=1949-05-23&compare=1850&with=DK");
+                await waitFor("document.querySelectorAll('.museum-snapshot').length === 2");
+                await field(".museum-section-control select", "Geography");
+                await waitFor("document.querySelector('.museum-snapshot a[href=\"registry?area=DEU&at=1949-05-23\"]')");
+                audit(await evaluate(`document.querySelector('.museum-snapshot .registry-periods').textContent.includes('Bonn') &&
+                    !document.querySelector('.registry-canvas')`), "Museum geography replaced the sourced place with a map");
+                audit(await evaluate(`document.querySelector('.museum-selection-links a').getAttribute('href') ===
+                    'history/compiler?country=DE&at=1949-05-23&compare=1850&with=DK'`), "Museum lost the comparison in its compiler link");
+            }
+            await go("museum?country=DK&at=1849&event=DK-1915-001");
+            await waitFor("/outside this selection|ligger uden for/.test(document.querySelector('main > [role=status]')?.textContent)");
+            audit(await evaluate("!document.querySelector('.museum-featured')"), "Museum presented an event after the selected interval");
+            await go("museum?country=DK&at=-0600");
+            await waitFor("/Government arrangement unknown|Styreformen er ukendt/.test(document.querySelector('.museum-snapshot')?.textContent)");
+            await go("museum?country=DK&at=0000");
+            await waitFor("/Enter a valid year|Indtast et gyldigt år/.test(document.querySelector('main > [role=status]')?.textContent)");
+            await go("museum");
+            await field(".museum-filters select", "DE");
+            await field(".museum-filters input", "1990-10-03");
+            await evaluate("document.querySelector('.museum-filters button').focus()");
+            await enter();
+            await waitFor("new URLSearchParams(location.search).get('at') === '1990-10-03' && document.querySelector('.museum-period')");
+            console.log("Historical Museum journeys passed in English and Danish.");
+
             fixtureMode = "invalid-compiler";
             await go(compilerRoute("DK", "1849-06-05"));
             await waitFor("document.querySelector('main [role=alert] button')");

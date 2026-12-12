@@ -19,6 +19,7 @@ The version 1 portal loaded historical incidents, virtual commits and diagnostic
 | Incident explorer | `catalog/incidents.json` supplies the date, country membership, filters, titles and searchable factual summaries. Filter results are computed once for each change and shown eight per page. |
 | Historical timeline | `catalog/timeline.json` supplies dated event membership, regions, localized titles and English simulation output. Shared events retain their linked perspectives and the timeline renders up to 24 event groups per page. |
 | Historical state | The selected country's incidents, evidence and advertised history sidecar supply the existing Core projection. A country list without a selection reads metadata only. |
+| Historical Museum | The landing reads the country directory. A dated view or comparison uses up to two bounded compiler files with local section changes and pagination. [Museum ADR](ADR-016-historical-museum.md) |
 | Build and standards | The build console reads the build result, module metadata and the diagnostic preview with counts. The standards route reads its index and the selected document. |
 | Territorial Registry | The registry reads its optional area index and modern geometry. A selected country can read its advertised history sidecar. The map module loads from the registry page. [Territorial Registry ADR](ADR-010-territorial-registry.md) |
 

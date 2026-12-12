@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Revision 5.4 adds the bilingual Historical Museum with shareable exhibits, dated timelines and comparisons, accessible institutional diagrams and source-backed locations. Museum incident links open a historical-first view with optional Developer and Satire views. [Historical Museum guide](docs/historical-museum.md)
+
 - Revision 5.3 adds the Historical Compiler, evidence-preserving snapshots and comparisons, and read-only virtual historical operations. The compiler runs in the CLI and the bilingual static portal. [Historical Compiler guide](docs/historical-compiler.md)
 
 - Revision 4.13 adds the documented opening of the Bornholmer Straße border crossing on 9 November 1989, with two German-language sources and a link to the distinct 1990 reunification record. The Danish interface displays the English source text for the new entry. [Final implementation report](docs/specifications/revision-4.13-implementation.md)

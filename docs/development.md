@@ -92,6 +92,8 @@ Remove-Item Env:WORLDGOV_BROWSER_CONSTRAINED
 
 The standard run uses a 1440 × 900 viewport. The constrained run uses 390 × 844, 60 ms network latency, 15 Mbps down, 5 Mbps up and 2× CPU slowdown. Keep prior exports and use the same fixture inputs when comparing revisions. The harness asserts route dependencies and records the manifest freshness request on navigation. Point it at a large government benchmark export to check that Cases and Reports fetch the next 100-record page on demand. [Revision 4.11 measurements](specifications/revision-4.11-implementation.md#browser-and-geography)
 
+For the Historical Museum, the scale harness measures the landing, a dated institutional diagram, the timeline, the geography list and a cross-country comparison. It checks that section changes reuse the selected compiler inputs and that the sourced geography list can be read without loading a map. [Museum measurements](specifications/revision-5.4-implementation.md#performance)
+
 The minimal fixture also includes a constitutional simulation linked to its synthetic period records. The [constitutional guide](constitutional-runtime.md) explains the reviewed scenarios and the local CLI.
 
 ## Verify the development server

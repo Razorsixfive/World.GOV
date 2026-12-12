@@ -53,6 +53,18 @@ public sealed partial class ContentPipelineTests
         await Assert.ThrowsAsync<InvalidDataException>(() => fresh.GetCompilerInputAsync("DE", default));
         File.WriteAllText(path, JsonSerializer.Serialize(germany with { CountryId = "DK" }, GraphJson));
         await Assert.ThrowsAsync<JsonException>(() => fresh.GetCompilerInputAsync("DE", default));
+        foreach (var (member, value) in new (string, JsonNode)[]
+        {
+            ("incidentIds", new JsonArray((JsonNode?)null)),
+            ("incidentIds", new JsonArray("DK-1849-001")),
+            ("toPeriodId", JsonValue.Create("DE-HIST-MISSING")!)
+        })
+        {
+            var broken = JsonNode.Parse(bytes)!;
+            broken["history"]!["transitions"]![0]![member] = value;
+            File.WriteAllText(path, broken.ToJsonString());
+            await Assert.ThrowsAsync<JsonException>(() => fresh.GetCompilerInputAsync("DE", default));
+        }
         File.WriteAllBytes(path, bytes);
         var published = (await fresh.GetCompilerInputAsync("DE", default))!;
         Assert.Equal(payload, JsonSerializer.Serialize(HistoricalCompiler.Compare(published, earlier, published, later), GraphJson));

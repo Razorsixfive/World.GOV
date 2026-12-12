@@ -5,6 +5,8 @@ namespace World.GOV.Web.Services;
 
 public sealed partial class PortalDataService
 {
+    public bool HasTerritorialRegistry => Advertises(PublishedTerritorialRegistry.DatasetPath);
+
     public bool HasRegistryGeometry => Advertises(PublishedTerritorialRegistry.GeometryPath);
 
     public async Task<PublishedTerritorialRegistry?> GetRegistryAsync(CancellationToken token)

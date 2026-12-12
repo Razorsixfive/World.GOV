@@ -5,13 +5,15 @@ namespace World.GOV.Web.Services;
 
 public sealed partial class PortalDataService
 {
+    public bool HasHistoricalCompiler => Advertises(HistoricalCompilerInput.Directory);
+
     public async Task<HistoricalCompilerInput?> GetCompilerInputAsync(string country, CancellationToken token)
     {
         if (!SafeCountryId(country)) throw new ArgumentException("Expected a country ID.", nameof(country));
         using var request = CancellationTokenSource.CreateLinkedTokenSource(token, PublicationLifetime);
         request.Token.ThrowIfCancellationRequested();
         var path = HistoricalCompilerInput.Path(country);
-        if (!Advertises(HistoricalCompilerInput.Directory) || !Manifest!.Countries.Contains(country, StringComparer.Ordinal))
+        if (!HasHistoricalCompiler || !Manifest!.Countries.Contains(country, StringComparer.Ordinal))
             return null;
         return await ReadBoundedAsync<HistoricalCompilerInput>(path, HistoricalCompilerInput.MaxBytes,
             item => ValidCompilerInput(item, country), request.Token);
@@ -55,6 +57,14 @@ public sealed partial class PortalDataService
             return false;
 
         var incidents = input.Incidents.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var periods = input.History.Periods.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        bool IncidentLinks(IReadOnlyList<string> ids) => ids.All(id => Text(id) && incidents.ContainsKey(id));
+        bool PeriodLink(string? id) => id is null || periods.Contains(id);
+        if (!input.History.Periods.All(item => IncidentLinks(item.IncidentIds)) ||
+            !input.History.Transitions.All(item => IncidentLinks(item.IncidentIds) && PeriodLink(item.FromPeriodId) &&
+                PeriodLink(item.ToPeriodId) && (item.FromPeriodId is null || item.FromPeriodId != item.ToPeriodId)))
+            return false;
+
         return input.Relationships.All(edge => edge is not null && Text(edge.Id) && Text(edge.Origin) && edge.LegacyLabel is null &&
                 ValidGraphNode(edge.From) && ValidGraphNode(edge.To) && edge.From.EntityEvidence is null && edge.To.EntityEvidence is null &&
                 edge.From.Countries.Concat(edge.To.Countries).Contains(country, StringComparer.Ordinal) &&
@@ -65,6 +75,7 @@ public sealed partial class PortalDataService
                 item.HasValidVirtualOperation()) &&
             input.Relationships.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() == input.Relationships.Count &&
             input.Locations.All(item => item is not null && Text(item.Name) && Text(item.GeographyId) &&
+                PublishedTerritorialRegistry.IsFeatureId(item.FeatureId) &&
                 incidents.TryGetValue(item.IncidentId, out var incident) && item.Date == incident.Date &&
                 incident.Evidence.EvidenceStatus.Equals("Documented", StringComparison.OrdinalIgnoreCase) &&
                 incident.Evidence.Sources.Contains(item.SourceId, StringComparer.Ordinal) &&

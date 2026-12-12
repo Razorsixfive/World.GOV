@@ -1,0 +1,100 @@
+@inject PortalDataService Data
+
+<section class="panel museum-comparison">
+    <h2>@T("Recorded differences")</h2>
+    @if (Comparison.From.Coverage.ResourceLimit || Comparison.To.Coverage.ResourceLimit)
+    {
+        <p role="status">@T("A snapshot exceeded its data limit. Differences are unavailable.")</p>
+    }
+    else if (Comparison.Changes.Count == 0)
+    {
+        <p>@T("No differences in the selected records.")</p>
+    }
+    else
+    {
+        <p>@T("Differences describe the available records for each selection.")</p>
+        <ol class="museum-changes" start="@((Page - 1) * PageSize + 1)">
+            @foreach (var change in Comparison.Changes.Skip((Page - 1) * PageSize).Take(PageSize))
+            {
+                <li>
+                    <p class="muted">@T(SectionNames[change.Section])</p>
+                    <h3>@Name(change)</h3>
+                    <dl>
+                        <dt>@Comparison.From.CountryId · @Comparison.From.At</dt><dd>@Entry(Left, change, change.From)</dd>
+                        <dt>@Comparison.To.CountryId · @Comparison.To.At</dt><dd>@Entry(Right, change, change.To)</dd>
+                    </dl>
+                </li>
+            }
+        </ol>
+        @if (Comparison.Changes.Count > PageSize)
+        {
+            <RecordPager Label="Historical record pages" Page="Page" Count="Comparison.Changes.Count" Size="PageSize" PageChanged="value => Page = value" />
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HistoricalCompilationComparison Comparison { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private const int PageSize = 10;
+    private int Page = 1;
+    private sealed record Record(string Name, HistoricalContext? Evidence, string? PlaceSource = null);
+    private sealed record Records(Dictionary<(string Section, string Id), Record> Entries,
+        IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources);
+    private Records Left = null!, Right = null!;
+    private static readonly Dictionary<string, string> SectionNames = new()
+    {
+        ["Periods"] = "Constitutional periods", ["Transitions"] = "Constitutional transitions", ["Incidents"] = "Incidents",
+        ["Relationships"] = "Historical relationships", ["IncidentLocations"] = "Recorded incident locations"
+    };
+
+    protected override void OnInitialized()
+    {
+        Left = Index(Comparison.From);
+        Right = Index(Comparison.To);
+    }
+
+    private static Records Index(HistoricalCompilation snapshot)
+    {
+        var records = new Dictionary<(string, string), Record>();
+        foreach (var (period, _) in snapshot.Periods)
+            records.Add(("Periods", period.Id), new(period.Name, period.Evidence));
+        foreach (var (transition, _) in snapshot.Transitions)
+            records.Add(("Transitions", transition.Id), new(transition.Name, transition.Evidence));
+        foreach (var (incident, _) in snapshot.Incidents)
+            records.Add(("Incidents", incident.Id), new(incident.Title, incident.Evidence));
+        foreach (var (edge, _) in snapshot.Relationships)
+            records.Add(("Relationships", edge.Id), new($"{edge.From.Name} → {edge.To.Name}", edge.Relationship!.Evidence));
+        foreach (var (place, _) in snapshot.IncidentLocations)
+            records.Add(("IncidentLocations", $"{place.IncidentId}/{place.GeographyId}"), new(place.Name, null, place.SourceId));
+        return new(records, snapshot.Sources.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private string Name(HistoricalCompilationChange change)
+    {
+        var key = (change.Section, change.Id);
+        return T((Left.Entries.GetValueOrDefault(key) ?? Right.Entries.GetValueOrDefault(key))?.Name ?? change.Id);
+    }
+
+    private RenderFragment Entry(Records snapshot, HistoricalCompilationChange change, CompilationTiming? timing) => @<div>
+        @T(HistoricalCompilationResult.TimingLabel(timing))
+        @if (snapshot.Entries.TryGetValue((change.Section, change.Id), out var item))
+        {
+            @if (item.Evidence is { } evidence)
+            {
+                <details>
+                    <summary>@T("Sources and evidence")</summary>
+                    <CascadingValue Value="snapshot.Sources">
+                        <HistoricalEvidence Evidence="evidence" />
+                    </CascadingValue>
+                </details>
+            }
+            else if (item.PlaceSource is { } id && snapshot.Sources.GetValueOrDefault(id) is { } source)
+            {
+                <a href="@source.Url" lang="@source.Language" rel="noopener noreferrer">@source.Title</a>
+            }
+        }
+    </div>;
+
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}
