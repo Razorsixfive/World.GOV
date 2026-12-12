@@ -99,6 +99,8 @@ Schedules are UTC: preview 06:17, live operation 06:37. DIA uses daily, ISO-week
 
 ## Local fictional federation
 
+Use `federation multiverse --seed 4202` for the local three-office exercise. Its fictional approvals and historical proposals are disposable. No fork observation enrolls a participant. [Authority and limits](architecture/ADR-027-federation-universes.md)
+
 The `federation demo` command runs two synthetic instances with separate in-memory state and explicit bilateral approval. Statements and disagreements use the same local engine limits and audit conventions as other reviewed operations. Demo reviews are private and create no outbox entries. The command has no production state or workflow entry point. [Local federation guide](federation.md)
 
 ## Future independently authenticated agency apps

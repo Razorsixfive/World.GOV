@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Revision 5.15 adds an [offline three-party federation rehearsal](docs/federation.md) with independent approvals, private diplomatic reviews, withdrawal and historical draft preview. The v1 demonstration and wire schemas remain compatible.
+
 - Revision 5.14 adds [The Daily Bureaucrat, Government Gazette, status and local services](docs/government-press.md). Optional report index fields link approved decisions to their status changes.
 
 - Revision 5.12 adds the [Constitutional sandbox and World.GOV: What If?](docs/constitutional-sandbox.md) with local replay, two counterfactual branches, read-only historical references and downloadable settings.

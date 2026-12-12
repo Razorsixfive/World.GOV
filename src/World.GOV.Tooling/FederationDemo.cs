@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using World.GOV.Core.Federation;
 
 namespace World.GOV.Tooling;
@@ -11,6 +12,96 @@ public sealed record FederationDemoResult(int Seed, string RelationshipId, Feder
 
 public static class FederationDemo
 {
+    public static object Multiverse(string root, int seed)
+    {
+        var catalog = GovernmentCatalog.Load(root);
+        var at = new DateTimeOffset(2100, 1, 5, 12, 0, 0, TimeSpan.Zero);
+        var day = DateOnly.FromDateTime(at.UtcDateTime);
+        var label = FormattableString.Invariant($"mock-{unchecked((uint)seed):x8}");
+        FederationUniverse Create(string office, int index) => new(root, catalog,
+            new(1, $"{label}-{office}", $"Synthetic {office} office", 3L * unchecked((uint)seed) + index,
+                $"https://worldgov-federation.invalid/{label}/{office}", 1, true),
+            new(office, $"standard-{office}", 10 * index, "constitution-monarchy", "sign-records-act",
+                new("mandate", day, "sim-clerk", "sim-clerk", 7, 3, "sim-heir", "central", "exchange",
+                    "diplomacy", true, day), "shared-catalog"));
+        var a = Create("calendar", 1);
+        var b = Create("minutes", 2);
+        var c = Create("scheduling", 3);
+        var all = new[] { a, b, c };
+        foreach (var (left, right) in new[] { (a, b), (a, c), (b, c) })
+        {
+            FederationUniverse.Wire(left, right, $"{left.Id}-{right.Id}");
+            left.Request(right, at);
+            right.Request(left, at);
+            var first = left.Recognize(right, at);
+            var second = right.Recognize(left, at);
+            Check(right.ReceiveControl(left, first, at));
+            Check(left.ReceiveControl(right, second, at));
+            left.Establish(right, at);
+            right.Establish(left, at);
+            left.Permission(right, ExchangeKind.Organization, true, at);
+            right.Permission(left, ExchangeKind.Organization, true, at);
+        }
+        foreach (var kind in new[] { ExchangeKind.Trade, ExchangeKind.History })
+        {
+            a.Permission(b, kind, true, at);
+            b.Permission(a, kind, true, at);
+        }
+
+        // A no-change example retains the exact source fields and cannot certify a claim.
+        var source = ContentCatalog.Load(root).FindSource("SRC-DE-001")
+            ?? throw new InvalidOperationException("The demonstration requires SRC-DE-001.");
+        var record = JsonSerializer.Serialize(source, GovernmentCatalog.JsonOptions);
+        var offer = new HistoryOffer("Synthetic metadata desk", "record-" +
+            FederationWire.Digest(System.Text.Encoding.UTF8.GetBytes(record))[..48].ToLowerInvariant(),
+            "Source support requires local review.", "draft", new("source", source.Id, "DE", null, "replace"), record);
+        var proposed = b.Receive(a, a.ProposeHistory(b, "metadata", offer, at), at);
+        if (proposed.Status != "Accepted") throw new InvalidOperationException(proposed.Status);
+        var preview = b.PreviewHistory(a, "metadata", new DraftCatalog(root, default), default);
+        var history = new
+        {
+            proposed.Receipt!.LocalReview, preview.BaseRevision, preview.Changes,
+            errors = preview.Findings.Count(f => f.Severity == "ERROR")
+        };
+        var organization = new Accord("calendar-union", ExchangeKind.Organization, a.Id, b.Id, c.Id,
+            "Each office may postpone the annual meeting once.");
+        a.Approve(organization, at);
+        Send(a, b, organization);
+        Send(a, c, organization);
+        var partial = b.Snapshot().Agreements.Single();
+        foreach (var sender in new[] { b, c })
+        {
+            sender.Approve(organization, at);
+            foreach (var recipient in all.Where(p => p != sender)) Send(sender, recipient, organization);
+        }
+        var trade = new Accord("paper-trade", ExchangeKind.Trade, a.Id, b.Id, null, "Exchange blank forms.", 8);
+        a.Approve(trade, at);
+        b.Approve(trade, at);
+        Send(a, b, trade);
+        Send(b, a, trade);
+        var agreed = all.Select(p => p.Snapshot().Agreements).ToArray();
+        var notice = c.Close(a, true, at.AddMinutes(1));
+        var disconnected = all.Select(p => p.Snapshot().Agreements).ToArray();
+        Check(a.ReceiveControl(c, notice, at.AddMinutes(2)));
+        Check(b.ReceiveControl(c, c.Close(b, true, at.AddMinutes(2)), at.AddMinutes(2)));
+        return new { seed, history, partial, agreed, disconnected, final = all.Select(p =>
+        {
+            var state = p.Snapshot();
+            return new { state, sha256 = FederationWire.Digest(FederationWire.Write(state)), released = p.ReleasedReports(at.AddMinutes(3)) };
+        }).ToArray() };
+
+        static void Check(FederationDelivery result)
+        {
+            if (result.Status != FederationDeliveryStatus.Accepted) throw new InvalidOperationException(result.Status.ToString());
+        }
+
+        void Send(FederationUniverse from, FederationUniverse to, Accord accord)
+        {
+            var result = to.Receive(from, from.Endorse(to, accord.Id, at), at);
+            if (result.Status != "Accepted") throw new InvalidOperationException(result.Status);
+        }
+    }
+
     public static FederationDemoResult Run(string repositoryRoot, int seed)
     {
         var (first, second) = CreatePair(repositoryRoot, seed);

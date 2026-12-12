@@ -45,10 +45,13 @@ internal sealed class FederationWire(string schemaDirectory)
     public static byte[] Write<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, Json);
     public static string Digest(ReadOnlySpan<byte> bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
-    public static bool IsIdentifier(string id) => id.Length is >= 2 and <= 64 && char.IsAsciiLetterLower(id[0]) &&
+    public static bool IsIdentifier(string id) => id is { Length: >= 2 and <= 64 } && char.IsAsciiLetterLower(id[0]) &&
         id.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '-');
 
     private static T Read<T>(ContentSchema schema, ReadOnlyMemory<byte> bytes)
+        => schema.ReadElement<T>(ReadObject(bytes), Json);
+
+    internal static JsonElement ReadObject(ReadOnlyMemory<byte> bytes)
     {
         const int maxDepth = 4;
         var reader = new Utf8JsonReader(bytes.Span, new JsonReaderOptions { MaxDepth = maxDepth });
@@ -60,10 +63,11 @@ internal sealed class FederationWire(string schemaDirectory)
             catch (InvalidOperationException error) { throw new JsonException("Invalid Unicode in federation JSON.", error); }
         }
         using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = maxDepth, AllowDuplicateProperties = false });
-        return schema.ReadElement<T>(document.RootElement, Json);
+        if (document.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException("Expected a JSON object.");
+        return document.RootElement.Clone();
     }
 
-    private static bool IsPlainText(string value) =>
+    internal static bool IsPlainText(string value) =>
         !string.IsNullOrWhiteSpace(value) && !value.Contains('<') && !value.Contains('>') &&
         value.EnumerateRunes().All(rune => Rune.GetUnicodeCategory(rune) is not
             (UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator));

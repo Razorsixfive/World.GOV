@@ -75,8 +75,9 @@ public static class WorldGovCommand
         object result = args.ElementAtOrDefault(1) switch
         {
             "demo" => FederationDemo.Run(root, seed),
+            "multiverse" => FederationDemo.Multiverse(root, seed),
             "benchmark" => FederationDemo.Benchmark(root, seed),
-            _ => throw new ArgumentException("Expected federation demo or benchmark.")
+            _ => throw new ArgumentException("Expected federation demo, multiverse or benchmark.")
         };
         Console.WriteLine(JsonSerializer.Serialize(result, json));
         return 0;
@@ -346,6 +347,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov content validate-country <id> [--root PATH]");
         Console.WriteLine("  worldgov content check-canonical --archive PATH");
         Console.WriteLine("  worldgov federation demo [--seed N]");
+        Console.WriteLine("  worldgov federation multiverse [--seed N]");
         Console.WriteLine("  worldgov federation benchmark [--seed N]");
         Console.WriteLine("  worldgov export [--root PATH] [--output PATH] [--build-status succeeded|failed]");
         Console.WriteLine("  worldgov countries list [--root PATH]");

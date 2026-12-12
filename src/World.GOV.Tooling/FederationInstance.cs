@@ -13,7 +13,8 @@ public sealed record FederationSnapshot(FederationRelation Relation, IReadOnlyLi
 public sealed class FederationInstance
 {
     public const int DataMessagesPerDirection = 16;
-    private const string Agency = "DIPLOMACY";
+    private readonly string _agency;
+    private readonly GovernmentCatalog _catalog = new();
     private const string StatementEvent = "federation.statement";
     private const string DisagreementEvent = "federation.disagreement";
     private static readonly TimeSpan Validity = TimeSpan.FromHours(24);
@@ -36,7 +37,10 @@ public sealed class FederationInstance
     public string RelationshipId { get; }
 
     public FederationInstance(string schemaDirectory, ReadOnlyMemory<byte> manifest, ReadOnlyMemory<byte> reviewedPeerManifest,
-        string relationshipId)
+        string relationshipId) : this(schemaDirectory, manifest, reviewedPeerManifest, relationshipId, "DIPLOMACY", null) { }
+
+    internal FederationInstance(string schemaDirectory, ReadOnlyMemory<byte> manifest, ReadOnlyMemory<byte> reviewedPeerManifest,
+        string relationshipId, string agency, string? standard)
     {
         if (!FederationWire.IsIdentifier(relationshipId)) throw new ArgumentException("Invalid federation relationship ID.");
         _wire = new(schemaDirectory);
@@ -46,15 +50,23 @@ public sealed class FederationInstance
             Manifest.Repository == _peerManifest.Repository)
             throw new ArgumentException("Federation requires two distinct instance and repository identities.");
         RelationshipId = relationshipId;
-        var catalog = new GovernmentCatalog();
-        catalog.Agencies.Add(new()
+        _agency = agency;
+        _catalog.Agencies.Add(new()
         {
-            Id = Agency,
+            Id = agency,
+            Policies = standard is null ? [] : [standard],
             Name = "Synthetic Office of Diplomatic Review",
             OperationsPerRun = 1,
             Subscriptions = [new(StatementEvent, "justification.issue"), new(DisagreementEvent, "committee.establish")]
         });
-        _engine = new(catalog);
+        _engine = new(_catalog);
+    }
+
+    internal FederationRelation Relation { get { lock (_gate) return _relation; } }
+
+    internal int ReleasedReports(DateTimeOffset at)
+    {
+        lock (_gate) return ((PublicIndex)GovernmentProjection.Create(_catalog, _government, at)["reports/index.json"]).Count;
     }
 
     public FederationSnapshot Snapshot()
@@ -145,6 +157,10 @@ public sealed class FederationInstance
     /// <summary>The local driver provides the observed source independently of the untrusted envelope bytes.</summary>
     public FederationDelivery ReceiveMock(FederationInstance source, ReadOnlyMemory<byte> bytes, DateTimeOffset at,
         CancellationToken cancellationToken = default)
+        => ReceiveMock(source, bytes, at, cancellationToken, false);
+
+    internal FederationDelivery ReceiveMock(FederationInstance source, ReadOnlyMemory<byte> bytes, DateTimeOffset at,
+        CancellationToken cancellationToken, bool controlsOnly)
     {
         RequireUtc(at);
         cancellationToken.ThrowIfCancellationRequested();
@@ -163,6 +179,7 @@ public sealed class FederationInstance
             FederationEnvelope message;
             try { message = _wire.ReadEnvelope(snapshot); }
             catch (JsonException) { return new(FederationDeliveryStatus.Malformed); }
+            if (controlsOnly && IsData(message.Type)) return new(FederationDeliveryStatus.InvalidTransition);
 
             var status = CheckDelivery(source, message, digest, at, out var previous);
             if (status != FederationDeliveryStatus.Accepted) return new(status, previous);
@@ -249,9 +266,9 @@ public sealed class FederationInstance
     {
         var seed = type == FederationMessageType.Statement
             ? new ScenarioCase(caseId, "Review a public fictional statement",
-                "Record a local administrative opinion on an accepted mock statement.", Agency, StatementEvent)
+                "Record a local administrative opinion on an accepted mock statement.", _agency, StatementEvent)
             : new ScenarioCase(caseId, "Review a fictional diplomatic disagreement",
-                "Convene one local committee on the disputed statement.", Agency, DisagreementEvent);
+                "Convene one local committee on the disputed statement.", _agency, DisagreementEvent);
         return _engine.RunPrivateReview(_government, seed, at, token);
     }
 
