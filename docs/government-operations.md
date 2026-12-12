@@ -35,6 +35,8 @@ Local `bootstrap`, `scenario run`, `run`, `tick` and `observe` support `--dry-ru
 
 ## State and public contracts
 
+The [newspaper and Gazette](government-press.md) use the existing report partitions. The [publication decision](architecture/ADR-026-government-press.md) covers legacy verification, correction and withdrawal. No additional publishing step is required.
+
 The [Operations Center and case trace](government-observability.md) read the approved snapshot. The guide defines workload, administrative debt, causal links and missing stages. [ADR 025](architecture/ADR-025-government-observability.md) records transfer and traversal limits.
 
 Authored configuration is under `government/`; local mutable state defaults to ignored `.artifacts/government/state.json`. State schema version 1 includes cases, messages, processed-event IDs, decisions, reports, publication receipts and public fork metadata. Exclusive file access, revision comparison, exact-byte validation and atomic same-directory replacement protect local saves. Unknown schema versions fail closed. Back up the last valid snapshot before any manual repair; do not delete deduplication or audit records to unblock a run.

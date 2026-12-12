@@ -83,7 +83,14 @@ else
     else if (DocumentId is not null)
     {
         @if (Document is null) { <p class="empty-state">@T("Record not found.")</p> }
-        else { <article class="panel"><h2>@T("Public document registry") · @Document.Agency</h2><p>@T("Fictional ink remaining"): @Document.VisibleInkPercent%</p><p>@T("Ink fading and redactions are fictional. Original records are retained.")</p><p class="government-report" lang="en">@Document.Body</p><a href="@($"government/cases/{Document.CaseId}")">@T("Open case")</a></article> }
+        else { <article class="panel"><h2>@T("Public document registry") · @Document.Agency</h2><p>@T("Fictional ink remaining"): @Document.VisibleInkPercent%</p><p>@T("Ink fading and redactions are fictional. Original records are retained.")</p>
+            <details open>
+                <summary>@T("Fictional freedom of information response")</summary>
+                <p>@T("Access granted to this public copy only. No request was filed.") · @Document.Id</p>
+                <label><input type="checkbox" @bind="Redact" /> @T("Redact the public copy locally")</label>
+                <p class="government-report" lang="en">@(Redact ? "████████" : Document.Body)</p>
+            </details>
+            <a href="@($"government/cases/{Document.CaseId}")">@T("Open case")</a></article> }
     }
     else if (ReportId is not null)
     {
@@ -114,6 +121,7 @@ else
     {
         var rows = FilteredReports.ToArray();
         <section class="panel"><h2>@T(Section switch { "news" => "Official fictional news", "transparency" => "Public document registry", _ => "Official fictional reports" })</h2>
+        @if (Section == "transparency") { <p>@T("Open a document for a fictional information response and local redaction.")</p> }
         <p>@T("Only documents explicitly approved for public release appear here. Fictional classifications do not conceal private data.")</p>
         <div class="government-filters">
         <label>@T("Search reports")<input @bind="ReportSearch" @bind:event="oninput" @bind:after="ResetReportPage" /></label>
@@ -210,6 +218,7 @@ else
     private PublicCase? Case;
     private GovernmentReport? Report;
     private PublicDocument? Document;
+    private bool Redact;
     private PublicIndex? Registry;
     private int Batch;
     private bool LoadingMore;
@@ -240,7 +249,7 @@ else
             PreviousRoute = route;
         }
         var sequence = ++LoadSequence;
-        Loading = true; Error = null; Case = null; Report = null; Document = null; Registry = null; Batch = 0;
+        Loading = true; Error = null; Case = null; Report = null; Document = null; Redact = false; Registry = null; Batch = 0;
         await Data.EnsureGovernmentLoadedAsync();
         if (sequence != LoadSequence) return;
         try

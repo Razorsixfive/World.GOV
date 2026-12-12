@@ -1,0 +1,84 @@
+@inherits PublicationPage
+@using World.GOV.Web.Pages
+
+<section class="panel" id="reviewed-history">
+    <h2>@T("Reviewed history · separate from the fictional newspaper")</h2>
+    <details>
+        <summary>@T("On This Day") · @T("Historical achievements") · @T("All exhibits")</summary>
+        @if (Loading) { <p role="status">@T("Loading…")</p> }
+        else if (Failed)
+        {
+            <p role="alert">@T("The record could not be loaded.")</p>
+            <button @onclick="RetryAsync">@T("Try again")</button>
+        }
+        else
+        {
+            <h3>@T("On This Day")</h3>
+            <p>@T("Only exact Gregorian dates in the selected country appear here. Follow the event for evidence and attribution.")</p>
+            @if (Data.HasHistoricalCompiler)
+            {
+                <label>@T("Country")
+                    <select value="@Input?.CountryId" @onchange="ChangeCountry">
+                        @foreach (var id in Data.Manifest!.Countries) { <option>@id</option> }
+                    </select>
+                </label>
+            }
+            @if (Input is { ResourceLimit: false } input)
+            {
+                <label>@T("Calendar day") <input type="date" @bind="Day" /></label>
+                var events = input.Incidents.Where(i => Anniversary(i.Date, Day)).Take(10).ToArray();
+                @if (events.Length == 0) { <p>@T("No matching anniversary.")</p> }
+                @foreach (var item in events)
+                {
+                    <p lang="en"><a href="@($"incident/{Uri.EscapeDataString(item.Id)}")">@item.Date.DisplayText · @item.Title</a>
+                        · @item.Evidence.EvidenceStatus @item.Evidence.Uncertainty</p>
+                }
+            }
+            else { <p>@T("No data available.")</p> }
+            <h3><a href="history/library">@T("Historical achievements")</a></h3>
+            @foreach (var item in Achievements)
+            {
+                <p><a lang="en" href="@($"history/library?id={item.Id}")">@item.Title</a></p>
+            }
+            <h3>@T("New historical research")</h3>
+            <p>@T("Publication dates are unavailable. No research is labelled new.") <a href="history/postmortems">@T("Historical postmortems")</a></p>
+            <h3><a href="museum">@T("All exhibits")</a></h3>
+            @foreach (var item in HistoricalMuseum.Exhibits.Where(x => Data.HasHistoricalCompiler && Data.Manifest!.Countries.Contains(x.Selection.Country)))
+            {
+                <p><a href="@($"museum?exhibit={item.Id}")">@T(item.Title)</a></p>
+            }
+        }
+    </details>
+</section>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private string? Country;
+    private DateOnly Day = DateOnly.FromDateTime(DateTime.UtcNow);
+    private HistoricalCompilerInput? Input;
+    private (string Id, string Title)[] Achievements = [];
+    protected override string? RequestKey => Country;
+
+    public static bool Anniversary(HistoricalDate date, DateOnly day) =>
+        date is { Precision: "day", Calendar: "gregorian", Circa: false, EndYear: null, StartYear: not null } &&
+        date.Month == day.Month && date.Day == day.Day;
+
+    private Task ChangeCountry(ChangeEventArgs args)
+    {
+        Country = args.Value?.ToString();
+        return RetryAsync();
+    }
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var countries = Data.Manifest!.Countries;
+        var id = Country is not null && countries.Contains(Country) ? Country : countries.FirstOrDefault();
+        var input = id is null ? null : await Data.GetCompilerInputAsync(id, token);
+        var library = await Data.GetLibraryAsync(token);
+        token.ThrowIfCancellationRequested();
+        Input = input;
+        Achievements = library is { } data ? data.Library.Achievements.Take(5)
+            .Select(a => (a.Id, data.Reports[a.ReportId].Title)).ToArray() : [];
+    }
+}

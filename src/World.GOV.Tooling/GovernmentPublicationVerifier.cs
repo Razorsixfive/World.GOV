@@ -37,10 +37,24 @@ public static class GovernmentPublicationVerifier
             }
             if (!result.ToArray().AsSpan().SequenceEqual(bytes)) throw new InvalidDataException("Compressed public dataset differs from the approved copy.");
         }
+        bool? legacyReports = null;
         foreach (var item in expected)
         {
             var actual = JsonNode.Parse(File.ReadAllText(Path.Combine(path, item.Key)));
-            if (!JsonNode.DeepEquals(actual, JsonSerializer.SerializeToNode(item.Value, GovernmentCatalog.JsonOptions)))
+            var approved = JsonSerializer.SerializeToNode(item.Value, GovernmentCatalog.JsonOptions);
+            if (item.Key.StartsWith("reports/pages/", StringComparison.Ordinal) && approved is JsonArray rows)
+            {
+                // Older v1 registries omit all three decision columns across the entire publication.
+                legacyReports ??= !JsonNode.DeepEquals(actual, approved);
+                if (legacyReports.Value)
+                    foreach (var row in rows)
+                    {
+                        row!.AsObject().Remove("operation");
+                        row.AsObject().Remove("previousStatus");
+                        row.AsObject().Remove("status");
+                    }
+            }
+            if (!JsonNode.DeepEquals(actual, approved))
                 throw new InvalidDataException($"Public dataset differs from canonical projection: {item.Key}");
         }
         using var historical = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "manifest.json")));

@@ -65,6 +65,7 @@ const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
 const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
 const sandboxOnly = process.env.WORLDGOV_BROWSER_SANDBOX === "1";
+const pressOnly = process.env.WORLDGOV_BROWSER_PRESS === "1";
 const operationsOnly = process.env.WORLDGOV_BROWSER_OPERATIONS === "1";
 const citizenRequests = [];
 const server = http.createServer(async (request, response) => {
@@ -89,6 +90,29 @@ const server = http.createServer(async (request, response) => {
         response.end(JSON.stringify(asset.endsWith("index.json") ? index : pages[asset.endsWith("1.json") ? 0 : 1]));
         return;
     }
+    if (asset === "data/government/reports/pages/000001.json" && fixtureMode.startsWith("press-")) {
+        const rows = json("government/reports/pages/000001.json");
+        if (fixtureMode === "press-duplicate") rows[1] = rows[0];
+        if (fixtureMode === "press-large") rows[0].title = "x".repeat(524288);
+        if (fixtureMode === "press-legacy") {
+            for (const row of rows) {
+                delete row.operation;
+                delete row.previousStatus;
+                delete row.status;
+            }
+        }
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(rows));
+        return;
+    }
+    if (asset === "data/build-report.json" && fixtureMode.startsWith("press-")) {
+        const build = json("build-report.json");
+        build.buildStatus = "Failed";
+        if (fixtureMode === "press-stale") build.generatedAt = "2001-01-01T00:00:00Z";
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(build));
+        return;
+    }
     if (asset === "data/government/manifest.json" && fixtureMode.startsWith("operations-")) {
         const manifest = json("government/manifest.json");
         if (fixtureMode === "operations-stale") manifest.generatedAt = "2001-01-01T00:00:00Z";
@@ -104,6 +128,7 @@ const server = http.createServer(async (request, response) => {
         delete strings["Citizen portal"];
         delete strings["Constitutional sandbox"];
         delete strings["Operations Center"];
+        delete strings["The Daily Bureaucrat"];
         strings["Fictional case record"] = "ø".repeat(4096);
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify(locales));
@@ -243,7 +268,7 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
         if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
         if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
             javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-        if ((citizenOnly || sandboxOnly || operationsOnly) && message.method === "Network.requestWillBeSent")
+        if ((citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
             citizenRequests.push(message.params.request.url);
         if (message.method === "Network.responseReceived") received.push(message.params.response);
     }
@@ -274,6 +299,7 @@ async function waitFor(expression) {
     }
     const state = await evaluate(`({
         url: location.href,
+        heading: document.querySelector("main h1")?.textContent,
         focus: document.activeElement.outerHTML.slice(0, 250),
         messages: [...document.querySelectorAll("main [role=alert], main [role=status]")].map(node => node.textContent.trim()).slice(0, 6)
     })`);
@@ -313,6 +339,102 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (pressOnly) {
+        const pages = json("government/reports/index.json").pages;
+        const layout = async () => {
+            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+                await dimensions(width, height);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "press " + width);
+            }
+            await dimensions(1440, 900);
+        };
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("government");
+            await field("#site-language", locale);
+            const start = performance.now(), before = citizenRequests.length;
+            await open('nav a[href="government/press"]');
+            await waitFor('document.querySelector("[data-report]") && document.querySelector("#reviewed-history select")');
+            const loadMs = Math.round(performance.now() - start);
+            const reads = citizenRequests.slice(before).filter(url => url.includes("/data/"));
+            assert.ok(reads.length <= 9);
+            assert.equal(await evaluate('document.querySelector("main h1").textContent'),
+                locale === "da-DK" ? "Den Daglige Bureaukrat" : "The Daily Bureaucrat");
+            await evaluate('document.querySelector("#reviewed-history summary").focus()');
+            await enter();
+            await waitFor('document.querySelector("#reviewed-history details[open]")');
+            await field("#reviewed-history select", "DK");
+            await waitFor('document.querySelector("#reviewed-history select")?.value === "DK"');
+            await field("#reviewed-history input", "2026-06-05");
+            await waitFor('document.querySelector("#reviewed-history a[href*=DK-1849]")');
+            assert.equal(await evaluate('document.querySelectorAll("#reviewed-history [data-report], .edition a[href*=incident]").length'), 0);
+            await open(".edition summary");
+            await waitFor('document.querySelector(".edition details[open] [data-report]")');
+            await layout();
+            for (const desk of ["press", "gazette"]) {
+                const seen = new Set();
+                for (const [i, page] of pages.entries()) {
+                    await navigate("government/" + desk + "?batch=" + (i + 1));
+                    if (desk === "gazette") await waitFor('document.querySelector(".edition details[open]") && !document.querySelector("#reviewed-history")');
+                    const expected = json("government/" + page.path).map(row => row.id);
+                    await waitFor('document.querySelector("[data-report]")?.dataset.report === ' + JSON.stringify(expected[0]));
+                    const ids = await evaluate('Array.from(document.querySelectorAll("[data-report]"), row => row.dataset.report)');
+                    assert.deepEqual(ids, expected);
+                    for (const id of ids) { assert.ok(!seen.has(id)); seen.add(id); }
+                }
+                assert.equal(seen.size, json("government/manifest.json").reports);
+                await layout();
+            }
+            await navigate("government/status");
+            await waitFor('document.querySelector("#fictional-status")');
+            assert.ok(await evaluate('document.querySelector("#fictional-status").textContent.includes("6000")'));
+            await layout();
+            await navigate("government/jobs");
+            await waitFor('document.querySelector("#local-office button")');
+            const count = citizenRequests.length;
+            await evaluate('document.querySelector("#local-office button").focus()');
+            assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+            await enter();
+            await open("#local-office button + button");
+            await waitFor('document.querySelectorAll("#local-office blockquote").length === 2');
+            await layout();
+            assert.deepEqual(citizenRequests.slice(count), []);
+            const doc = json("government/documents/pages/000001.json")[0];
+            await navigate("government/documents/" + doc.id);
+            await waitFor('document.querySelector("main .government-report")');
+            const body = await evaluate('document.querySelector("main .government-report").textContent');
+            await open("main details input[type=checkbox]");
+            await waitFor('document.querySelector("main .government-report").textContent === "████████"');
+            assert.ok(!await evaluate("document.querySelector('main').textContent.includes(" + JSON.stringify(body) + ")"));
+            await layout();
+            console.log({ locale, loadMs, requests: reads.length, pages: pages.length, viewports: widths.length + 2 });
+        }
+        for (const mode of ["press-duplicate", "press-large", "operations-stale"]) {
+            fixtureMode = mode;
+            await go("government/gazette");
+            await waitFor('document.querySelector("main [role=alert] button")');
+            assert.equal(await evaluate('document.querySelectorAll("[data-report]").length'), 0);
+        }
+        fixtureMode = "press-legacy";
+        await go("government/gazette");
+        await waitFor('document.querySelector("[data-report]")');
+        assert.equal(await evaluate('document.querySelectorAll("[data-report] code").length'), 0);
+        fixtureMode = "partial-citizen";
+        await go("government/press");
+        await waitFor('document.querySelector("main h1").textContent === "The Daily Bureaucrat" && document.querySelector(".edition")');
+        fixtureMode = "no-operations";
+        await go("government/press");
+        await waitFor('document.querySelector("#reviewed-history select")');
+        assert.equal(await evaluate('document.querySelectorAll("[data-report]").length'), 0);
+        fixtureMode = "press-failure";
+        await go("government/status");
+        await waitFor('document.querySelector("#publication-status .notice-warning")');
+        fixtureMode = "press-stale";
+        await go("government/status");
+        await waitFor('document.querySelector("#publication-status [role=alert]")');
+        console.log("Press failure, limits, missing government, legacy registry and locale fallback passed");
+        assert.deepEqual(javascriptErrors, []);
+        return;
+    }
     if (operationsOnly) {
         const rows = json("government/" + json("government/cases/index.json").pages[0].path);
         const sample = rows.find(row => row.eventTypes.length > 4);

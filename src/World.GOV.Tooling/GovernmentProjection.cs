@@ -19,6 +19,19 @@ public static class GovernmentProjection
                 { Links = f.Links.Where(l => l.Kind is not ("cites report" or "reinterprets" or "revises") ||
                     releasedReports.Contains(l.To)).ToArray() } } : d)
             .OrderByDescending(x => x.Event.At).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray();
+        var decisions = activity.ToDictionary(d => GovernmentEngine.StableId(d.Id, "report"), StringComparer.Ordinal);
+        object ReportEntry(GovernmentReport report)
+        {
+            decisions.TryGetValue(report.Id, out var decision);
+            if (decision?.Event.CaseId != report.CaseId || decision.Event.Recipient != report.Agency || decision.Event.At != report.At)
+                decision = null;
+            return new
+            {
+                report.Id, report.CaseId, report.Agency, report.At, report.Title, report.Origin,
+                Operation = decision?.Operation, PreviousStatus = decision?.PreviousStatus, Status = decision?.Status
+            };
+        }
+
         var intelligence = activity.Where(d => d.Finding is not null && d.Operation.StartsWith("signal.", StringComparison.Ordinal))
             .ToLookup(d => d.Event.CaseId, d => d.Finding!);
         var activityByCase = activity.ToLookup(x => x.Event.CaseId, StringComparer.Ordinal);
@@ -61,7 +74,7 @@ public static class GovernmentProjection
                 OriginalDeadline = x.OriginalDeadline, CurrentDeadline = x.CurrentDeadline, DeadlineExtensions = x.DeadlineRevisions.Count
             }).ToArray(),
             ["activity.json"] = activity.Take(100).ToArray(),
-            ["reports/index.json"] = reports.OrderByDescending(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).Select(x => new { x.Id, x.CaseId, x.Agency, x.At, x.Title, x.Origin }).ToArray(),
+            ["reports/index.json"] = reports.OrderByDescending(x => x.At).ThenBy(x => x.Id, StringComparer.Ordinal).Select(ReportEntry).ToArray(),
             ["patterns.json"] = catalog.Patterns.OrderBy(x => x.Id, StringComparer.Ordinal).ToArray()
         };
         if (catalog.ConstitutionalScenarios.Count > 0)

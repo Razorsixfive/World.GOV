@@ -1,3 +1,4 @@
+using World.GOV.Core;
 using World.GOV.Core.Government;
 
 namespace World.GOV.Web.Services;
@@ -17,21 +18,42 @@ public sealed partial class PortalDataService
                 a.Decisions >= 0 && a.Cases >= 0 && a.Reports >= 0) &&
             rows.DistinctBy(a => a.Id).Count() == rows.Length, token);
 
-    public async Task<(PublicCaseSummary[] Rows, int Pages)> ReadOperationsWindowAsync(
+    public Task<BuildReport> ReadStatusAsync(CancellationToken token) =>
+        ReadBoundedAsync<BuildReport>("build-report.json", 64 * 1024,
+            b => b.GeneratedAt == Manifest?.GeneratedAt && !string.IsNullOrWhiteSpace(b.BuildStatus), token);
+
+    public Task<(PublicCaseSummary[] Rows, int Pages)> ReadOperationsWindowAsync(
+        int page, int total, CancellationToken token) =>
+        ReadWindowAsync<PublicCaseSummary>("cases", page, total, token);
+
+    public async Task<(PublicReportIndex[] Rows, int Pages)> ReadPressAsync(
         int page, int total, CancellationToken token)
     {
-        var index = await ReadBoundedAsync<PublicIndex>("government/cases/index.json", 2 * 1024 * 1024,
+        var result = await ReadWindowAsync<PublicReportIndex>("reports", page, total, token);
+        if (result.Rows.Any(r => r is null || !AdministrativeIdentity.Valid(r.Id) ||
+                !AdministrativeIdentity.Valid(r.CaseId) || !AdministrativeIdentity.Valid(r.Agency) ||
+                string.IsNullOrWhiteSpace(r.Title) || r.At == default) ||
+            result.Rows.DistinctBy(r => r.Id).Count() != result.Rows.Length ||
+            !result.Rows.SequenceEqual(result.Rows.OrderByDescending(r => r.At).ThenBy(r => r.Id, StringComparer.Ordinal)))
+            throw new InvalidDataException("Invalid report registry.");
+        return result;
+    }
+
+    private async Task<(T[] Rows, int Pages)> ReadWindowAsync<T>(string registry,
+        int page, int total, CancellationToken token)
+    {
+        var index = await ReadBoundedAsync<PublicIndex>($"government/{registry}/index.json", 2 * 1024 * 1024,
             value => value.SchemaVersion == 1 && value.PageSize == 100 && value.Pages.Count <= 10_000 &&
                 value.Pages.All(p => p is { Count: >= 1 and <= 100 }) &&
                 value.Pages.Sum(p => p.Count) == value.Count, token);
         if (index.Count != total || page < 1 || page > Math.Max(1, index.Pages.Count))
-            throw new InvalidDataException("Mismatched case registry.");
+            throw new InvalidDataException("Mismatched registry.");
         if (total == 0) return ([], 0);
         var partition = index.Pages[page - 1];
-        var path = FormattableString.Invariant($"cases/pages/{page:D6}.json");
-        if (partition.Path != path) throw new InvalidDataException("Invalid case partition.");
-        var rows = await ReadBoundedAsync<PublicCaseSummary[]>("government/" + path, 512 * 1024,
-            values => values.Length == partition.Count, token);
+        var path = FormattableString.Invariant($"{registry}/pages/{page:D6}.json");
+        if (partition.Path != path) throw new InvalidDataException("Invalid registry partition.");
+        var rows = await ReadBoundedAsync<T[]>("government/" + path, 512 * 1024, _ => true, token);
+        if (rows.Length != partition.Count) throw new InvalidDataException("Invalid registry count.");
         return (rows, index.Pages.Count);
     }
 

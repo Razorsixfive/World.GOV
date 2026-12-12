@@ -1,0 +1,47 @@
+@inject PortalDataService Data
+
+<section class="panel" id="local-office">
+    <h2>@T("Fictional vacancies")</h2>
+    <p>@T("Choose a desk to preview its duties. Nothing is sent, saved or registered.")</p>
+    <label>@T("Agency")
+        <select @bind="Selection" @bind:after="Reset">
+            @foreach (var agency in Agencies.Where(a => a.Enabled))
+            {
+                <option value="@agency.Id">@agency.Id · @T(agency.Name)</option>
+            }
+        </select>
+    </label>
+    @if (Agencies.FirstOrDefault(a => a.Enabled && (Selection.Length == 0 || a.Id == Selection)) is { } desk)
+    {
+        <h3>@T("Assistant to the assistant director") · <a href="@($"government/agencies/{desk.Id}")">@T(desk.Name)</a></h3>
+        <p>@T(desk.Mandate)</p>
+        <p>@T("Registered operations") · <span lang="en">@string.Join(" · ", desk.Operations)</span></p>
+        <button class="button-secondary" @onclick="() => Email = !Email">@T("Generate fictional email")</button>
+        <button class="button-secondary" @onclick="() => Certificate = !Certificate">@T("Digital citizenship certificate")</button>
+        <div aria-live="polite">
+            @if (Email)
+            {
+                <blockquote>@T("Fictional email · Subject · Welcome to the department") · @desk.Id
+                    <p>@T("Dear colleague, please memorise our motto before requesting permission to forget it.")</p>
+                    <p>@T(desk.Motto)</p>
+                </blockquote>
+            }
+            @if (Certificate)
+            {
+                <blockquote>@T("Fictional citizenship · Souvenir only · No legal or identification value")
+                    <p>@T("The bearer is an honorary citizen of the stationery cupboard.") · @desk.Id</p>
+                </blockquote>
+            }
+        </div>
+    }
+    else { <p>@T("No data available.")</p> }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PublicAgency[] Agencies { get; set; } = [];
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private string Selection = "";
+    private bool Email, Certificate;
+    private void Reset() => Email = Certificate = false;
+}

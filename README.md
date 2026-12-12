@@ -27,6 +27,8 @@ The government dashboard running locally with four demo cases.
 
 **The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
+**Read [The Daily Bureaucrat](docs/government-press.md).** Browse the fictional Gazette, check publication status or visit the jobs desk. Reviewed historical anniversaries have their own section.
+
 **Inspect the [Government Operations Center](docs/government-observability.md).** Follow an approved fictional case from one decision to the next and see how deadline extensions contribute to administrative debt.
 
 **Explore the [Constitutional sandbox and World.GOV: What If?](docs/constitutional-sandbox.md).** Test an invented charter or compare two fictional outcomes beside a sourced historical snapshot.

@@ -480,6 +480,10 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .agency-detail { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 20px; }
 .government-row { display: grid; grid-template-columns: minmax(120px, .7fr) minmax(0, 3fr); gap: 20px; border-top: 1px solid #dfe7eb; padding: 18px 0; }
 .government-row time, .government-timeline time { font-size: .875rem; color: #4d6575; overflow-wrap: anywhere; }
+.edition { margin-top: 2rem; border-top: 3px double currentColor; overflow-wrap: anywhere; }
+.edition h4 { margin: .6rem 0; font: bold clamp(1.35rem, 3vw, 2rem)/1.2 Georgia, serif; }
+.edition summary { cursor: pointer; padding: .75rem 0; }
+#fictional-status .government-values { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; }
 .government-row h3 { margin: 0; font-size: 1.05rem; }
 .government-row p { margin: 7px 0; }
 .government-values { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }

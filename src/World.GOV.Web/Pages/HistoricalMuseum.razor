@@ -109,8 +109,8 @@ else if (!Data.HasHistoricalCompiler && Data.Manifest is not null)
     [SupplyParameterFromQuery(Name = "exhibit")] public string? ExhibitQuery { get; set; }
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
 
-    private sealed record Exhibit(string Id, string Title, MuseumSelection Selection, bool Achievement = false);
-    private static readonly Exhibit[] Exhibits =
+    internal sealed record Exhibit(string Id, string Title, MuseumSelection Selection, bool Achievement = false);
+    internal static readonly Exhibit[] Exhibits =
     [
         new("june-constitution", "The June Constitution", new("DK", "1849-06-05", "1849-06-04", Event: "DK-1849-001")),
         new("voting-rights-1915", "The 1915 Constitutional Reform", new("DK", "1915-06-05", Event: "DK-1915-001"), Achievement: true),

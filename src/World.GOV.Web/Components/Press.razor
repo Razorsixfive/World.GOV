@@ -1,0 +1,202 @@
+@inherits PublicationPage
+
+<PageTitle>@T(Heading) · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">@T("Fictional government · separate from historical records")</p>
+    <h1>@T(Heading)</h1>
+    @if (Desk == "press") { <p>@T("All the news fit to be administratively approved.")</p> }
+</header>
+<GovernmentNavigation />
+@if (Desk == "press" && Data.Manifest is not null && Data.LoadError is null)
+{
+    <HistoryDesk />
+}
+@if (Desk == "status")
+{
+    <section class="panel" id="publication-status">
+        <h2>@T("Application and publication")</h2>
+        <p>@T("This page rendered in your browser. Build results describe one export. Uptime is unmeasured.")</p>
+        @if (Build is { } build && Data.LoadError is null)
+        {
+            <p class="@(build.BuildStatus == "Succeeded" ? "" : "notice notice-warning")">
+                <strong>@T(build.BuildStatus)</strong> · <span lang="en">@build.StatusSource</span> · @build.GeneratedAt.ToString("u")
+            </p>
+        }
+        else if (!Loading) { <p role="alert">@T("Build evidence unavailable or mismatched.")</p> }
+    </section>
+}
+@if (Data.LoadError is not null || Failed)
+{
+    <aside role="alert">@T("The record could not be loaded.")
+        @if (Data.LoadError is null) { <button class="button-secondary" @onclick="RetryAsync">@T("Try again")</button> }
+    </aside>
+}
+else if (Loading) { <p role="status">@T("Loading government records…")</p> }
+else if (Snapshot is not { } snapshot) { <p>@T("No government data has been published.")</p> }
+else
+{
+    <aside class="notice notice-info">@T("Published snapshot") · @snapshot.GeneratedAt.ToString("u") · @T("State revision") @snapshot.StateRevision</aside>
+    @if (snapshot.LastRunAt is null || snapshot.LastRunAt < DateTimeOffset.UtcNow.AddDays(-7))
+    {
+        <p class="notice notice-warning">@T("No recent run confirmed. This snapshot does not show live activity.")</p>
+    }
+    @if (Desk == "status")
+    {
+        var count = Agencies.Sum(a => (long)a.Reports);
+        <section class="panel" id="fictional-status">
+            <h2>@T("Fictional government") · @T("All approved records")</h2>
+            <dl class="government-values">
+                <dt>@T("Autonomous operations")</dt><dd>@T(snapshot.OperationStatus) · @T("Last run") @(snapshot.LastRunAt?.ToString("u") ?? "—")</dd>
+                <dt>@T("Administrative performance")</dt><dd>@Agencies.Sum(a => (long)a.Decisions) @T("Administrative decisions") · @snapshot.Cases @T("Cases")</dd>
+                <dt>@T("Fictional allocations")</dt><dd>@Agencies.Sum(a => a.Allocated) @T("fictional units")</dd>
+                <dt>@T("Institutional consistency")</dt><dd>@T("Agency reports compared with registry total") · @count / @snapshot.Reports · @T(count == snapshot.Reports ? "Match" : "Mismatch")</dd>
+            </dl>
+            <a href="government/operations">@T("Operations Center")</a>
+        </section>
+    }
+    else if (Desk == "jobs")
+    {
+        <LocalOffice Agencies="Agencies" @key="snapshot" />
+    }
+    else
+    {
+        <section class="panel">
+            <h2>@T(Desk == "press" ? "Fictional editions" : "Government changelog")</h2>
+            <p>@T("Simulated UTC days. An edition can continue across pages. Changes replace the same report in the current snapshot.")</p>
+            <p>@T("Reports") · @Rows.Length / @snapshot.Reports</p>
+            @if (Desk == "gazette")
+            {
+                <p><a href="government/executive">@T("Agency appointments")</a> · @T("Current roster only. No dated appointments published.")</p>
+                <label>@T("Section on this page")
+                    <select @bind="Filter">
+                        <option value="">@T("All approved records")</option>
+                        @foreach (var section in Sections)
+                        {
+                            <option value="@section">@T(section) (@Rows.Count(r => r.Section == section))</option>
+                        }
+                    </select>
+                </label>
+            }
+            else
+            {
+                <a href="government/gazette">@T("Government Gazette")</a>
+                <details>
+                    <summary>@T("Press conference") · @T("Official statements")</summary>
+                    <p>@T("What did the government announce on this page?")</p>
+                    @foreach (var item in Rows.Where(r => r.Section == "Announcements"))
+                    {
+                        <p><a href="@($"government/reports/{item.Id}")" lang="en">@item.Title · @item.Id</a></p>
+                    }
+                    <a href="government/news">@T("Official news")</a> · <a href="government/executive">@T("Office of the Supreme Dictator")</a>
+                </details>
+            }
+            @if (!Visible.Any()) { <p>@T("No administrative operations have been published.")</p> }
+            @foreach (var issue in Visible.GroupBy(r => r.Edition))
+            {
+                <article class="edition" id="@($"edition-{issue.Key:yyyy-MM-dd}")">
+                    <h3>@T("Fictional edition") · <time>@issue.Key.ToString("yyyy-MM-dd")</time> · @issue.Count() @T("Reports")</h3>
+                    @if (Desk == "press")
+                    {
+                        var lead = issue.FirstOrDefault(r => r.Section is "Announcements" or "Official corrections") ?? issue.First();
+                        <h4><a href="@($"government/reports/{lead.Id}")">@T(Headline(lead))</a></h4>
+                        <p lang="en">@lead.Title</p>
+                        var closures = issue.Where(r => r.Operation == "case.close").ToArray();
+                        @if (issue.Any(r => r.Operation is not null))
+                        {
+                            <p>@T("Government achievements") · @T("Administrative closures") @closures.Length</p>
+                        }
+                        @if (closures.Length > 0)
+                        {
+                            <p><a href="@($"government/reports/{closures[0].Id}")">@T("Fictional national holiday · Paperwork Closure Day")</a> · @T("Ceremonial only. A closed file may still hide an open problem.")</p>
+                        }
+                    }
+                    else { <p>@T("Political release notes") · @T("Recorded status before and after each decision")</p> }
+                    <details open="@(Desk == "gazette")">
+                    <summary>@T("Reports") · @issue.Count()</summary>
+                    @foreach (var item in issue)
+                    {
+                        <div class="government-row" data-report="@item.Id">
+                            <time>@item.At.UtcDateTime.ToString("HH:mm:ss")</time>
+                            <div>
+                                <strong>@T(item.Section)</strong> · <a href="@($"government/agencies/{item.Agency}")">@item.Agency</a>
+                                <p><a href="@($"government/reports/{item.Id}")" lang="en">@item.Title</a></p>
+                                @if (item.Operation is not null)
+                                {
+                                    <p><code>@item.Operation</code> · @T(item.PreviousStatus ?? "") → @T(item.Status ?? "")</p>
+                                }
+                                <a href="@($"government/trace/{item.CaseId}")">@T("Case trace") · @item.CaseId</a>
+                            </div>
+                        </div>
+                    }
+                    </details>
+                </article>
+            }
+            @if (Pages > 1)
+            {
+                @if (Page > 1) { <a href="@($"government/{Desk}?batch={Page - 1}")">@T("Previous")</a> }
+                <span>@Page / @Pages</span>
+                @if (Page < Pages) { <a href="@($"government/{Desk}?batch={Page + 1}")">@T("Next")</a> }
+            }
+        </section>
+    }
+}
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "batch")] public string? Batch { get; set; }
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    [Parameter, EditorRequired] public string Desk { get; set; } = "";
+    private string Heading => Desk switch
+    {
+        "status" => "Government status", "jobs" => "Government jobs",
+        "gazette" => "Government Gazette", _ => "The Daily Bureaucrat"
+    };
+    private static readonly string[] Sections = ["Announcements", "Legislative developments", "Administrative changes", "Official corrections", "Reports"];
+    private static string Headline(PublicReportIndex report) => report.Operation switch
+    {
+        "success.announce" => "Success declared. The underlying problem declines to comment.",
+        "investigation.open" => "Inquiry opens. The search for paperwork begins.",
+        "committee.establish" => "New committee takes its seat at the meeting table.",
+        "deadline.extend" => "Deadline granted more time to arrive.",
+        "legitimacy.audit" => "Executive examines its own authority.",
+        _ => report.Section
+    };
+    private string Filter = "";
+    private IEnumerable<PublicReportIndex> Visible => Rows.Where(r => Filter.Length == 0 || r.Section == Filter);
+    private int Page => Batch is null ? 1 : int.TryParse(Batch, out var value) ? value : 0;
+    protected override string RequestKey => $"{Desk}/{Page}";
+    private GovernmentManifest? Snapshot;
+    private BuildReport? Build;
+    private PublicAgency[] Agencies = [];
+    private PublicReportIndex[] Rows = [];
+    private int Pages;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Snapshot = null;
+        Build = null;
+        Filter = "";
+        var desk = Desk;
+        var page = Page;
+        if (desk == "status")
+        {
+            var build = await Data.ReadStatusAsync(token);
+            token.ThrowIfCancellationRequested();
+            Build = build;
+        }
+        if (!Data.HasOperations) return;
+        var snapshot = await Data.ReadOperationsManifestAsync(token);
+        if (desk is "status" or "jobs")
+        {
+            var agencies = await Data.ReadWorkloadAsync(token);
+            token.ThrowIfCancellationRequested();
+            Agencies = agencies;
+        }
+        else
+        {
+            var window = await Data.ReadPressAsync(page, snapshot.Reports, token);
+            token.ThrowIfCancellationRequested();
+            (Rows, Pages) = window;
+        }
+        Snapshot = snapshot;
+    }
+}

@@ -113,4 +113,18 @@ public sealed partial class PortalDataService
         Regex.IsMatch(url, "^https://github\\.com/" + Regex.Escape(Government.Repository) + "/issues/[1-9][0-9]*$");
 }
 
-public sealed record PublicReportIndex(string Id, string CaseId, string Agency, DateTimeOffset At, string Title, string Origin);
+public sealed record PublicReportIndex(string Id, string CaseId, string Agency, DateTimeOffset At, string Title, string Origin)
+{
+    public string? Operation { get; init; }
+    public string? PreviousStatus { get; init; }
+    public string? Status { get; init; }
+    public DateOnly Edition => DateOnly.FromDateTime(At.UtcDateTime);
+    public string Section => Operation switch
+    {
+        "success.announce" or "territory.announce" or "revolution.announce" => "Announcements",
+        "law.revise" => "Official corrections",
+        string op when op.StartsWith("law.", StringComparison.Ordinal) => "Legislative developments",
+        null => "Reports",
+        _ => "Administrative changes"
+    };
+}
