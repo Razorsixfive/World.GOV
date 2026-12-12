@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using World.GOV.Core.Government;
 
@@ -178,6 +176,5 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         return new(state, completed, state.Pending.Count > 0 ? "Pending operations" : completed > 0 ? "Executed" : "No changes");
     }
 
-    public static string StableId(params string[] parts) => "ADM-" + Convert.ToHexString(
-        SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', parts))).AsSpan(0, 12));
+    public static string StableId(params string[] parts) => AdministrativeIdentity.StableId(parts);
 }

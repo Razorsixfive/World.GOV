@@ -1,0 +1,133 @@
+@page "/government/operations"
+@page "/government/trace/{CaseId}"
+@inherits PublicationPage
+
+<PageTitle>@T(Heading) · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">@T("Fictional government · separate from historical records")</p>
+    <h1>@T(Heading)</h1>
+</header>
+<GovernmentNavigation />
+@if (Data.LoadError is not null || Failed)
+{
+    <aside role="alert">
+        @T("The record could not be loaded.")
+        @if (Data.LoadError is null) { <button class="button-secondary" @onclick="RetryAsync">@T("Try again")</button> }
+    </aside>
+}
+else if (Loading)
+{
+    <p role="status">@T("Loading government records…")</p>
+}
+else if (Snapshot is not { } snapshot)
+{
+    <p>@T("No government data has been published.")</p>
+}
+else
+{
+    <aside class="notice notice-info">
+        @T("Published snapshot") · @snapshot.GeneratedAt.ToString("u") · @T("State revision") @snapshot.StateRevision
+    </aside>
+    @if (snapshot.LastRunAt is null || snapshot.LastRunAt < DateTimeOffset.UtcNow.AddDays(-7))
+    {
+        <p class="notice notice-warning">@T("No recent run confirmed. This snapshot does not show live activity.")</p>
+    }
+    @if (Detail is not null && Trace is not null)
+    {
+        <CaseTrace @key="Trace" Detail="Detail" Trace="Trace" />
+    }
+    else if (Window is { } stats)
+    {
+        <section class="panel">
+            <h2>@T("All approved records")</h2>
+            <p>@snapshot.Cases @T("Cases") · @snapshot.Reports @T("Reports") · @Agencies.Sum(a => (long)a.Decisions) @T("Administrative decisions")</p>
+            <details>
+                <summary>@T("Agency activity")</summary>
+                <p>@T("Case counts include participating agencies. Each decision counts once at its recipient. Allocations use fictional units.")</p>
+                @foreach (var agency in Agencies.OrderByDescending(a => a.Decisions))
+                {
+                    <p><a href="@($"government/agencies/{agency.Id}")">@agency.Id</a>
+                        <meter min="0" max="@Math.Max(1, Agencies.Max(a => a.Decisions))" value="@agency.Decisions" aria-label="@T("Administrative decisions")"></meter>
+                        @agency.Decisions @T("Administrative decisions") · @agency.Cases @T("Cases") · @agency.Reports @T("Reports") · @agency.Allocated @T("Fictional allocations")</p>
+                }
+            </details>
+        </section>
+        <section class="panel operations-window">
+            <h2>@T("Cases on this page") · @stats.Cases</h2>
+            <p>@T("Processed means at least one public event. Status is current. A closed file can still have an unsolved problem.")</p>
+            @foreach (var metric in new[] { ("Processed cases", stats.Processed), ("Closed", stats.Closed),
+                ("Administratively Resolved", stats.Resolved), ("Underlying problems solved", stats.Solved), ("Unsolved problems", stats.Unsolved) })
+            {
+                <p><meter min="0" max="@Math.Max(1, stats.Cases)" value="@metric.Item2" aria-label="@T(metric.Item1)"></meter>
+                    @metric.Item2 · @T(metric.Item1)</p>
+            }
+            <h3>@T("Administrative Debt Index")</h3>
+            <p>@T("One point per unsolved case plus one per recorded deadline extension on this page. A fictional workload indicator only.")</p>
+            @if (stats.Debt is { } debt)
+            {
+                <strong>@stats.Unsolved + @stats.Extensions = @debt @T("points")</strong>
+            }
+            else { <p>@T("Unavailable in this public record")</p> }
+            <ul>
+                @foreach (var row in Rows)
+                {
+                    <li><a href="@($"government/trace/{row.Id}")">@(row.PublicReference ?? row.Id) · @T(row.Title)</a>
+                        · @T(row.Status) · @T("Deadline extensions") @(row.CurrentDeadline.HasValue && row.OriginalDeadline.HasValue ? row.DeadlineExtensions : "—")</li>
+                }
+            </ul>
+            @if (Pages > 1)
+            {
+                @if (Page > 1) { <a href="@($"government/operations?batch={Page - 1}")">@T("Previous")</a> }
+                <span>@Page / @Pages</span>
+                @if (Page < Pages) { <a href="@($"government/operations?batch={Page + 1}")">@T("Next")</a> }
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public string? CaseId { get; set; }
+    [SupplyParameterFromQuery(Name = "batch")] public string? Batch { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private string Heading => CaseId is null ? "Operations Center" : "Case trace";
+    private int Page => Batch is null ? 1 : int.TryParse(Batch, out var value) ? value : 0;
+    protected override string RequestKey => $"{CaseId}/{Page}";
+    private GovernmentManifest? Snapshot;
+    private PublicAgency[] Agencies = [];
+    private PublicCaseSummary[] Rows = [];
+    private int Pages;
+    private OperationsWindow? Window;
+    private PublicCase? Detail;
+    private AdministrativeTrace? Trace;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        Snapshot = null;
+        Window = null;
+        Detail = null;
+        Trace = null;
+        if (!Data.HasOperations) return;
+        var id = CaseId;
+        var page = Page;
+        var snapshot = await Data.ReadOperationsManifestAsync(token);
+        if (id is null)
+        {
+            var agencies = await Data.ReadWorkloadAsync(token);
+            var (rows, pages) = await Data.ReadOperationsWindowAsync(page, snapshot.Cases, token);
+            token.ThrowIfCancellationRequested();
+            Window = OperationsWindow.Measure(rows);
+            Agencies = agencies;
+            Rows = rows;
+            Pages = pages;
+        }
+        else
+        {
+            var detail = await Data.ReadTraceAsync(id, token);
+            token.ThrowIfCancellationRequested();
+            Trace = AdministrativeTrace.Create(detail);
+            Detail = detail;
+        }
+        Snapshot = snapshot;
+    }
+}

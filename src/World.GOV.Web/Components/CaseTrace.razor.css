@@ -1,0 +1,3 @@
+.case-trace { overflow-wrap: anywhere; }
+.case-trace select, .case-trace button { max-width: 100%; white-space: normal; }
+.case-trace h3 { scroll-margin-block: 6rem; }

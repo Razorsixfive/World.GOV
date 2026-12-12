@@ -1,0 +1,124 @@
+@inject PortalDataService Data
+<section class="panel case-trace">
+    <a href="government/operations">@T("Operations Center")</a> · <a href="@($"government/cases/{Detail.Record.Id}")">@T("Open case")</a>
+    <h2>@T(Detail.Record.Title)</h2>
+    <p>@T("Correlation ID") · <code>@Detail.Record.Id</code></p>
+    <p>@T("Simulated UTC dates follow the public audit. Only recorded causes connect events. Missing stages may be private or unrecorded.")</p>
+    <p>@T("Administrative decisions") @Steps.Count · @T("Closure events") @Count("case.close") · @T("Reopenings") @Count("case.reopen")
+        · @T("Referrals") @Count("responsibility.refer") · @T("Reports") @Detail.Reports.Count</p>
+    <dl class="government-values">
+        @foreach (var stage in Stages)
+        {
+            <dt>@T(stage.Name)</dt>
+            <dd>
+                @if (stage.Index < 0) { @T("Unavailable in this public record") }
+                else { <button class="button-secondary" @onclick="() => Select(stage.Index)">@T("First event") @(stage.Index + 1)</button> }
+            </dd>
+        }
+    </dl>
+    @if (Steps.Count > 0)
+    {
+        var step = Steps[Current];
+        var decision = step.Decision;
+        var ev = decision.Event;
+        <label>@T("Administrative timeline")
+            <select value="@Current" @onchange="Choose">
+                @for (int i = 0; i < Steps.Count; i++)
+                {
+                    <option value="@i">@(i + 1) · @Steps[i].Decision.Event.Recipient · @Steps[i].Decision.Operation</option>
+                }
+            </select>
+        </label>
+        <article>
+            <h3 tabindex="-1" @ref="Focus" aria-live="polite">@(Current + 1) / @Steps.Count · @ev.Sender → @ev.Recipient · @decision.Operation</h3>
+            <p><time>@ev.At.ToString("u")</time> · @T("Depth") @ev.Depth · @ev.Type · <code>@ev.Id</code></p>
+            <p>@T(decision.PreviousStatus) → <strong>@T(decision.Status)</strong></p>
+            @if (step.Repeated) { <p>@T("Repeated operation")</p> }
+            @if (ev.ScheduledForLater) { <p>@T("Previously deferred")</p> }
+            @if (step.Rejected) { <p>@T("Rejected action")</p> }
+            <p>@T("Cause")
+                @if (step.Parent is int parent)
+                {
+                    <button class="button-secondary" @onclick="() => Select(parent)">@(parent + 1) · @Steps[parent].Decision.Operation</button>
+                }
+                else { @T(ev.CausationId is null && ev.Depth == 0 ? "Root event" : "Unavailable in this public record") }
+                → @T("Event") @(Current + 1) → @T("Children")
+                @if (step.Children.Count == 0) { @T("None visible") }
+                @foreach (var child in step.Children)
+                {
+                    <button class="button-secondary trace-child" @onclick="() => Select(child)">@(child + 1) · @Steps[child].Decision.Operation</button>
+                }
+            </p>
+            @if (step.Funding is { } funding)
+            {
+                <p>@T("Fictional allocations") · @funding.Allocated / @funding.Requested · @funding.Id</p>
+            }
+            @if (step.Committee is { } committee)
+            {
+                <p>@T("Committee review") · @committee.Chair · @committee.Id</p>
+            }
+            @if (decision.Finding is { } finding)
+            {
+                <p lang="en">@finding.Actual</p>
+                <ul lang="en">
+                    @foreach (var link in finding.Links)
+                    {
+                        <li>@link.From → @link.Kind →
+                            @if (link.Kind is "cites report" or "reinterprets" or "revises")
+                            {
+                                <a href="@($"government/reports/{link.To}")">@link.To</a>
+                            }
+                            else { @link.To }
+                        </li>
+                    }
+                </ul>
+            }
+            else { <p>@T(decision.Explanation)</p> }
+            @if (step.Report is { } report)
+            {
+                <a href="@($"government/reports/{report.Id}")">@T("Public report") · @report.Id</a>
+            }
+            else { <p>@T("Public report") · @T("Unavailable in this public record")</p> }
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PublicCase Detail { get; set; } = null!;
+    [Parameter, EditorRequired] public AdministrativeTrace Trace { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private IReadOnlyList<TraceStep> Steps => Trace.Steps;
+    private int Count(string operation) => Steps.Count(s => s.Decision.Operation == operation);
+    private int Current;
+    private ElementReference Focus;
+    private bool MoveFocus;
+    private (string Name, int Index)[] Stages = [];
+
+    protected override void OnInitialized()
+    {
+        var steps = Steps.ToList();
+        Stages = [
+            ("Citizen intake", steps.FindIndex(s => s.Decision.Operation == "application.file")),
+            ("Agency routing", steps.FindIndex(s => s.Decision.Event.Recipient != s.Decision.Event.Sender)),
+            ("Financial allocation", steps.FindIndex(s => s.Funding is not null)),
+            ("Committee review", steps.FindIndex(s => s.Committee is not null)),
+            ("Legislative review", steps.FindIndex(s => s.Decision.Operation.StartsWith("law.", StringComparison.Ordinal))),
+            ("Judicial review", steps.FindIndex(s => s.Decision.ConstitutionalTransition?.Command.Grant?.Power == ConstitutionalPower.Judge)),
+            ("Administrative decisions", steps.Count == 0 ? -1 : 0),
+            ("Publication", steps.FindIndex(s => s.Report is not null))
+        ];
+    }
+
+    private void Choose(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < Steps.Count) Select(index);
+    }
+    private void Select(int index) { Current = index; MoveFocus = true; }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!MoveFocus) return;
+        MoveFocus = false;
+        await Focus.FocusAsync();
+    }
+}

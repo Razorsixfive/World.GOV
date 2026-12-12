@@ -245,13 +245,54 @@ public static class StaticSiteExporter
             Directory.CreateDirectory(directory);
             var destination = Path.Combine(directory, generation);
             ContentFixture.RequirePlainDirectories(destination);
-            if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
-            Directory.Move(staging, destination);
+            // A repeat export can be serving this exact generation. Never unlink a valid
+            // graph just to replace it, and never trust the directory name alone.
+            if (!Directory.Exists(destination) || !SameGraph(new DirectoryInfo(staging), new DirectoryInfo(destination)))
+            {
+                if (Directory.Exists(destination))
+                    RetryGraphAccess(() => Directory.Delete(destination, recursive: true));
+                RetryGraphAccess(() => Directory.Move(staging, destination));
+            }
             return $"{PublishedHistoricalGraph.Directory}/{generation}/index.json";
         }
         finally
         {
-            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            if (Directory.Exists(staging)) RetryGraphAccess(() => Directory.Delete(staging, recursive: true));
+        }
+    }
+
+    private static bool SameGraph(DirectoryInfo staged, DirectoryInfo existing)
+    {
+        // Only descend into directories present in our own bounded graph layout.
+        var expected = staged.EnumerateFileSystemInfos().ToDictionary(item => item.Name, StringComparer.Ordinal);
+        foreach (var item in existing.EnumerateFileSystemInfos())
+        {
+            if ((item.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Historical graph cannot contain links.");
+            if (!expected.Remove(item.Name, out var source)) return false;
+            if (source is DirectoryInfo directory)
+            {
+                if (item is not DirectoryInfo other || !SameGraph(directory, other)) return false;
+            }
+            else if (source is not FileInfo file || item is not FileInfo candidate || file.Length != candidate.Length ||
+                !File.ReadAllBytes(file.FullName).AsSpan().SequenceEqual(File.ReadAllBytes(candidate.FullName)))
+                return false;
+        }
+        return expected.Count == 0;
+    }
+
+    private static void RetryGraphAccess(Action operation)
+    {
+        // Windows readers can briefly block directory renames or cleanup. Limit retries
+        // to access denied, sharing violation and lock violation. Surface persistent errors.
+        for (var attempt = 0; ; attempt++)
+        {
+            try { operation(); return; }
+            catch (Exception ex) when (OperatingSystem.IsWindows() && attempt < 6 &&
+                ex is IOException or UnauthorizedAccessException && (ex.HResult & 0xffff) is 5 or 32 or 33)
+            {
+                Thread.Sleep(50 << attempt);
+            }
         }
     }
 

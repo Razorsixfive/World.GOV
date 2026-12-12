@@ -35,6 +35,8 @@ Local `bootstrap`, `scenario run`, `run`, `tick` and `observe` support `--dry-ru
 
 ## State and public contracts
 
+The [Operations Center and case trace](government-observability.md) read the approved snapshot. The guide defines workload, administrative debt, causal links and missing stages. [ADR 025](architecture/ADR-025-government-observability.md) records transfer and traversal limits.
+
 Authored configuration is under `government/`; local mutable state defaults to ignored `.artifacts/government/state.json`. State schema version 1 includes cases, messages, processed-event IDs, decisions, reports, publication receipts and public fork metadata. Exclusive file access, revision comparison, exact-byte validation and atomic same-directory replacement protect local saves. Unknown schema versions fail closed. Back up the last valid snapshot before any manual repair; do not delete deduplication or audit records to unblock a run.
 
 The canonical remote store is the separate `government-state` branch. Storage v2 keeps `state.json` as an indexed manifest and up to eight immutable `objects/<sha256>.gz.b64` partitions (four current and four archived buckets). Domain records retain schema v1. Each read pins a Git commit, checks every object hash/size, decompresses within a strict byte budget, checks index membership and revalidates all domain references. The configurable `activeRetentionDays` (30 by default) moves quiet cases without pending work/publications into archival storage. All case IDs, evidence, history, deduplication IDs, observation IDs and receipts are retained; archives are fully rehydrated for execution, reopening and website export. Archival never reports deletion as actual data removal.

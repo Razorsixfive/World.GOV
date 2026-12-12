@@ -48,6 +48,7 @@ else
         else
         {
             var record = Case.Record;
+            <a class="button-secondary" href="@($"government/trace/{record.Id}")">@T("Case trace")</a>
             <section class="panel"><p class="eyebrow">@(record.PublicReference ?? record.Id) · @T(record.Origin)</p><h2>@T(record.Title)</h2>@if (Developer) { <p lang="en">Canonical ID: <code>@record.Id</code></p> }<p>@T(record.OriginalProblem)</p><p><strong>@T("Administrative status"):</strong> @T(record.Status)</p><p><strong>@T("Underlying problem solved"):</strong> @T(record.ProblemSolved ? "Yes" : "No")</p><p>@T("Participating agencies"): @string.Join(" · ", record.ParticipatingAgencies)</p><p>@T("Fictional classification"): @T(record.Classification)</p><label class="government-mode" lang="en"><input type="checkbox" @bind="Developer" /> Developer view</label></section>
             <section class="panel"><h2>@T("Related records")</h2><p>@T("Responsible agency"): <a href="@($"government/agencies/{record.AssignedAgency}")">@record.AssignedAgency</a></p><p lang="en">@string.Join(" · ", record.Policies)</p>
             @if (Case.RepositoryEvents?.Count > 0) { <h3>@T("Observed repository events")</h3><p>@T("These links describe observed public metadata. The administrative response is fictional.")</p><ul>@foreach (var observed in Case.RepositoryEvents) { <li><a href="@observed.Url" lang="en" rel="noopener noreferrer">@observed.Type · @observed.Action</a> · @observed.At.ToString("u")</li> }</ul> }

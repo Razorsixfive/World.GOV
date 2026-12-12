@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Routing
 @inject PortalDataService Data
 @inject NavigationManager Navigation
 @implements IDisposable
@@ -11,7 +12,11 @@
         <div class="government-nav-group"><span class="eyebrow">@T(group.Label)</span><div>
         @foreach (var item in group.Links)
         {
-        <NavLink href="@item.Path" Match="@(item.Path == "government" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@T(item.Label)</NavLink>
+            <Microsoft.AspNetCore.Components.Routing.NavLink
+                href="@item.Path"
+                Match="@(item.Path == "government" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                @T(item.Label)
+            </Microsoft.AspNetCore.Components.Routing.NavLink>
         }
         </div></div>
     }
@@ -37,7 +42,7 @@
     private string T(string value) => Data.Translate(value, SelectedLocale);
     private static readonly (string Label, (string Path, string Label)[] Links)[] Groups =
     [
-        ("Administration", [("government", "Government"), ("government/executive", "Executive office"), ("government/agencies", "Agencies"), ("government/cases", "Cases"), ("government/activity", "Activity")]),
+        ("Administration", [("government", "Government"), ("government/executive", "Executive office"), ("government/agencies", "Agencies"), ("government/cases", "Cases"), ("government/activity", "Activity"), ("government/operations", "Operations Center")]),
         ("Government services", [("government/citizen", "Citizen portal"), ("government/investigations", "Investigations"), ("government/budgets", "Financial reporting"), ("government/deadlines", "Deadline registry"), ("government/reports", "Reports"), ("government/transparency", "Transparency")]),
         ("Public affairs", [("government/news", "Official news"), ("government/revolutions", "Revolutions"), ("government/community", "Community expansion"),
             ("government/constitutions", "Constitutional simulations"), ("government/sandbox", "Constitutional sandbox"), ("government/patterns", "Administrative patterns")])

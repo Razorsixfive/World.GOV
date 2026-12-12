@@ -16,6 +16,27 @@ public sealed partial class ContentPipelineTests
     private static readonly JsonSerializerOptions GraphJson = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public void RepeatedExportKeepsOpenGraphAndRepairsAlteredPartitions()
+    {
+        var catalog = Load();
+        var output = StaticSiteExporter.Export(catalog, "graph-repeat");
+        var generation = Assert.Single(Directory.GetDirectories(Path.Combine(output, PublishedHistoricalGraph.Directory)));
+        var index = Path.Combine(generation, "index.json");
+        var expected = File.ReadAllBytes(index);
+        var marker = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(index, marker);
+        using (File.OpenRead(index))
+        {
+            StaticSiteExporter.Export(catalog, "graph-repeat");
+            Assert.Equal(marker, File.GetLastWriteTimeUtc(index));
+        }
+        File.WriteAllBytes(index, new byte[expected.Length]);
+        StaticSiteExporter.Export(catalog, "graph-repeat");
+        Assert.Equal(expected, File.ReadAllBytes(index));
+        Assert.Empty(Directory.GetDirectories(output, ".graph-pending-*"));
+    }
+
+    [Fact]
     public async Task GraphPreservesLegacyLinksAcrossLabelEditsAndSchemaAbsence()
     {
         File.Delete(Path.Combine(_root, "schemas/historical-relationships-v1.schema.json"));

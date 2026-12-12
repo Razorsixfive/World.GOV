@@ -65,16 +65,45 @@ const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
 const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
 const sandboxOnly = process.env.WORLDGOV_BROWSER_SANDBOX === "1";
+const operationsOnly = process.env.WORLDGOV_BROWSER_OPERATIONS === "1";
 const citizenRequests = [];
 const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/manifest.json" && fixtureMode === "no-operations") {
+        const manifest = json("manifest.json");
+        manifest.publicationId = "e".repeat(64);
+        manifest.datasets = manifest.datasets.filter(item => item !== "government/manifest.json");
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (fixtureMode === "split-operations" && ["index.json", "pages/000001.json", "pages/000002.json"]
+        .some(file => asset === "data/government/cases/" + file)) {
+        const rows = json("government/cases/pages/000001.json");
+        const pages = [rows.slice(0, 1), rows.slice(1)];
+        const index = { schemaVersion: 1, count: rows.length, pageSize: 100, pages: pages.map((items, i) =>
+            ({ path: "cases/pages/00000" + (i + 1) + ".json", count: items.length, agencies: [] })) };
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(asset.endsWith("index.json") ? index : pages[asset.endsWith("1.json") ? 0 : 1]));
+        return;
+    }
+    if (asset === "data/government/manifest.json" && fixtureMode.startsWith("operations-")) {
+        const manifest = json("government/manifest.json");
+        if (fixtureMode === "operations-stale") manifest.generatedAt = "2001-01-01T00:00:00Z";
+        if (fixtureMode === "operations-version") manifest.schemaVersion++;
+        if (fixtureMode === "operations-large") manifest.padding = "x".repeat(65536);
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
     if (asset === "data/locales/index.json" && fixtureMode === "partial-citizen") {
         const locales = json("locales/index.json");
         const strings = locales.find(item => item.locale === "da-DK").strings;
         delete strings["Citizen portal"];
         delete strings["Constitutional sandbox"];
+        delete strings["Operations Center"];
         strings["Fictional case record"] = "ø".repeat(4096);
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify(locales));
@@ -214,7 +243,7 @@ browser.stdio[4].setEncoding("utf8").on("data", chunk => {
         if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
         if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
             javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-        if ((citizenOnly || sandboxOnly) && message.method === "Network.requestWillBeSent")
+        if ((citizenOnly || sandboxOnly || operationsOnly) && message.method === "Network.requestWillBeSent")
             citizenRequests.push(message.params.request.url);
         if (message.method === "Network.responseReceived") received.push(message.params.response);
     }
@@ -284,6 +313,84 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (operationsOnly) {
+        const rows = json("government/" + json("government/cases/index.json").pages[0].path);
+        const sample = rows.find(row => row.eventTypes.length > 4);
+        const layout = async () => {
+            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+                await dimensions(width, height);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "operations " + width);
+            }
+        };
+        for (const [locale, title] of [["en-US", "Operations Center"], ["da-DK", "Driftscenter"]]) {
+            await dimensions(1440, 900);
+            await go("government");
+            await field("#site-language", locale);
+            const start = performance.now();
+            await open('nav a[href="government/operations"]');
+            await waitFor('document.querySelector(".operations-window strong")');
+            assert.equal(await evaluate("document.querySelector('main h1').textContent"), title);
+            const windowMs = Math.round(performance.now() - start);
+            const debt = rows.reduce((sum, row) => sum + Number(!row.problemSolved) + row.deadlineExtensions, 0);
+            assert.ok((await evaluate("document.querySelector('.operations-window strong').textContent")).includes("= " + debt + " "));
+            await open("main details summary");
+            await layout();
+            const before = performance.now();
+            await open('main a[href="government/trace/' + sample.id + '"]');
+            await waitFor('document.querySelector(".trace-child")');
+            const traceMs = Math.round(performance.now() - before);
+            await layout();
+            await evaluate('document.querySelector(".trace-child").focus()');
+            assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+            const count = citizenRequests.length;
+            await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            await enter();
+            await waitFor('document.activeElement.matches(".case-trace h3") && document.querySelector(".case-trace select").value !== "0"');
+            await open(".case-trace article button");
+            await waitFor('document.querySelector(".case-trace select").value === "0"');
+            assert.deepEqual(citizenRequests.slice(count), []);
+            await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            console.log({ locale, windowMs, traceMs, debt, viewports: widths.length + 2 });
+        }
+        for (const row of rows) {
+            await navigate("government/trace/" + row.id);
+            await waitFor('document.querySelector(".case-trace code")?.textContent === ' + JSON.stringify(row.id));
+            assert.equal(await evaluate("document.querySelectorAll('.case-trace option').length"),
+                json("government/cases/" + row.id + ".json").timeline.length);
+        }
+        await open('.case-trace a[href="government/operations"]');
+        await waitFor('document.querySelector(".operations-window")');
+        await navigate("government/cases/" + sample.id);
+        await waitFor('document.querySelector("main a[href^=\'government/trace/\']")');
+        await open('main a[href^="government/trace/"]');
+        await waitFor('document.querySelector(".case-trace")');
+        fixtureMode = "no-operations";
+        await navigate("government/operations");
+        await waitFor('document.querySelector("main h1").textContent === "Driftscenter" && document.querySelector("main > p:not([role])")');
+        assert.equal(await evaluate("!!document.querySelector('.operations-window, .case-trace')"), false);
+        fixtureMode = "split-operations";
+        await go("government/operations");
+        await waitFor('document.querySelectorAll(".operations-window li").length === 1');
+        await open('.operations-window a[href$="batch=2"]');
+        await waitFor('document.querySelectorAll(".operations-window li").length === ' + (rows.length - 1));
+        await open('.operations-window a[href$="batch=1"]');
+        await waitFor('document.querySelectorAll(".operations-window li").length === 1');
+        fixtureMode = "partial-citizen";
+        await go("government/operations");
+        await waitFor('document.querySelector("main h1").textContent === "Operations Center" && document.querySelector(".operations-window")');
+        for (const mode of ["operations-stale", "operations-version", "operations-large"]) {
+            fixtureMode = mode;
+            await go("government/operations");
+            await waitFor("document.querySelector('main [role=alert] button')");
+            assert.equal(await evaluate("!!document.querySelector('.operations-window')"), false);
+        }
+        fixtureMode = "";
+        await open("main [role=alert] button");
+        await waitFor('document.querySelector(".operations-window")');
+        assert.deepEqual(javascriptErrors, []);
+        console.log(rows.length, "case traces, fallback, offline navigation and recovery passed");
+        return;
+    }
     if (sandboxOnly) {
         const route = "history/what-if?country=DK&at=1849-06-05";
         const first = session;
