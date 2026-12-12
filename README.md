@@ -3,6 +3,8 @@
 **Clean Code. Broken Politics.**  
 Come for the bugs. Stay for the history.
 
+Explore the [Civilizational Library](docs/civilizational-library.md) from the Historical Museum. Follow Denmark's suffrage reform from the constitutional change to the first election under the expanded rights.
+
 **Engineering excellence. Administrative incompetence. Both by design.**
 
 World.GOV is a history site and a fictional government written in C#. Read what happened, check the sources, then switch to Developer view to see how the event might look as a broken software system.
@@ -18,6 +20,10 @@ The government dashboard running locally with four demo cases.
 **The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. The Germany catalog covers the occupation of Denmark, the Basic Law, the opening of the Berlin Wall at Bornholmer Straße, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish, with English source text where a Danish translation is pending. Developer text and GOV standards are in English.
 
 **The Territorial Registry.** The local release candidate includes a map and an equivalent area list for country modules, community proposals, and documented historical locations. [Territorial Registry guide](docs/territorial-registry.md)
+
+**Government bug tracker.** Follow a reopened deadline problem or a resolved eligibility rule through the [fictional register](docs/fictional-register.md). The linked reports show what actually happened.
+
+**Historical postmortems.** Read and compare source-attributed accounts of institutional failures and successful changes. Each report connects back to the historical incident and shows what the sources leave unresolved. [Historical postmortems guide](docs/historical-postmortems.md)
 
 **The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
 
@@ -36,7 +42,7 @@ For loader, validator or contract work, start with the ten-incident fixture. The
 
 Revision 4.11 records seed 4202 scale checks for historical data, browser routes, government archives, the constitutional runtime, mock federation and local MCP. [Scalability report](docs/specifications/revision-4.11-implementation.md)
 
-The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md)
+The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md) · [Research and editorial review](docs/historical-research.md)
 
 Revision 4.9 provides a local fictional federation demonstration with two isolated instances, bilateral recognition and auditable exchange. [Local federation guide](docs/federation.md)
 
@@ -76,6 +82,8 @@ Run a command from the repository root with `dotnet run --project src/World.GOV.
     trace DK-1915-001
     diagnostics DK
     government constitution run constitution-monarchy
+    government constitution legislation --dry-run
+    government economy --dry-run
     standards list
     translations status
     validate
@@ -87,7 +95,7 @@ Virtual history IDs use the `SIM-` prefix and are explicitly fictional. `history
 
 Use `history DK --at 1849-06-05` to see the documented constitutional period and related records. The portal offers the same as-of view and comparison from country pages and the historical timeline. [Historical Time Travel guide](docs/historical-time-travel.md)
 
-The [constitutional simulations guide](docs/constitutional-runtime.md) shows how to preview a succession, coalition or charter change and save its local audit.
+The [constitutional simulations guide](docs/constitutional-runtime.md) shows how to preview a succession, coalition or charter change and save its local audit. Try the [fictional permit dispute](docs/legislative-runtime.md) to trace a law from a vote through amendment and judicial review. The [fictional procurement ledger](docs/economic-runtime.md) follows a low bid through insolvency and transfer, with unpaid invoices still on the books.
 
 ## Data contract
 

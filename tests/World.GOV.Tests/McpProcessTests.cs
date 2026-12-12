@@ -20,7 +20,7 @@ public sealed partial class McpProcessTests : IDisposable
         var before = Hashes(fixture);
         await using var server = await Session.StartAsync(fixture);
         var list = (await server.Request("tools/list")).GetProperty("tools");
-        Assert.Equal(16, list.GetArrayLength());
+        Assert.Equal(17, list.GetArrayLength());
         Assert.All(list.EnumerateArray(), tool => Assert.True(tool.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean()));
         var context = await server.Tool("get_repository_context");
         Assert.True(context.GetProperty("syntheticFixture").GetBoolean());
@@ -287,7 +287,22 @@ public sealed partial class McpProcessTests : IDisposable
         using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c mklink /J \"{path}\" \"{target}\"")
             { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })!;
         await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.True(process.ExitCode == 0, await process.StandardError.ReadToEndAsync());
+        if (process.ExitCode == 0) return;
+
+        // Some Windows test environments permit symbolic links but deny junctions.
+        // Both must exercise the real reparse-point check in the MCP process.
+        var junctionError = await process.StandardError.ReadToEndAsync();
+        try
+        {
+            Directory.CreateSymbolicLink(path, target);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"Could not create a directory link. Junction failed: {junctionError.Trim()}. Symbolic link failed: {error.Message}", error);
+        }
+        Assert.True(File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint));
+        Assert.Equal(Path.GetFullPath(target), Directory.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName,
+            ignoreCase: true);
     }
 
     public void Dispose() => _temp.Delete(recursive: true);

@@ -373,6 +373,8 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government status|validate|agencies list|agency show ID|patterns list");
         Console.WriteLine("  worldgov government bootstrap [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government scenario list|run ID [--dry-run] [--state PATH]");
+        Console.WriteLine("  worldgov government economy --dry-run");
+        Console.WriteLine("  worldgov government constitution legislation --dry-run");
         Console.WriteLine("  worldgov government constitution list|run ID [--dry-run] [--state LOCAL-PATH]");
         Console.WriteLine("  worldgov government run [--agency ID|--all] [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government tick [--dry-run] [--at ISO_TIMESTAMP] [--agency ID] [--state PATH]");

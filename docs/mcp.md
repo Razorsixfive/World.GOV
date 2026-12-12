@@ -43,6 +43,7 @@ On Windows, use absolute paths such as `C:/work/World.GOV`. Rebuild after changi
 | `search_patterns`, `get_pattern` | Find and inspect fictional administrative patterns and their authored references. |
 | `get_translation_status` | Check website string coverage and count incident translation entries for a selected country. Missing public strings fall back to English. Developer output is in English. |
 | `get_historical_projection`, `compare_historical_periods` | Inspect an evidence-backed year, month or date. Page through the `periods`, `incidents`, `transitions`, `previous` or `next` section. Compare dates for changes in arrangement support. |
+| `research_history` | Page through coverage, research tasks, claims, relationships, report summaries, achievements and constructive patterns. [Research workflow](historical-research.md) |
 | `validate_content` | Page through authored validation findings. The optional country limits incident and history checks. Shared catalog checks and pattern structure still apply. |
 
 Use the input schemas from `tools/list`. Lists with a `detail` option offer `summary` and `metadata`. Singular retrieval tools default to `full` and accept `metadata`. A page defaults to 10 rows and accepts 1–25. Send `nextOffset` as `offset` with the same filters, limit and detail until the offset is null. Narrow the filters when approaching the maximum offset of 65,536. For an incident or a period, retrieve the cited source IDs and follow them to the registry. Historical projection can report a coverage gap, possible support or an unknown arrangement. These are valid outcomes of the evidence model.
@@ -71,10 +72,14 @@ Create a dedicated, empty directory on a trusted local filesystem outside Git ch
 ["--draft-staging", "/absolute/path/to/empty-worldgov-drafts"]
 ```
 
-In PowerShell, `[IO.Directory]::CreateTempSubdirectory("worldgov-drafts-").FullName` creates a suitable temporary directory. On Linux, use `mktemp -d` with a temporary parent outside the checkout. The adapter initializes the folder for that workspace. Reuse the same directory and workspace path to reopen drafts after restart. Omitting `--draft-staging` exposes the 16 authored read tools and resources. Request parameters and client metadata cannot enable staging.
+In PowerShell, `[IO.Directory]::CreateTempSubdirectory("worldgov-drafts-").FullName` creates a suitable temporary directory. On Linux, use `mktemp -d` with a temporary parent outside the checkout. The adapter initializes the folder for that workspace. Reuse the same directory and workspace path to reopen drafts after restart. Omitting `--draft-staging` exposes the 17 authored read tools and resources. Request parameters and client metadata cannot enable staging.
 
 | Tool | Proposed content |
 |---|---|
+| `draft_relationship` | One historical `relationships` entry and its owning `country`. Keep typed endpoints and relationship-level attribution. |
+| `draft_postmortem` | One historical `reports` entry and its owning `country`. Include all sections and explicit gaps. |
+| `draft_achievement` | One library `achievements` entry pointing to a qualifying report. |
+| `draft_constructive_pattern` | One library `patterns` entry, including limitations, failure mode and linked achievements. |
 | `draft_incident` | One incident v1 JSON object and its owning manifest `country`. For a new incident, use the country from the ID. Omit repository provenance fields such as `sourcePath` and `introducedInGitCommit`. |
 | `draft_source` | One entry from a source registry’s `sources` array and the registry’s `country`. Keep the original title and provide access dates only from actual research. |
 | `draft_standard` | An object with a `markdown` string containing the standard and its `# GOV-ID: Title` heading. Supply the owning `country`. |

@@ -6,6 +6,14 @@
 
 <header class="museum-intro">
     <h1>@T("Historical Museum")</h1>
+    @if (Data.HasLibrary)
+    {
+        <p><a class="text-link" href="history/library">@T("Civilizational Library")</a></p>
+    }
+    @if (Data.HasHistoricalPostmortems)
+    {
+        <p><a class="text-link" href="history/postmortems">@T("Historical postmortems")</a></p>
+    }
     <p>@T("Explore how institutions changed through dated records and the evidence behind them.")</p>
     <a class="text-link" href="history">@T("Browse the full timeline")</a>
 </header>

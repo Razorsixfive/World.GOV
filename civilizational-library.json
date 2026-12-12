@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "achievements": [
+    {
+      "id": "ACH-DK-SUFFRAGE",
+      "reportId": "DK-PM-1915-SUFFRAGE"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "CDP-FIRST-USE",
+      "title": "Check a new right at its first use",
+      "problem": "How can readers tell when a change in eligibility reached an election?",
+      "mechanism": "Record the legal change and the first election under the new rules separately. Check who could vote and who could stand.",
+      "benefit": "The two dates let readers distinguish a right granted on paper from recorded participation.",
+      "limitation": "A first election tells us little about people who remained excluded or about later access.",
+      "failureMode": "Closing the review as soon as the law changes can leave actual participation unchecked.",
+      "reviewReference": "docs/civilizational-library.md#first-use",
+      "achievementIds": ["ACH-DK-SUFFRAGE"],
+      "dependencies": [{"kind": "Incident", "id": "DK-1915-001"}],
+      "antiPatternIds": ["ADP-011"]
+    }
+  ],
+  "fictionalPullRequests": [
+    {
+      "achievementId": "ACH-DK-SUFFRAGE",
+      "reviewer": "Office of Premature Closure",
+      "review": "The permissions file looks good. Has anyone tried logging in?",
+      "merge": "Merged into the imaginary election branch. Keep the exclusions ticket open."
+    }
+  ]
+}

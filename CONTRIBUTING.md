@@ -1,5 +1,9 @@
 # Contributing
 
+To propose a historical achievement or constructive pattern, follow the [data-only library checklist](docs/civilizational-library.md#data-only-contribution-checklist).
+
+For a fictional issue or vulnerability, follow the [register authoring checks](docs/fictional-register.md). Reuse the reviewed report and existing pattern IDs.
+
 One well-sourced incident is enough for a first pull request. Start with `templates/NO_COUNTRY` and the steps below. Germany is a good example of a country built entirely from JSON and Markdown. [Germany's manifest](countries/germany/country.json)
 
 If you’re looking for a topic, pick an open issue or suggest a country. Successful reforms are fair game alongside administrative failures. [Open country issues](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) · [Propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml) · [Smaller first tasks](docs/community/README.md)
@@ -11,6 +15,8 @@ To add a fictional office, start with `templates/NO_AGENCY` and reuse the existi
 Translate the public interface in `locales/<locale>.json` or the public text in an incident's `translations` object. A handful of strings is enough to get started. Missing text falls back to English. Developer view, technical output and GOV standards stay in English. [Translation guide](docs/contributing/translations.md)
 
 ## Historical content
+
+Use the [postmortem authoring guide](docs/historical-postmortems.md#authoring) to add a source-attributed analysis tied to an existing incident.
 
 - Keep historical facts, interpretation, and fictional satire in distinct fields.
 - Cite credible sources for factual claims. Mark disputed or uncertain details clearly.
@@ -39,7 +45,7 @@ For an attributed relationship with its own evidence, use the optional country `
 
 Edit the authored country records and sources when changing content. The exporter derives the overview, directory, search and timeline datasets during publication. [Development profiles](docs/development.md) · [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
 
-Use the optional local MCP adapter to find record IDs, schemas and existing references. You can enable an isolated directory to stage and preview related drafts for maintainer review. Check source evidence and submit reviewed changes through the normal contribution process. [MCP developer guide](docs/mcp.md)
+Use the optional local MCP adapter to find record IDs, schemas and existing references. You can enable an isolated directory to stage and preview related drafts for maintainer review. Check source evidence and submit reviewed changes through the normal contribution process. [MCP developer guide](docs/mcp.md) · [Research and editorial review](docs/historical-research.md)
 
 Use Denmark.NET as the example if your country needs an executable fictional policy. [Optional C# extension](docs/contributing/country-module.md#optional-executable-extension) · [Denmark.NET](src/Denmark.NET/README.md)
 

@@ -50,7 +50,7 @@ public static class ContentFixture
         foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
             "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
             "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1",
-            "territorial-registry-v1", "historical-relationships-v1" })
+            "territorial-registry-v1", "historical-relationships-v1", "historical-postmortems-v1", "civilizational-library-v1" })
         {
             var file = schema + ".schema.json";
             var schemaText = File.ReadAllText(Path.Combine(repositoryRoot, "schemas", file));
@@ -146,6 +146,11 @@ public static class ContentFixture
                 WriteHistoricalFixture(root, periods[index]);
         }
         WriteGraphFixture(root, periods[0], ids[1], profile is "large" or "extreme");
+        for (var country = 0; country < countries; country++)
+        {
+            var row = country * perCountry;
+            WritePostmortemFixture(root, ids[country], IncidentId(row), MakeDate(0, Year(row)), ids[1], country == 0);
+        }
         Write(root, MarkerFile, new FixtureInfo(profile, seed, countries, incidents));
         // A single rename publishes the completed fixture and fails if another process won the same name.
         Directory.Move(root, destination);
@@ -228,6 +233,46 @@ public static class ContentFixture
         HistoricalRelationship Edge(string id, HistoricalNodeRef from, HistoricalNodeRef to, string type, string basis,
             HistoricalDate periodDate, HistoricalContext evidence) => new($"{owner}-REL-FIXTURE-{id}", from, to, type, basis,
                 periodDate, evidence, "Synthetic fixture accounts", "docs/development.md#profiles");
+    }
+
+    private static void WritePostmortemFixture(string root, string country, string incident, HistoricalDate date, string peer, bool failure)
+    {
+        var source = $"SRC-{country}-FIXTURE-001";
+        var peerSource = $"SRC-{peer}-FIXTURE-001";
+        var claim = new PostmortemClaim("Synthetic clerk", new()
+        {
+            EvidenceStatus = "Documented", Summary = "An invented institutional change for local verification.", Sources = [source]
+        });
+        var sections = HistoricalPostmortem.SectionKeys.ToDictionary(key => key, _ =>
+            new PostmortemSection([], "This item is outside the invented evidence coverage."), StringComparer.Ordinal);
+        sections["outcomes"] = new([claim]);
+        if (failure)
+        {
+            var explanation = new PostmortemClaim("Synthetic first account", new()
+            {
+                EvidenceStatus = "Disputed", Summary = "The first invented account attributes the delay to a filing rule.",
+                Uncertainty = "The second invented account gives a different explanation.", Sources = [source, peerSource]
+            });
+            sections["factors"] = new([explanation, explanation with
+            {
+                Attribution = "Synthetic records office",
+                Evidence = explanation.Evidence with { Summary = "A second possible factor was delayed communication." }
+            }]);
+            sections["interpretations"] = new([explanation, new("Synthetic second account", new()
+            {
+                EvidenceStatus = "Interpretive", Summary = "The second invented account emphasizes a change in office responsibilities.",
+                Uncertainty = "Relative importance is unresolved.", Sources = [peerSource]
+            })], "The two invented accounts assign different causes.");
+            sections["impact"] = new([], "The invented accounts supply no usable impact measurement.");
+        }
+        var report = new HistoricalPostmortem($"{country}-PM-FIXTURE", $"Synthetic postmortem for {country}",
+            failure ? "Failure" : "Successful change", incident, $"Synthetic setting {country}", date.DisplayText,
+            "docs/development.md#profiles", claim, claim, [new(date, claim, incident)], sections,
+            failure ? [new("Institution", $"{country}-ENTITY-FIXTURE-OFFICE")] : [],
+            failure ? [$"{country}-REL-FIXTURE-DISPUTED"] : [],
+            failure ? new("This invented office moved the filing cabinet to a different committee.", [Pattern]) : null);
+        Write(root, $"countries/{SlugPrefix}{country.ToLowerInvariant()}/postmortems.json",
+            new HistoricalPostmortemDataset(1, country, [report]));
     }
 
     private static uint Mix(int seed, int row)

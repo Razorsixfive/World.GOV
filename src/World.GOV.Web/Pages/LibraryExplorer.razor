@@ -1,0 +1,134 @@
+@page "/history/library"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Civilizational Library") · World.GOV</PageTitle>
+<header class="page-intro">
+    <h1>@T("Civilizational Library")</h1>
+    <p>@T("Explore a reform, see who benefited and check what remained unresolved.")</p>
+</header>
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else if (Library is null)
+{
+    <p class="notice notice-info" role="status">@T("This publication has no civilizational library.")</p>
+}
+else
+{
+    @if (SelectedLocale != "en-US")
+    {
+        <p class="language-fallback-note">@T("Library entries are available in English.")</p>
+    }
+    @if (Selection is not null)
+    {
+        <p><a class="text-link" href="history/library">@T("All achievements and patterns")</a></p>
+    }
+    @if (Item is not null)
+    {
+        <PostmortemReport Item="Item" AchievementView="true" />
+        <section class="panel postmortem-directory">
+            <a class="text-link" href="@($"history/postmortems?report={Item.Entry.Id}")">@T("Historical postmortems") · @Item.Entry.Id</a>
+            <h2>@T("Constructive patterns")</h2>
+            @foreach (var p in Library.Patterns.Where(p => p.AchievementIds.Contains(Selection!)))
+            {
+                @Link(p.Id, p.Title)
+            }
+        </section>
+        @if (Library.FictionalPullRequests.FirstOrDefault(f => f.AchievementId == Selection) is { } pr)
+        {
+            <details class="public-note postmortem-fiction">
+                <summary>@T("Fictional pull request review")</summary>
+                <p>@T("Satire. The reviewer and merge are invented.")</p>
+                <p lang="en"><strong>@pr.Reviewer</strong> · @pr.Review</p>
+                <p lang="en">@pr.Merge</p>
+            </details>
+        }
+    }
+    else if (Pattern is { } pattern)
+    {
+        <article class="panel postmortem-report">
+            <h2 id="pattern-title" lang="en">@pattern.Title</h2>
+            <p class="notice notice-info">@T("World.GOV editorial interpretation. The benefits depend on the setting.")</p>
+            <dl>
+                @Field("Problem", pattern.Problem)
+                @Field("Institutional mechanism", pattern.Mechanism)
+                @Field("Potential benefit", pattern.Benefit)
+                @Field("Limitation", pattern.Limitation)
+                @Field("Failure mode", pattern.FailureMode)
+                @Field("Review reference", pattern.ReviewReference)
+            </dl>
+            <h3>@T("History, implementation and evidence")</h3>
+            @foreach (var a in Library.Achievements.Where(a => pattern.AchievementIds.Contains(a.Id)))
+            {
+                @Link(a.Id, Reports[a.ReportId].Title)
+            }
+            @if (pattern.Dependencies.Count > 0)
+            {
+                <h3>@T("Institutional dependencies")</h3>
+                @foreach (var node in pattern.Dependencies)
+                {
+                    <p><a class="text-link" href="@($"history/graph?node={Uri.EscapeDataString(node.ToString())}")">@node</a></p>
+                }
+            }
+            @if (pattern.AntiPatternIds.Count > 0)
+            {
+                <h3>@T("Compare with fictional anti-patterns")</h3>
+                @foreach (var id in pattern.AntiPatternIds)
+                {
+                    <p><a class="text-link" href="@($"government/patterns#{id}")">@id</a></p>
+                }
+            }
+        </article>
+    }
+    else if (Selection is not null)
+    {
+        <p class="notice notice-info" role="status">@T("Unknown library entry.")</p>
+    }
+    else
+    {
+        <section class="panel postmortem-directory">
+            <h2>@T("Humanity's Greatest Pull Requests")</h2>
+            <p>@T("Selected historical achievements with optional fictional reviews. Entries are unranked.")</p>
+            @foreach (var a in Library.Achievements)
+            {
+                @Link(a.Id, Reports[a.ReportId].Title)
+            }
+            <h2>@T("Constructive patterns")</h2>
+            @foreach (var p in Library.Patterns)
+            {
+                @Link(p.Id, p.Title)
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "id")] public string? Selection { get; set; }
+    protected override string RequestKey => Navigation.Uri;
+    private CivilizationalLibrary? Library;
+    private IReadOnlyDictionary<string, PostmortemIndexEntry> Reports = null!;
+    private PublishedPostmortem? Item;
+    private ConstructivePattern? Pattern;
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var id = Selection;
+        var data = await Data.GetLibraryAsync(token);
+        var achievement = data?.Library.Achievements.FirstOrDefault(a => a.Id == id);
+        var item = achievement is null ? null : await Data.GetPostmortemAsync(achievement.ReportId, token);
+        token.ThrowIfCancellationRequested();
+        if (achievement is not null && (item is null || !CivilizationalLibrary.SupportsAchievement(item.Report)))
+            throw new InvalidDataException("Missing documented achievement.");
+        Library = data?.Library;
+        Reports = data?.Reports!;
+        Item = item;
+        Pattern = Library?.Patterns.FirstOrDefault(p => p.Id == id);
+    }
+
+    private RenderFragment Link(string id, string title) => @<p><a class="text-link" lang="en" href="@($"history/library?id={id}")">@title</a></p>;
+    private RenderFragment Field(string label, string value) => @<div><dt><strong>@T(label)</strong></dt><dd lang="en">@value</dd></div>;
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}

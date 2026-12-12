@@ -18,6 +18,12 @@ internal static class ConstitutionalRuntime
                 ? scenario.Effective.AddDays(election.TermDays) : null
         };
 
+    internal static bool Holds(ConstitutionalSnapshot state, string actor, ConstitutionalGrant grant, DateOnly effective) =>
+        state.Arrangement.Offices.Any(office => office.Grants.Contains(grant) &&
+            Holder(state.Officeholders, office.Id) == actor &&
+            (office.Id != state.Arrangement.Election?.Office || state.TermEnds is { } ends && effective < ends)) ||
+        state.Arrangement.Succession is { } succession && state.Regent == actor && succession.RegentGrants.Contains(grant);
+
     public static ConstitutionalTransition Apply(ConstitutionalScenario scenario, ConstitutionalSnapshot state,
         ConstitutionalCommand command, IReadOnlyList<ConstitutionalTransition> history)
     {
@@ -30,14 +36,8 @@ internal static class ConstitutionalRuntime
         var next = state with { Effective = effective };
         ConstitutionalTransition Result(ConstitutionalOutcome outcome, params string[] details) =>
             new(scenario.Id, command, outcome, state, next, details);
-        bool Allows(ConstitutionalPower power, string scope = "central")
-        {
-            var grant = new ConstitutionalGrant(power, scope);
-            return arrangement.Offices.Any(office => office.Grants.Contains(grant) &&
-                       Holder(state.Officeholders, office.Id) == command.Actor &&
-                       (office.Id != election?.Office || state.TermEnds is { } ends && effective < ends)) ||
-                   succession is not null && state.Regent == command.Actor && succession.RegentGrants.Contains(grant);
-        }
+        bool Allows(ConstitutionalPower power, string scope = "central") =>
+            Holds(state, command.Actor, new(power, scope), effective);
         bool HasConfidence(IEnumerable<string> parties) => coalition is not null &&
             coalition.Parties.Where(x => parties.Contains(x.Id, StringComparer.Ordinal)).Sum(x => x.Seats) >= coalition.ConfidenceThreshold;
         ConstitutionalTransition Denied() => Result(ConstitutionalOutcome.AuthorityDenied);

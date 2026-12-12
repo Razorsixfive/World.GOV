@@ -4,6 +4,10 @@
 
 <section class="panel">
     <h2>@T("Administrative Design Patterns")</h2>
+    @if (Data.HasFictionalRegister)
+    {
+        <p><a class="text-link" href="government/bugs">@T("Government bug tracker")</a></p>
+    }
     <div class="government-filters">
         <label>@T("Search patterns")<input type="search" @bind="Search" @bind:event="oninput" /></label>
         <label>@T("Responsible agency")

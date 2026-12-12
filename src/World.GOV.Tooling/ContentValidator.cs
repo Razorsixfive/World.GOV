@@ -189,6 +189,46 @@ public static partial class ContentValidator
 
         ValidateHistoricalDatasets(catalog, countryId, issues, cancellationToken, includeLoadLocations);
         ValidateHistoricalRelationships(catalog, countryId, issues, cancellationToken);
+        ValidateHistoricalPostmortems(catalog, countryId, issues, cancellationToken);
+        if (countryId is null && catalog.Library is { } library)
+        {
+            void Invalid(string reason) => issues.Add(new("ERROR", "GOVDATA063", reason, CivilizationalLibrary.Path));
+            if (library.ShapeError() is { } reason) Invalid(reason);
+            else
+            {
+                var reports = catalog.PostmortemDatasets.SelectMany(d => d.Reports).ToLookup(r => r.Id);
+                foreach (var achievement in library.Achievements)
+                    if (reports[achievement.ReportId].Count() != 1 ||
+                        !CivilizationalLibrary.SupportsAchievement(reports[achievement.ReportId].Single()))
+                        Invalid($"{achievement.Id} needs a successful report with documented results and impact.");
+                var nodes = HistoricalGraphIndex.ReadNodes(catalog).ToLookup(node => node.Reference);
+                foreach (var pattern in library.Patterns)
+                    foreach (var dependency in pattern.Dependencies)
+                        if (nodes[dependency].Count() != 1)
+                            Invalid($"{pattern.Id} has an unresolved historical dependency {dependency}.");
+            }
+        }
+        if (countryId is null && catalog.Register is { } register)
+        {
+            const string path = "government/" + FictionalRegister.Path;
+            if (register.ShapeError() is { } error)
+                issues.Add(new("ERROR", "GOVDATA062", error, path));
+            else
+            {
+                var reports = catalog.PostmortemDatasets.SelectMany(d => d.Reports).ToLookup(r => r.Id);
+                foreach (var bug in register.Bugs)
+                foreach (var example in bug.Examples)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var report = reports[example.ReportId].FirstOrDefault();
+                    if (report is null || report.ShapeError() is not null || !example.Matches(report) ||
+                        catalog.FindById(example.IncidentId)?.Satire.DiagnosticId != example.DiagnosticId ||
+                        example.SourceIds.Any(id => catalog.FindSource(id)?.Id != id))
+                        issues.Add(new("ERROR", "GOVDATA062", $"{bug.Id}: stale report, evidence or diagnostic for {example.ReportId}.", path)
+                            { RecordId = bug.Id });
+                }
+            }
+        }
         return issues.OrderBy(issue => issue.Severity, StringComparer.Ordinal).ThenBy(issue => issue.Code, StringComparer.Ordinal).ThenBy(issue => issue.FilePath, StringComparer.Ordinal).ToArray();
     }
 

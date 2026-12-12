@@ -113,6 +113,15 @@ try {
                 reads.shallow.push(metrics(front));
                 reads.deep.push(metrics(end));
             }
+            const claims = await ok(tool, "research_history", { section: "claims", offset: deepOffset, limit: 10 });
+            assert.equal(claims.data.page.items.length, 10);
+            const coverage = await ok(tool, "research_history", { offset: metadata.countries - 1, limit: 1 });
+            assert.equal(coverage.data.page.nextOffset, null);
+            const tasks = await ok(tool, "research_history", { section: "tasks", finding: "missingSource" });
+            assert.deepEqual(tasks.data.page.items, []);
+            const reports = await ok(tool, "research_history", { section: "postmortems", limit: 1 });
+            console.error(JSON.stringify({ sample, claims: metrics(claims), coverage: metrics(coverage),
+                tasks: metrics(tasks), reports: metrics(reports) }));
             const incident = await parse(join(fixture, incidentPath));
             const source = (await parse(join(fixture, countryFolder, "sources.json"))).sources[2];
             incident.id = "QAA-1400-999";

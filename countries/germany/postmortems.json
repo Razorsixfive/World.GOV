@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "countryId": "DE",
+  "reports": [
+    {
+      "id": "DE-PM-2020-BER",
+      "title": "Berlin Brandenburg Airport’s delayed opening",
+      "kind": "Failure",
+      "incidentId": "DE-2020-001",
+      "place": "Berlin and Brandenburg, Germany",
+      "period": "2010–2020",
+      "reviewReference": "docs/historical-postmortems.md#initial-cases",
+      "summary": {
+        "attribution": "Flughafen Berlin Brandenburg GmbH",
+        "evidence": {
+          "summary": "Berlin Brandenburg Airport’s Terminal 1 opened in 2020 after repeated changes to the opening date. This report follows construction readiness and building acceptance through the staged transfer of operations.",
+          "evidenceStatus": "Documented",
+          "sources": [
+            "SRC-DE-006"
+          ]
+        }
+      },
+      "context": {
+        "attribution": "Flughafen Berlin Brandenburg GmbH",
+        "evidence": {
+          "summary": "The airport operator’s chronology treats commissioning the terminal, commissioning the southern runway and ending flight operations at Tegel as separate steps.",
+          "evidenceStatus": "Documented",
+          "sources": [
+            "SRC-DE-006"
+          ]
+        }
+      },
+      "timeline": [
+        {
+          "date": {
+            "startYear": 2010,
+            "precision": "year",
+            "calendar": "gregorian",
+            "displayText": "2010"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "The planned opening moved from October 2011 to June 2012.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          }
+        },
+        {
+          "date": {
+            "startYear": 2012,
+            "month": 5,
+            "day": 8,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "8 May 2012"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "The June 2012 opening date was withdrawn when completion and building acceptance could no longer be achieved in time.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          }
+        },
+        {
+          "date": {
+            "startYear": 2020,
+            "month": 4,
+            "day": 28,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "28 April 2020"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "The district’s building authority confirmed Terminal 1 was complete and released it for use.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          }
+        },
+        {
+          "date": {
+            "startYear": 2020,
+            "month": 10,
+            "day": 31,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "31 October 2020"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "Terminal 1 opened.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          },
+          "incidentId": "DE-2020-001"
+        },
+        {
+          "date": {
+            "startYear": 2020,
+            "month": 11,
+            "day": 4,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "4 November 2020"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "The southern runway opened.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          }
+        },
+        {
+          "date": {
+            "startYear": 2020,
+            "month": 11,
+            "day": 8,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "8 November 2020"
+          },
+          "claim": {
+            "attribution": "Flughafen Berlin Brandenburg GmbH",
+            "evidence": {
+              "summary": "Flight operations at Tegel ended.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DE-006"
+              ]
+            }
+          }
+        }
+      ],
+      "sections": {
+        "factors": {
+          "claims": [
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "The operator identifies delays in building equipment as one factor in moving the planned 2011 opening.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            },
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "For the withdrawal of the June 2012 date, the operator records both unfinished construction and building acceptance that could not be completed in time.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ],
+          "uncertainty": "These are reasons recorded for particular postponements. The sources cannot assign a single cause to the entire delay."
+        },
+        "interpretations": {
+          "claims": [],
+          "uncertainty": "The operator supplies a retrospective chronology and the federal government describes the scheduled opening. This source set leaves competing explanations for the overall delay unresolved."
+        },
+        "impact": {
+          "claims": [
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "The terminal could not enter service on the withdrawn dates. Flight operations at Tegel continued until the November 2020 transfer.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ],
+          "uncertainty": "This report does not quantify total costs, passenger disruption or wider economic effects."
+        },
+        "responses": {
+          "claims": [
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "The airport’s supervisory board decided on a replacement opening date after the withdrawal in May 2012.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ]
+        },
+        "corrections": {
+          "claims": [
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "The operator records a proposed smoke extraction redesign after the 2013 postponement and an operational-readiness program ahead of the actual transfer.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ],
+          "uncertainty": "The chronology documents these actions. It does not isolate their effects from the other work needed to open."
+        },
+        "outcomes": {
+          "claims": [
+            {
+              "attribution": "Federal Government of Germany and Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "The federal government announced the opening and staged transfer. The operator’s chronology records the terminal and runway commissioning and the end of flight operations at Tegel.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-005",
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ]
+        },
+        "recurrence": {
+          "claims": [
+            {
+              "attribution": "Flughafen Berlin Brandenburg GmbH",
+              "evidence": {
+                "summary": "A replacement opening date in 2013 was also withdrawn after problems with fire protection.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ],
+          "uncertainty": "The recurrence is another schedule withdrawal within the project. The chronology does not establish an identical cause for the different withdrawals."
+        },
+        "lessons": {
+          "claims": [
+            {
+              "attribution": "World.GOV editorial analysis",
+              "evidence": {
+                "summary": "Track a proposed opening date, regulatory acceptance and operational handover as separate milestones.",
+                "evidenceStatus": "Interpretive",
+                "uncertainty": "An editorial lesson from this sequence. The sources do not measure whether applying it would have prevented a delay.",
+                "sources": [
+                  "SRC-DE-006"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "relatedNodes": [],
+      "relationshipIds": [],
+      "fiction": {
+        "response": "The fictional Calendar Office will record the next proposed opening date in pencil. The eraser has been classified as essential equipment.",
+        "patternIds": []
+      }
+    }
+  ]
+}

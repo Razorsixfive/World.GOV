@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "classification",
+    "bugs",
+    "vulnerabilities"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "classification": {
+      "const": "Fictional"
+    },
+    "bugs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "problem",
+          "institution",
+          "fictionalStatus",
+          "attempt",
+          "successfulSolution",
+          "recurrence",
+          "regression",
+          "reform",
+          "vulnerabilityIds",
+          "examples"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^GOV-BUG-[0-9]{4}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "institution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "fictionalStatus": {
+            "enum": [
+              "Open",
+              "Deferred",
+              "Reopened",
+              "Administratively resolved",
+              "Actually resolved"
+            ]
+          },
+          "attempt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "successfulSolution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "recurrence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "regression": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "reform": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "vulnerabilityIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^GOV-VULN-[0-9]{4}$"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reportId",
+                "incidentId",
+                "diagnosticId",
+                "sourceIds"
+              ],
+              "properties": {
+                "reportId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "incidentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "diagnosticId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "sourceIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "vulnerabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "metaphor",
+          "description",
+          "fictionalComponent",
+          "preconditions",
+          "consequences",
+          "mitigation",
+          "successfulPattern",
+          "fictionalResponse",
+          "patternIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^GOV-VULN-[0-9]{4}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "metaphor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "fictionalComponent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "preconditions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "consequences": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "mitigation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "successfulPattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "fictionalResponse": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "patternIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            }
+          }
+        }
+      }
+    }
+  }
+}

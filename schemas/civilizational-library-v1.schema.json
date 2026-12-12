@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "achievements",
+    "patterns",
+    "fictionalPullRequests"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "achievements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reportId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ACH-[A-Z0-9-]+$",
+            "maxLength": 96
+          },
+          "reportId": {
+            "type": "string",
+            "pattern": "^[A-Z0-9-]+$",
+            "maxLength": 96
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "problem",
+          "mechanism",
+          "benefit",
+          "limitation",
+          "failureMode",
+          "reviewReference",
+          "achievementIds",
+          "dependencies",
+          "antiPatternIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^CDP-[A-Z0-9-]+$",
+            "maxLength": 96
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "mechanism": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "benefit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "limitation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "failureMode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "reviewReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "achievementIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^ACH-[A-Z0-9-]+$",
+              "maxLength": 96
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9-]+$",
+                  "maxLength": 96
+                }
+              }
+            }
+          },
+          "antiPatternIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^ADP-[0-9]{3}$",
+              "maxLength": 96
+            }
+          }
+        }
+      }
+    },
+    "fictionalPullRequests": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "achievementId",
+          "reviewer",
+          "review",
+          "merge"
+        ],
+        "properties": {
+          "achievementId": {
+            "type": "string",
+            "pattern": "^ACH-[A-Z0-9-]+$",
+            "maxLength": 96
+          },
+          "reviewer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "review": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "merge": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        }
+      }
+    }
+  }
+}

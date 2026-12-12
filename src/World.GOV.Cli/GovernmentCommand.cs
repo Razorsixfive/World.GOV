@@ -21,8 +21,22 @@ internal static class GovernmentCommand
         }
         var command = args.ElementAtOrDefault(1) ?? "status";
         var subcommand = args.ElementAtOrDefault(2);
+        if (command == "economy")
+        {
+            if (args.Length != 3 || subcommand != "--dry-run")
+                throw new ArgumentException("Economy requires --dry-run alone. Saved state is unavailable.");
+            Print(EconomicRuntime.Demonstrate(catalog));
+            return 0;
+        }
         if (args.Contains("--dry-run", StringComparer.Ordinal) && command is not "bootstrap" and not "scenario" and not "tick" and not "run" and not "observe" and not "constitution")
             throw new ArgumentException("--dry-run is supported for bootstrap, scenario run, constitution run, run, tick and observe.");
+        if (command == "constitution" && subcommand == "legislation")
+        {
+            if (args.Length != 4 || args[3] != "--dry-run")
+                throw new ArgumentException("Legislation requires --dry-run alone. Saved state is unavailable.");
+            Print(LegislativeRuntime.Demonstrate(catalog));
+            return 0;
+        }
         var explicitState = Option("--state");
         var statePath = Path.GetFullPath(explicitState ?? Path.Combine(content.RepositoryRoot, ".artifacts", "government",
             command == "constitution" ? "constitution-local.json" : "state.json"));

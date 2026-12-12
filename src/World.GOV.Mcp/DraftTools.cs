@@ -21,6 +21,10 @@ internal sealed partial class Workspace
 
     private IEnumerable<ToolDefinition> DescribeDraftTools()
     {
+        yield return Stage("draft_relationship", "relationship", "one historical relationship", "^[A-Z]{2,3}-REL-[A-Z0-9-]+$", country: true);
+        yield return Stage("draft_postmortem", "postmortem", "one historical report", "^[A-Z]{2,3}-PM-[A-Z0-9-]+$", country: true);
+        yield return Stage("draft_achievement", "achievement", "one historical achievement", "^ACH-[A-Z0-9-]+$");
+        yield return Stage("draft_constructive_pattern", "constructive-pattern", "one constructive pattern", "^CDP-[A-Z0-9-]+$");
         yield return Stage("draft_incident", "incident", "an incident v1 JSON object", "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$", country: true);
         yield return Stage("draft_standard", "standard", "a Markdown standard as {markdown}", "^GOV-[A-Za-z0-9-]+$", country: true);
         yield return Stage("draft_source", "source", "one source registry entry", "^SRC-[A-Z]{2,3}-[A-Za-z0-9-]+$", country: true);

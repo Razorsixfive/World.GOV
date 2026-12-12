@@ -18,6 +18,10 @@ internal static class WorkspaceResources
 
     private static readonly Entry[] Entries =
     [
+        Schema("historical-relationships", "historical-relationships-v1"),
+        Schema("historical-postmortems", "historical-postmortems-v1"),
+        Schema("civilizational-library", "civilizational-library-v1"),
+        Guide("research", "docs/historical-research.md"),
         Schema("country", "country-v1"),
         Schema("incident", "incident-v1"),
         Schema("source-registry", "source-registry-v1"),

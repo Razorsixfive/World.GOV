@@ -15,7 +15,7 @@ public sealed partial class McpProcessTests
         await using var server = await Session.StartAsync(fixture, staging);
         var tools = (await server.Request("tools/list")).GetProperty("tools").EnumerateArray()
             .ToDictionary(tool => tool.GetProperty("name").GetString()!, tool => tool.GetProperty("annotations"));
-        Assert.Equal(28, tools.Count);
+        Assert.Equal(33, tools.Count);
         Assert.False(tools["draft_incident"].GetProperty("readOnlyHint").GetBoolean());
         Assert.False(tools["draft_incident"].GetProperty("destructiveHint").GetBoolean());
         Assert.True(tools["discard_draft"].GetProperty("destructiveHint").GetBoolean());

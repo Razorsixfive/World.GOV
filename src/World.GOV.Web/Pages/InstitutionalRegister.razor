@@ -1,0 +1,137 @@
+@page "/government/bugs"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Government bug tracker") · World.GOV</PageTitle>
+<header class="page-intro">
+    <h1>@T("Government bug tracker")</h1>
+    <p class="notice notice-info">@T("Fictional issues and vulnerabilities. These are neither official cybersecurity findings nor real institutional decisions.")</p>
+</header>
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else if (Register is null)
+{
+    <p class="notice notice-info" role="status">@T("This publication has no fictional register.")</p>
+}
+else
+{
+    @if (SelectedLocale != "en-US")
+    {
+        <p class="language-fallback-note">@T("Register entries are available in English.")</p>
+    }
+    @if (Selection is not null)
+    {
+        <p><a class="text-link" href="government/bugs">@T("All fictional issues and vulnerabilities")</a></p>
+    }
+    @if (Bug is { } bug)
+    {
+        <article class="panel postmortem-report" aria-labelledby="bug-title">
+            <h2 id="bug-title" lang="en">@bug.Id · @bug.Title</h2>
+            <p class="evidence-pill">@T("Fictional status") · @T(bug.FictionalStatus)</p>
+            <p lang="en">@bug.Institution · @bug.Problem</p>
+            <dl>
+                @Field("Attempted solution", bug.Attempt)
+                @if (bug.SuccessfulSolution is { } success)
+                {
+                    @Field("Successful solution", success)
+                }
+                @Field("Recurrence", bug.Recurrence)
+                @Field("Regression", bug.Regression)
+                @Field("Related reform", bug.Reform)
+            </dl>
+            <h3>@T("Fictional vulnerabilities")</h3>
+            @foreach (var v in Register.Vulnerabilities.Where(v => bug.VulnerabilityIds.Contains(v.Id)))
+            {
+                @Link(v.Id, v.Title)
+            }
+        </article>
+    }
+    else if (Vulnerability is { } item)
+    {
+        <article class="panel postmortem-report" aria-labelledby="vulnerability-title">
+            <h2 id="vulnerability-title" lang="en">@item.Id · @item.Title</h2>
+            <p lang="en">@item.Description</p>
+            <dl>
+                @Field("Technical metaphor", item.Metaphor)
+                @Field("Fictional component", item.FictionalComponent)
+                @Field("Preconditions", item.Preconditions)
+                @Field("Fictional consequences", item.Consequences)
+                @Field("Mitigation", item.Mitigation)
+                @Field("Successful practice", item.SuccessfulPattern)
+                @Field("Fictional response", item.FictionalResponse)
+            </dl>
+            @if (item.PatternIds.Count > 0)
+            {
+                <h3>@T("Related administrative patterns")</h3>
+                @foreach (var id in item.PatternIds)
+                {
+                    <a class="text-link" href="@($"government/patterns#{id}")">@id</a>
+                }
+            }
+            <h3>@T("Fictional issues")</h3>
+            @foreach (var related in Related)
+            {
+                @Link(related.Id, related.Title)
+            }
+        </article>
+    }
+    else if (Selection is not null)
+    {
+        <p class="notice notice-info" role="status">@T("Unknown fictional entry.")</p>
+    }
+    else
+    {
+        <section class="panel postmortem-directory">
+            <h2>@T("Fictional issues")</h2>
+            @foreach (var row in Register.Bugs)
+            {
+                @Link(row.Id, row.Title)
+                <span class="evidence-pill">@T(row.FictionalStatus)</span>
+            }
+            <h2>@T("Fictional vulnerabilities")</h2>
+            @foreach (var row in Register.Vulnerabilities)
+            {
+                @Link(row.Id, row.Title)
+            }
+        </section>
+    }
+    @if (Related.Count > 0)
+    {
+        <section class="panel postmortem-directory">
+            <h2>@T("Historical examples and sources")</h2>
+            <p>@T("Read the original reports for documented outcomes, attribution and uncertainty.")</p>
+            @foreach (var e in Related.SelectMany(b => b.Examples).DistinctBy(e => e.ReportId))
+            {
+                <p><a class="text-link" href="@($"history/postmortems?report={e.ReportId}")">@e.ReportId</a> · @string.Join(", ", e.SourceIds)</p>
+                <p><a class="text-link" href="@($"incident/{e.IncidentId}")">@T("Satirical diagnostic") · @e.DiagnosticId</a></p>
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "id")] public string? Selection { get; set; }
+    protected override string RequestKey => Navigation.Uri;
+    private FictionalRegister? Register;
+    private GovernmentBug? Bug;
+    private InstitutionalVulnerability? Vulnerability;
+    private IReadOnlyList<GovernmentBug> Related = [];
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var id = Selection;
+        var register = await Data.GetFictionalRegisterAsync(token);
+        token.ThrowIfCancellationRequested();
+        Register = register;
+        Bug = register?.Bugs.FirstOrDefault(b => b.Id == id);
+        Vulnerability = register?.Vulnerabilities.FirstOrDefault(v => v.Id == id);
+        Related = register?.Bugs.Where(b => b.Id == id || b.VulnerabilityIds.Contains(id ?? "")).ToArray() ?? [];
+    }
+
+    private RenderFragment Link(string id, string title) => @<p><a class="text-link" lang="en" href="@($"government/bugs?id={id}")">@id · @title</a></p>;
+    private RenderFragment Field(string label, string value) => @<div><dt><strong>@T(label)</strong></dt><dd lang="en">@value</dd></div>;
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}

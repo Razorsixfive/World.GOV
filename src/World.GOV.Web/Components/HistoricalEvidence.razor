@@ -1,9 +1,9 @@
 @inject PortalDataService Data
 
-<p><span class="evidence-pill">@T(Evidence.EvidenceStatus)</span> @T(Evidence.Summary)</p>
+<p><span class="evidence-pill">@T(Evidence.EvidenceStatus)</span> <span lang="@ContentLanguage">@Content(Evidence.Summary)</span></p>
 @if (!string.IsNullOrWhiteSpace(Evidence.Uncertainty))
 {
-    <p class="muted">@T(Evidence.Uncertainty)</p>
+    <p class="muted" lang="@ContentLanguage">@Content(Evidence.Uncertainty)</p>
 }
 <ul class="historical-sources" aria-label="@T("Sources")">
     @foreach (var id in Evidence.Sources)
@@ -23,7 +23,9 @@
 
 @code {
     [Parameter, EditorRequired] public HistoricalContext Evidence { get; set; } = null!;
+    [Parameter] public string? ContentLanguage { get; set; }
     [CascadingParameter] public IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources { get; set; } = null!;
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string T(string english) => Data.Translate(english, SelectedLocale);
+    private string Content(string english) => ContentLanguage is null ? T(english) : english;
 }

@@ -43,6 +43,19 @@ const graphKey = node => createHash("sha256").update(node).digest("hex");
 const compilerData = country => `history/compiler-v1/${country}.json`;
 const compilerRoute = (country, at) => `history/compiler?country=${country}&at=${at}`;
 const hasCompiler = json("manifest.json").datasets.includes("history/compiler-v1");
+const postmortemIndex = "postmortems/index.json";
+const hasPostmortems = json("manifest.json").datasets.includes(postmortemIndex);
+const libraryFile = "civilizational-library.json";
+const hasLibrary = json("manifest.json").datasets.includes(libraryFile);
+const libraryRoute = "history/library";
+const registerFile = "fictional-register.json";
+const hasRegister = json("manifest.json").datasets.includes(registerFile);
+const registerRoute = "government/bugs";
+const postmortemDirectory = "history/postmortems";
+const postmortemData = id => `postmortems/${id}.json`;
+const postmortemRoute = (id, other) => `${postmortemDirectory}?report=${id}${other ? "&compare=" + other : ""}`;
+const airportPostmortem = "DE-PM-2020-BER";
+const suffragePostmortem = "DK-PM-1915-SUFFRAGE";
 const graphAdjacency = (node, page) => {
     const key = graphKey(node);
     return `${graphPrefix}adjacency/${key.slice(0, 2)}/${key}-${page}.json`;
@@ -77,6 +90,26 @@ const server = http.createServer(async (request, response) => {
     }
     if (asset === "data/" + compilerData("DK") && fixtureMode === "invalid-compiler") {
         response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-compiler" }).end();
+        return;
+    }
+    if (asset === "data/manifest.json" && fixtureMode === "legacy-postmortems") {
+        const manifest = json("manifest.json");
+        manifest.datasets = manifest.datasets.filter(dataset => dataset !== postmortemIndex && dataset !== registerFile && dataset !== libraryFile);
+        delete manifest.publicationId;
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(manifest));
+        return;
+    }
+    if (asset === "data/" + libraryFile && fixtureMode === "invalid-library") {
+        response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-library" }).end();
+        return;
+    }
+    if (asset === "data/" + registerFile && fixtureMode === "invalid-register") {
+        response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-register" }).end();
+        return;
+    }
+    if (asset === "data/" + postmortemData(airportPostmortem) && fixtureMode === "invalid-postmortem") {
+        response.writeHead(503, { "X-WorldGov-Test-Failure": "invalid-postmortem" }).end();
         return;
     }
     if (asset === "data/manifest.json" && fixtureMode === "legacy-graph") {
@@ -305,6 +338,33 @@ async function check() {
             await navigate("incident/" + incident);
             await waitFor("document.querySelector('.sources-panel .source-row')");
         });
+        if (hasPostmortems) {
+            const first = "QAA-PM-FIXTURE", second = "QAB-PM-FIXTURE";
+            await route("postmortemDirectory", async () => {
+                await navigate(postmortemDirectory);
+                await waitFor(`document.querySelectorAll('.postmortem-directory li').length === ${countries.length}`);
+            }, ["manifest.json", postmortemIndex]);
+            await route("postmortemDetail", async () => {
+                await navigate(postmortemRoute(first));
+                await waitFor(`document.querySelector('[data-postmortem-section=interpretations]')?.textContent.includes('Synthetic second account')`);
+                assert.ok(await evaluate(`Array.from(document.querySelectorAll('[data-postmortem-section=interpretations] a'))
+                    .some(a => a.href.endsWith('SRC-QAB-FIXTURE-001')) &&
+                    document.querySelector('[data-postmortem-section=impact]').textContent.includes('no usable impact measurement') &&
+                    document.querySelector('.postmortem-report a[href*="history/graph?node="]').textContent.includes('QAA-ENTITY-FIXTURE-OFFICE') &&
+                    document.querySelector('.postmortem-report').textContent.includes('QAA-REL-FIXTURE-DISPUTED')`));
+            }, ["manifest.json", postmortemData(first)]);
+            await route("postmortemComparison", async () => {
+                await navigate(postmortemRoute(first, second));
+                await waitFor("document.querySelectorAll('.postmortem-report').length === 2");
+                assert.ok(await evaluate(`[...document.querySelectorAll('.postmortem-report header')].every((item, i) =>
+                    item.textContent.includes(['Synthetic setting QAA', 'Synthetic setting QAB'][i]))`));
+            }, ["manifest.json", postmortemData(second)]);
+            await route("postmortemFiction", async () => {
+                await open(".postmortem-fiction summary");
+                await waitFor(`document.querySelector('.postmortem-fiction[open] a[href="government/patterns#ADP-901"]')`);
+            }, []);
+            assert.ok(await evaluate(`document.documentElement.scrollWidth <= ${viewport[0] + 1}`), "Postmortems overflow the viewport.");
+        }
         const historyMs = await route("historicalState", async () => {
             await navigate("history/state?country=" + country + "&at=1400");
             await waitFor("document.querySelector('.historical-result')");
@@ -518,6 +578,10 @@ async function check() {
         ...(hasCompiler ? [compilerRoute("DK", "1849-06-05"), compilerRoute("DE", "1949-05-23") + "&compare=1990-10-03",
             "museum", "museum?exhibit=june-constitution", "museum?exhibit=voting-rights-1915",
             "museum?country=DE&at=1990-10-03&compare=1849-06-05&with=DK", "incident/DK-1915-001?view=history"] : []),
+        ...(hasLibrary ? [libraryRoute, libraryRoute + "?id=ACH-DK-SUFFRAGE", libraryRoute + "?id=CDP-FIRST-USE"] : []),
+        ...(hasRegister ? [registerRoute, registerRoute + "?id=GOV-BUG-0002", registerRoute + "?id=GOV-VULN-0001"] : []),
+        ...(hasPostmortems ? [postmortemDirectory, postmortemRoute(airportPostmortem),
+            postmortemRoute(suffragePostmortem, airportPostmortem)] : []),
         ...registryRoutes, ...(canonicalPages ? ["incident/DE-1989-001"] : []),
         "incident/DK-2025-001", "incident/DK-1963-001", "incident/DE-1990-001", "standards", "build", "about",
         "government", "government/executive", "government/agencies", "government/agencies/DIA",
@@ -717,6 +781,121 @@ async function check() {
         console.log(locale + ": " + routes.length + " route samples checked at " + (widths.length + 2) + " viewport sizes.");
     }
     if (canonicalPages) {
+        if (hasPostmortems) {
+            fixtureMode = "legacy-postmortems";
+            let start = received.length;
+            await go(postmortemRoute(airportPostmortem));
+            await waitFor("/no historical postmortem collection|ingen samling af historiske efteranalyser/.test(document.querySelector('main [role=status]')?.textContent)");
+            audit(!dataPathsSince(start).some(file => file.startsWith("postmortems/")), "An older publication requested postmortem files");
+            if (hasLibrary) {
+                await go(libraryRoute);
+                await waitFor("document.querySelector('main [role=status].notice')");
+                audit(!dataPathsSince(start).includes(libraryFile), "Legacy publication requested the library");
+                fixtureMode = "invalid-library";
+                await go(libraryRoute);
+                await waitFor("document.querySelector('main [role=alert] button')");
+                fixtureMode = "";
+                await open("main [role=alert] button");
+                await waitFor("document.querySelector('a[href$=ACH-DK-SUFFRAGE]')");
+                for (const [locale, heading] of [["en-US", "Civilizational Library"], ["da-DK", "Civilisationens bibliotek"]]) {
+                    start = received.length;
+                    await go(libraryRoute);
+                    await field("#site-language", locale);
+                    await waitFor(`document.querySelector('main h1').textContent === '${heading}'`);
+                    await evaluate("document.querySelector('a[href$=ACH-DK-SUFFRAGE]').focus()");
+                    await enter();
+                    await waitFor("document.querySelector('.postmortem-report h2')?.lang === 'en'");
+                    audit(await evaluate(`document.querySelector('[data-postmortem-section=impact]').textContent.includes('fixed residence') &&
+                        document.querySelectorAll('.historical-sources a').length >= 2 &&
+                        !document.querySelector('.postmortem-report').textContent.includes('Premature Closure') &&
+                        !document.querySelector('.postmortem-fiction').open`), "Missing limitations, evidence or fiction boundary");
+                    await evaluate("document.querySelector('.postmortem-fiction summary').focus()");
+                    await enter();
+                    await waitFor("document.querySelector('.postmortem-fiction[open]')?.textContent.includes('Premature Closure')");
+                    await checkWidths(libraryRoute, locale, "expanded review");
+                    await open("a[href$=CDP-FIRST-USE]");
+                    await waitFor("document.querySelector('#pattern-title')");
+                    audit(await evaluate(`!!document.querySelector('a[href$=ADP-011]') &&
+                        !!document.querySelector('a[href*="history/graph?node="]')`), "Missing library references");
+                    audit(dataPathsSince(start).every(path => ["manifest.json", "locales/index.json", postmortemIndex,
+                        postmortemData(suffragePostmortem), libraryFile].includes(path)), "Unrelated library data requested");
+                }
+                await go(libraryRoute + "?id=UNKNOWN");
+                await waitFor("document.querySelector('main [role=status].notice')");
+                console.log("Bilingual library journeys passed.");
+                fixtureMode = "legacy-postmortems";
+                start = received.length;
+            }
+            if (hasRegister) {
+                await go(registerRoute);
+                await waitFor("document.querySelector('main [role=status].notice')");
+                audit(!dataPathsSince(start).includes(registerFile), "Legacy publication requested the fictional register");
+                fixtureMode = "invalid-register";
+                await go(registerRoute);
+                await waitFor("document.querySelector('main [role=alert] button')");
+                fixtureMode = "";
+                await open("main [role=alert] button");
+                await waitFor("document.querySelector('a[href$=GOV-BUG-0002]')");
+                for (const [locale, heading] of [["en-US", "Government bug tracker"], ["da-DK", "Offentlig fejlregistrering"]]) {
+                    start = received.length;
+                    await go(registerRoute);
+                    await field("#site-language", locale);
+                    await waitFor(`document.querySelector('main h1').textContent === '${heading}'`);
+                    await evaluate("document.querySelector('a[href$=GOV-BUG-0002]').focus()");
+                    await enter();
+                    await waitFor("document.querySelector('#bug-title')?.lang === 'en'");
+                    await open("a[href$=GOV-VULN-0002]");
+                    await waitFor("document.querySelector('#vulnerability-title')");
+                    audit(await evaluate("!!document.querySelector('a[href$=DK-PM-1915-SUFFRAGE]') && !!document.querySelector('a[href$=ADP-010]')"),
+                        "Missing historical or pattern link");
+                    audit(dataPathsSince(start).every(path => ["manifest.json", "locales/index.json", postmortemIndex, registerFile].includes(path)),
+                        "Unrelated register data requested");
+                }
+            }
+            fixtureMode = "invalid-postmortem";
+            await go(postmortemRoute(airportPostmortem));
+            await waitFor("document.querySelector('main [role=alert] button')");
+            fixtureMode = "";
+            await open("main [role=alert] button");
+            await waitFor("document.querySelector('.postmortem-report')");
+            for (const [locale, title] of [["en-US", "Historical postmortems"], ["da-DK", "Historiske efteranalyser"]]) {
+                start = received.length;
+                await go(postmortemRoute(suffragePostmortem, airportPostmortem));
+                await waitFor("document.querySelectorAll('.postmortem-report').length === 2");
+                audit(JSON.stringify(dataPathsSince(start)) === JSON.stringify(
+                    ["locales/index.json", "manifest.json", postmortemIndex, postmortemData(suffragePostmortem), postmortemData(airportPostmortem)].sort()),
+                    "Postmortem comparison requested unrelated data");
+                await field("#site-language", locale);
+                await waitFor(`document.querySelector('main').lang === '${locale}' && document.querySelector('main h1').textContent === '${title}'`);
+                audit(await evaluate(`Array.from(document.querySelectorAll('.postmortem-report')).every((article, i) =>
+                    article.querySelector('header').textContent.includes(['1908–1918', '2010–2020'][i]) &&
+                    article.querySelector('h2').lang === 'en' &&
+                    Array.from(article.querySelectorAll('.historical-sources a')).every(a =>
+                        a.protocol === 'https:' && a.hostname.includes(i === 0 ? 'ft.dk' : 'berlin-airport.de') ||
+                        i === 1 && a.hostname === 'www.bundesregierung.de'))`), "Comparison lost its original dates, language or sources");
+                const { nodes } = await command("Accessibility.getFullAXTree");
+                audit(nodes.filter(node => node.role?.value === "article" && /suffrage reform|Airport’s delayed opening/.test(node.name?.value)).length === 2,
+                    "The accessibility tree did not distinguish the reports");
+                await evaluate("document.querySelector('.postmortem-fiction summary').focus()");
+                await enter();
+                await waitFor("document.querySelector('.postmortem-fiction[open]')");
+                audit(await evaluate(`!document.querySelector('.postmortem-claim p').textContent.includes('Calendar Office') &&
+                    document.querySelector('.postmortem-fiction p').textContent.includes('Calendar Office')`), "Fictional response was not isolated");
+                await checkWidths(postmortemDirectory, locale, "comparison with the fictional response expanded");
+                await open(`.postmortem-report a[href="incident/DK-1915-001?view=history"]`);
+                await waitFor("document.querySelector('.sources-panel a')");
+                await open(`a[href="history/postmortems?incident=DK-1915-001"]`);
+                await waitFor("document.querySelectorAll('.postmortem-directory li').length === 1");
+                await field(".postmortem-filters select:first-of-type", suffragePostmortem);
+                await field(".postmortem-filters label:nth-child(2) select", airportPostmortem);
+                await evaluate("document.querySelector('.postmortem-filters button').focus()");
+                await enter();
+                await waitFor("document.querySelectorAll('.postmortem-report').length === 2 && new URLSearchParams(location.search).has('compare')");
+            }
+            await go(postmortemRoute("UNKNOWN"));
+            await waitFor("document.querySelector('.postmortem-directory') && document.querySelector('main [role=status]')");
+            console.log("Historical postmortem journeys passed in English and Danish.");
+        }
         if (hasCompiler) {
             const museumRoute = "museum?exhibit=june-constitution";
             fixtureMode = "invalid-compiler";
@@ -1151,7 +1330,10 @@ async function check() {
     }
     const simulatedFailures = new Map([
         ["data/catalog/incidents.json", "invalid-search"],
-        ["data/" + compilerData("DK"), "invalid-compiler"]
+        ["data/" + compilerData("DK"), "invalid-compiler"],
+        ["data/" + libraryFile, "invalid-library"],
+        ["data/" + registerFile, "invalid-register"],
+        ["data/" + postmortemData(airportPostmortem), "invalid-postmortem"]
     ]);
     for (const response of received.filter(r => r.status >= 400 && r.url.startsWith(origin + prefix))) {
         const relative = new URL(response.url).pathname.slice(prefix.length);

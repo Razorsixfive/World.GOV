@@ -31,6 +31,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         IReadOnlyList<WebsiteLocale> websiteLocales,
         IReadOnlyList<HistoricalDataset> historicalDatasets,
         IReadOnlyList<HistoricalRelationshipDataset> relationshipDatasets,
+        IReadOnlyList<HistoricalPostmortemDataset> postmortemDatasets,
+        FictionalRegister? register,
+        CivilizationalLibrary? library,
         IReadOnlyList<ValidationIssue> loadIssues,
         bool? fixture,
         IReadOnlyDictionary<string, string>? incidentManifestOwners = null)
@@ -43,6 +46,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         WebsiteLocales = websiteLocales;
         HistoricalDatasets = historicalDatasets;
         RelationshipDatasets = relationshipDatasets;
+        PostmortemDatasets = postmortemDatasets;
+        Register = register;
+        Library = library;
         LoadIssues = loadIssues;
         LoadErrors = loadIssues.Select(issue => issue.Message).ToArray();
         _fixture = fixture;
@@ -72,6 +78,9 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; }
     public IReadOnlyList<HistoricalDataset> HistoricalDatasets { get; }
     public IReadOnlyList<HistoricalRelationshipDataset> RelationshipDatasets { get; }
+    public CivilizationalLibrary? Library { get; }
+    public FictionalRegister? Register { get; }
+    public IReadOnlyList<HistoricalPostmortemDataset> PostmortemDatasets { get; }
     public IReadOnlyList<string> LoadErrors { get; }
     public IReadOnlyList<ValidationIssue> LoadIssues { get; }
     private readonly bool? _fixture;
@@ -121,6 +130,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var sources = new List<SourceReference>();
         var historicalDatasets = new List<HistoricalDataset>();
         var relationshipDatasets = new List<HistoricalRelationshipDataset>();
+        var postmortemDatasets = new List<HistoricalPostmortemDataset>();
         var incidentManifestOwners = scope?.Snapshot is not null ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
         var errors = new List<ValidationIssue>();
         bool FileExists(string path) => scope?.FileExists(path) ?? File.Exists(path);
@@ -138,6 +148,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure, scope);
         ContentSchema? historySchema = null;
         ContentSchema? relationshipSchema = null;
+        ContentSchema? postmortemSchema = null;
 
         var directories = scope?.Enumerate(countriesRoot, "*", directories: true) ?? Directory.EnumerateDirectories(countriesRoot);
         foreach (var directory in directories.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
@@ -218,6 +229,25 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 }
             }
 
+            var postmortemPath = Path.Combine(directory, "postmortems.json");
+            if (FileExists(postmortemPath))
+            {
+                try
+                {
+                    if (scope is null && new FileInfo(postmortemPath).Length > PublishedPostmortem.MaxBytes * 4)
+                        throw new JsonException("Historical postmortems exceed the 1 MiB authored file limit.");
+                    postmortemSchema ??= new ContentSchema(Path.Combine(root, "schemas", "historical-postmortems-v1.schema.json"), measure, scope);
+                    var postmortems = postmortemSchema.Read<HistoricalPostmortemDataset>(postmortemPath, JsonOptions);
+                    if (postmortems.CountryId != country.Id)
+                        throw new JsonException($"Postmortem countryId {postmortems.CountryId} must match its manifest country {country.Id}.");
+                    postmortemDatasets.Add(postmortems);
+                }
+                catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+                {
+                    ReadFailed(postmortemPath, exception, country.Id);
+                }
+            }
+
             foreach (var relativePath in country.IncidentFiles)
             {
                 scope?.CancellationToken.ThrowIfCancellationRequested();
@@ -281,14 +311,62 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             }
         }
 
+        CivilizationalLibrary? library = null;
+        ContentSchema? librarySchema = null;
+        var libraryPath = Path.Combine(root, CivilizationalLibrary.Path);
+        if (FileExists(libraryPath))
+        {
+            try
+            {
+                if (new FileInfo(libraryPath).Length > CivilizationalLibrary.MaxBytes)
+                    throw new JsonException("Civilizational library exceeds 128 KiB.");
+                librarySchema = new ContentSchema(Path.Combine(root, "schemas", "civilizational-library-v1.schema.json"), measure, scope);
+                library = librarySchema.Read<CivilizationalLibrary>(libraryPath, JsonOptions);
+                var contrasts = library.Patterns.SelectMany(p => p.AntiPatternIds).Distinct(StringComparer.Ordinal).ToArray();
+                if (contrasts.Length > 0)
+                {
+                    var patterns = GovernmentCatalog.LoadPatterns(scope ?? new CatalogReadScope(root), errors);
+                    foreach (var id in contrasts)
+                        if (!patterns.Any(p => p.Id == id))
+                            Report("reference", libraryPath, $"Unknown administrative pattern {id}.");
+                }
+            }
+            catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+            {
+                ReadFailed(libraryPath, exception);
+            }
+        }
+
+        FictionalRegister? register = null;
+        ContentSchema? registerSchema = null;
+        var registerPath = Path.Combine(root, "government", FictionalRegister.Path);
+        if (FileExists(registerPath))
+        {
+            try
+            {
+                if (scope is null && new FileInfo(registerPath).Length > FictionalRegister.MaxBytes)
+                    throw new JsonException("Fictional register exceeds 128 KiB.");
+                registerSchema = new ContentSchema(Path.Combine(root, "schemas", "fictional-register-v1.schema.json"), measure, scope);
+                register = registerSchema.Read<FictionalRegister>(registerPath, JsonOptions);
+                var patterns = GovernmentCatalog.LoadPatterns(scope ?? new CatalogReadScope(root), errors);
+                foreach (var id in register.Vulnerabilities.SelectMany(v => v.PatternIds).Distinct(StringComparer.Ordinal))
+                    if (!patterns.Any(p => p.Id == id))
+                        Report("reference", registerPath, $"Unknown administrative pattern {id}.");
+            }
+            catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+            {
+                ReadFailed(registerPath, exception);
+            }
+        }
+
         var websiteLocales = WebsiteTranslations.Load(root, errors, scope);
         var indexStart = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, relationshipDatasets, errors,
+        var catalog = new ContentCatalog(root, countries, incidents, standards, sources, websiteLocales, historicalDatasets, relationshipDatasets, postmortemDatasets, register, library, errors,
             scope?.FileExists(Path.Combine(root, ContentFixture.MarkerFile)), incidentManifestOwners);
         timings = default;
         if (measure)
         {
-            var schemas = new[] { countrySchema, incidentSchema, sourceSchema, historySchema, relationshipSchema }.OfType<ContentSchema>();
+            var schemas = new[] { countrySchema, incidentSchema, sourceSchema, historySchema, relationshipSchema, postmortemSchema, registerSchema, librarySchema }.OfType<ContentSchema>();
             timings = new(schemas.Sum(schema => schema.FileReadTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.ParseTime.TotalMilliseconds), schemas.Sum(schema => schema.ValidationTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.DeserializeTime.TotalMilliseconds),
@@ -304,8 +382,11 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     }
 
     internal ContentCatalog WithDrafts(IReadOnlyList<GovernmentIncident> incidents, IReadOnlyList<StandardDocument> standards,
-        IReadOnlyList<SourceReference> sources, IReadOnlyList<WebsiteLocale> locales, IReadOnlyList<HistoricalDataset> history) =>
-        new(RepositoryRoot, Countries, incidents, standards, sources, locales, history, RelationshipDatasets, LoadIssues, IsFixture);
+        IReadOnlyList<SourceReference> sources, IReadOnlyList<WebsiteLocale> locales, IReadOnlyList<HistoricalDataset> history,
+        IReadOnlyList<HistoricalRelationshipDataset>? relationships = null,
+        IReadOnlyList<HistoricalPostmortemDataset>? reports = null, CivilizationalLibrary? library = null) =>
+        new(RepositoryRoot, Countries, incidents, standards, sources, locales, history, relationships ?? RelationshipDatasets,
+            reports ?? PostmortemDatasets, Register, library ?? Library, LoadIssues, IsFixture);
 
     internal string? IncidentManifestOwner(GovernmentIncident incident) =>
         incident.SourcePath is { } path ? _incidentManifestOwners?.GetValueOrDefault(path) : null;

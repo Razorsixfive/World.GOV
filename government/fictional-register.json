@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "classification": "Fictional",
+  "bugs": [
+    {
+      "id": "GOV-BUG-0001",
+      "title": "The opening date is ready before the building",
+      "problem": "A calendar entry is accepted as proof of readiness.",
+      "institution": "Calendar Office",
+      "fictionalStatus": "Reopened",
+      "attempt": "Move the ceremony to the next available Thursday.",
+      "successfulSolution": null,
+      "recurrence": "Each revised invitation doubles as a fresh completion certificate.",
+      "regression": "The reminder service has started approving its own reminders.",
+      "reform": "Separate the ceremony calendar from the acceptance register.",
+      "vulnerabilityIds": [
+        "GOV-VULN-0001"
+      ],
+      "examples": [
+        {
+          "reportId": "DE-PM-2020-BER",
+          "incidentId": "DE-2020-001",
+          "diagnosticId": "GOV2020",
+          "sourceIds": [
+            "SRC-DE-006"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GOV-BUG-0002",
+      "title": "Eligibility disappears at the national boundary",
+      "problem": "The national roll still reads a retired exclusion rule.",
+      "institution": "Office of Electoral Lists",
+      "fictionalStatus": "Actually resolved",
+      "attempt": "Send the municipal list to the national clerk.",
+      "successfulSolution": "Replace the obsolete rule and verify that the affected applicants can vote and stand in the model election.",
+      "recurrence": "No repeat in the model election. Other exclusions remain outside this ticket.",
+      "regression": "A test now rejects imports that restore the old rule.",
+      "reform": "Review eligibility for both voting and candidacy when rules change.",
+      "vulnerabilityIds": [
+        "GOV-VULN-0002"
+      ],
+      "examples": [
+        {
+          "reportId": "DK-PM-1915-SUFFRAGE",
+          "incidentId": "DK-1915-001",
+          "diagnosticId": "GOV1915",
+          "sourceIds": [
+            "SRC-DK-015",
+            "SRC-DK-016"
+          ]
+        }
+      ]
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "GOV-VULN-0001",
+      "title": "Premature readiness signal",
+      "metaphor": "A timer completes a job before its dependencies return.",
+      "description": "Scheduling and acceptance share one stamp.",
+      "fictionalComponent": "Calendar Office / invitation queue",
+      "preconditions": "The clerk can set both the date and the readiness flag.",
+      "consequences": "Guests arrive while the doors are still a procurement request.",
+      "mitigation": "Require a separate acceptance record.",
+      "successfulPattern": "Independent sign-off lets the clerk postpone a ceremony without certifying the work.",
+      "fictionalResponse": "The ribbon has passed all inspections.",
+      "patternIds": [
+        "ADP-002"
+      ]
+    },
+    {
+      "id": "GOV-VULN-0002",
+      "title": "Stale eligibility rule",
+      "metaphor": "A cached decision survives a rule change.",
+      "description": "Two clerks evaluate the same application against different editions.",
+      "fictionalComponent": "Office of Electoral Lists / national roll",
+      "preconditions": "The roll accepts rules without an edition number.",
+      "consequences": "Eligible model applicants disappear from the list.",
+      "mitigation": "Record the rule edition and review mismatches.",
+      "successfulPattern": "A second review catches obsolete exclusions before the model vote.",
+      "fictionalResponse": "The archive may keep the old rule. The clerk may no longer use it.",
+      "patternIds": [
+        "ADP-010"
+      ]
+    }
+  ]
+}

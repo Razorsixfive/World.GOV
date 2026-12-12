@@ -58,6 +58,19 @@ public static class StaticSiteExporter
         var fixture = catalog.IsFixture;
         var registry = TerritorialRegistry.Load(catalog);
         var json = fixture ? FixtureJsonOptions : JsonOptions;
+        var register = catalog.Register is null ? null : JsonSerializer.SerializeToUtf8Bytes(catalog.Register, CompactJsonOptions);
+        if (register?.Length > FictionalRegister.MaxBytes) throw new InvalidDataException("Fictional register exceeds 128 KiB.");
+        var registerPath = Path.Combine(outputRoot, FictionalRegister.Path);
+        ContentFixture.RequirePlainDirectories(outputRoot);
+        if (File.Exists(registerPath) && File.GetAttributes(registerPath).HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Fictional register cannot be a link.");
+        var library = catalog.Library is null ? null : JsonSerializer.SerializeToUtf8Bytes(catalog.Library, CompactJsonOptions);
+        if (library?.Length > CivilizationalLibrary.MaxBytes) throw new InvalidDataException("Civilizational library exceeds 128 KiB.");
+        var libraryPath = Path.Combine(outputRoot, CivilizationalLibrary.Path);
+        if (new FileInfo(libraryPath).LinkTarget is not null) throw new IOException("Library cannot be a link.");
+        var postmortems = HistoricalPostmortemPublication.Prepare(catalog, CompactJsonOptions);
+        var postmortemDirectory = Path.Combine(outputRoot, "postmortems");
+        HistoricalPostmortemPublication.CheckOutput(postmortemDirectory);
         using var publicationHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Write(string relative, object value) => WriteBytes(relative, JsonSerializer.SerializeToUtf8Bytes(value, json));
         void WriteCompact(string relative, object value) => WriteBytes(relative, JsonSerializer.SerializeToUtf8Bytes(value, CompactJsonOptions));
@@ -100,6 +113,9 @@ public static class StaticSiteExporter
                 "catalog/landing.json", "catalog/countries.json", "catalog/incidents.json", "catalog/timeline.json",
                 "catalog/diagnostics.json", "catalog/evidence",
                 graphIndexPath, HistoricalCompilerInput.Directory,
+                .. library is null ? Array.Empty<string>() : new[] { CivilizationalLibrary.Path },
+                .. register is null ? Array.Empty<string>() : new[] { FictionalRegister.Path },
+                .. postmortems.Count == 0 ? Array.Empty<string>() : new[] { PublishedPostmortemIndex.Path },
                 .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
@@ -109,6 +125,11 @@ public static class StaticSiteExporter
         };
         publicationHash.AppendData(JsonSerializer.SerializeToUtf8Bytes(manifest, json));
         Write("countries.json", countries);
+        if (library is not null) WriteBytes(CivilizationalLibrary.Path, library);
+        else if (File.Exists(libraryPath)) File.Delete(libraryPath);
+        if (register is not null) WriteBytes(FictionalRegister.Path, register);
+        else if (File.Exists(registerPath)) File.Delete(registerPath);
+        foreach (var (path, bytes) in postmortems) WriteBytes(path, bytes);
         Write("locales/index.json", catalog.WebsiteLocales.OrderBy(locale => locale.Locale, StringComparer.Ordinal).ToArray());
         var sources = catalog.GetSourceRegistry();
         Write("sources/index.json", sources);
@@ -181,6 +202,7 @@ public static class StaticSiteExporter
         }
         WriteFile(outputRoot, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest with
         { PublicationId = Convert.ToHexStringLower(publicationHash.GetHashAndReset()) }, json));
+        HistoricalPostmortemPublication.RemoveObsolete(postmortemDirectory, postmortems);
         var graphDirectory = Path.Combine(outputRoot, PublishedHistoricalGraph.Directory);
         var activeGraph = Path.GetFullPath(Path.Combine(outputRoot, Path.GetDirectoryName(graphIndexPath)!));
         foreach (var directory in Directory.EnumerateDirectories(graphDirectory))

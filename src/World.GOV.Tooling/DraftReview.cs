@@ -44,6 +44,10 @@ public sealed partial class DraftCatalog
 
     private static string? Title(object value) => value switch
     {
+        HistoricalRelationship row => row.Type,
+        HistoricalPostmortem row => row.Title,
+        ConstructivePattern row => row.Title,
+        Achievement row => row.ReportId,
         GovernmentIncident row => row.Title,
         SourceReference row => row.Title,
         StandardDocument row => row.Title,
@@ -56,6 +60,14 @@ public sealed partial class DraftCatalog
     {
         return value switch
         {
+            HistoricalRelationship row => WithPrefix("source", row.Evidence.Sources).Concat([row.From.ToString(), row.To.ToString()]),
+            HistoricalPostmortem row => WithPrefix("source", row.Claims().SelectMany(c => c.Evidence.Sources))
+                .Concat(WithPrefix("relationship", row.RelationshipIds)).Concat(row.RelatedNodes.Select(n => n.ToString()))
+                .Concat(WithPrefix("incident", row.Timeline.Select(s => s.IncidentId).OfType<string>().Append(row.IncidentId)))
+                .Concat(WithPrefix("pattern", row.Fiction?.PatternIds ?? [])),
+            ConstructivePattern row => WithPrefix("achievement", row.AchievementIds).Concat(row.Dependencies.Select(n => n.ToString()))
+                .Concat(WithPrefix("pattern", row.AntiPatternIds)),
+            Achievement row => [$"report:{row.ReportId}"],
             GovernmentIncident row => WithPrefix("country", row.CountryIds)
                 .Concat(WithPrefix("source", row.Historical.Sources))
                 .Concat(WithPrefix("incident", row.Relations.Select(link => link.IncidentId)))
@@ -144,7 +156,7 @@ public sealed partial class DraftCatalog
                 yield return row.Id;
     }
 
-    private static string? ComparableUrl(string value)
+    public static string? ComparableUrl(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
         return uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.PathAndQuery, UriFormat.UriEscaped);

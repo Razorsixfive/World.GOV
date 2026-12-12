@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "countryId": "DK",
+  "reports": [
+    {
+      "id": "DK-PM-1915-SUFFRAGE",
+      "title": "Denmark’s 1915 suffrage reform",
+      "kind": "Successful change",
+      "incidentId": "DK-1915-001",
+      "place": "Denmark",
+      "period": "1908–1918",
+      "reviewReference": "docs/historical-postmortems.md#initial-cases",
+      "summary": {
+        "attribution": "Folketinget",
+        "evidence": {
+          "summary": "The 1915 amendment extended voting and candidacy rights in national elections to women and other previously excluded groups. The first national parliamentary elections in which women exercised those rights took place in 1918.",
+          "evidenceStatus": "Documented",
+          "sources": [
+            "SRC-DK-015",
+            "SRC-DK-016"
+          ]
+        }
+      },
+      "context": {
+        "attribution": "Folketinget",
+        "evidence": {
+          "summary": "Women had gained the right to vote and stand in municipal elections before the constitutional reform. The Rigsdag still operated under separate rules for electing its two chambers.",
+          "evidenceStatus": "Documented",
+          "sources": [
+            "SRC-DK-016",
+            "SRC-DK-015"
+          ]
+        }
+      },
+      "timeline": [
+        {
+          "date": {
+            "startYear": 1908,
+            "precision": "year",
+            "calendar": "gregorian",
+            "displayText": "1908"
+          },
+          "claim": {
+            "attribution": "Folketinget",
+            "evidence": {
+              "summary": "Women gained voting and candidacy rights in municipal elections.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DK-016"
+              ]
+            }
+          }
+        },
+        {
+          "date": {
+            "startYear": 1915,
+            "month": 6,
+            "day": 5,
+            "precision": "day",
+            "calendar": "gregorian",
+            "displayText": "5 June 1915"
+          },
+          "claim": {
+            "attribution": "Folketinget",
+            "evidence": {
+              "summary": "The Rigsdag changed the constitution, extending national voting and candidacy rights.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DK-015",
+                "SRC-DK-016"
+              ]
+            }
+          },
+          "incidentId": "DK-1915-001"
+        },
+        {
+          "date": {
+            "startYear": 1918,
+            "precision": "year",
+            "calendar": "gregorian",
+            "displayText": "1918"
+          },
+          "claim": {
+            "attribution": "Folketinget",
+            "evidence": {
+              "summary": "Women voted and were elected to both chambers of the Rigsdag.",
+              "evidenceStatus": "Documented",
+              "sources": [
+                "SRC-DK-016"
+              ]
+            }
+          }
+        }
+      ],
+      "sections": {
+        "factors": {
+          "claims": [
+            {
+              "attribution": "Folketinget",
+              "evidence": {
+                "summary": "Women’s organizations continued to press for equal suffrage after the municipal reform.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DK-016"
+                ]
+              }
+            }
+          ],
+          "uncertainty": "The parliamentary accounts describe the campaign and legislative changes. This report has limited coverage of bargaining and the relative weight of different participants."
+        },
+        "interpretations": {
+          "claims": [],
+          "uncertainty": "The cited parliamentary accounts emphasize different parts of the reform. This report has no independent accounts that establish a historical dispute."
+        },
+        "impact": {
+          "claims": [
+            {
+              "attribution": "Folketinget",
+              "evidence": {
+                "summary": "The amendment widened the electorate and removed privileged voting for the Landsting. Some exclusions, including those affecting people without a fixed residence, remained.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DK-015"
+                ]
+              }
+            }
+          ]
+        },
+        "responses": {
+          "claims": [
+            {
+              "attribution": "Folketinget",
+              "evidence": {
+                "summary": "The Rigsdag changed eligibility under the constitution and introduced the possibility of referendums.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DK-015"
+                ]
+              }
+            }
+          ]
+        },
+        "corrections": {
+          "claims": [
+            {
+              "attribution": "Folketinget",
+              "evidence": {
+                "summary": "The amendment removed the monarch’s power to appoint Landsting members alongside the change to how the chamber was elected.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DK-015"
+                ]
+              }
+            }
+          ]
+        },
+        "outcomes": {
+          "claims": [
+            {
+              "attribution": "Folketinget",
+              "evidence": {
+                "summary": "Women were elected to the Folketing and the Landsting in the 1918 elections.",
+                "evidenceStatus": "Documented",
+                "sources": [
+                  "SRC-DK-016"
+                ]
+              }
+            }
+          ]
+        },
+        "recurrence": {
+          "claims": [],
+          "uncertainty": "This report ends with the 1918 elections. Its sources do not establish how the remaining exclusions changed over time."
+        },
+        "lessons": {
+          "claims": [
+            {
+              "attribution": "World.GOV editorial analysis",
+              "evidence": {
+                "summary": "For a change to election law, track the legal change and its first use separately. Here the constitutional amendment and the first national elections under the expanded rights took place in different years.",
+                "evidenceStatus": "Interpretive",
+                "uncertainty": "An editorial lesson drawn from this reform’s sequence. Other reforms can have different implementation conditions.",
+                "sources": [
+                  "SRC-DK-015",
+                  "SRC-DK-016"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "relatedNodes": [
+        {
+          "kind": "Incident",
+          "id": "DK-1953-001"
+        }
+      ],
+      "relationshipIds": []
+    }
+  ]
+}

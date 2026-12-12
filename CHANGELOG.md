@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Revision 5.10 adds a [fictional economy dry run](docs/economic-runtime.md) with balanced postings, competitive bids and an audit of costs and unpaid obligations through contractor succession.
+
+- Revision 5.9 adds a [local legislative and judicial preview](docs/legislative-runtime.md) with version history, scoped powers, bounded appeals and deterministic conflict diagnostics.
+
+- Revision 5.8 adds [local historical research](docs/historical-research.md) to MCP, with paged evidence and review tasks, plus opt-in relationship, postmortem, achievement and constructive pattern drafts.
+
+- Revision 5.7 adds the [Civilizational Library](docs/civilizational-library.md) with sourced achievements, constructive patterns and separate fictional pull request reviews.
+- Revision 5.6 adds a static fictional bug tracker and institutional vulnerability database with links to reviewed postmortems, diagnostics and administrative patterns. [Authoring guide](docs/fictional-register.md)
+- Revision 5.5 adds source-attributed historical postmortems, contextual comparison, and a separate fictional response. The initial cases cover Denmark's 1915 suffrage reform and Berlin Brandenburg Airport's delayed opening. [Historical postmortems guide](docs/historical-postmortems.md)
+
 - Revision 5.4 adds the bilingual Historical Museum with shareable exhibits, dated timelines and comparisons, accessible institutional diagrams and source-backed locations. Museum incident links open a historical-first view with optional Developer and Satire views. [Historical Museum guide](docs/historical-museum.md)
 
 - Revision 5.3 adds the Historical Compiler, evidence-preserving snapshots and comparisons, and read-only virtual historical operations. The compiler runs in the CLI and the bilingual static portal. [Historical Compiler guide](docs/historical-compiler.md)

@@ -101,7 +101,7 @@ public sealed class HistoricalGraphIndex
     internal static string RelationshipPath(ContentCatalog catalog, HistoricalRelationshipDataset dataset) =>
         $"countries/{catalog.FindCountry(dataset.CountryId)!.Slug}/relationships.json";
 
-    internal static IEnumerable<HistoricalGraphNode> ReadNodes(ContentCatalog catalog)
+    public static IEnumerable<HistoricalGraphNode> ReadNodes(ContentCatalog catalog)
     {
         foreach (var country in catalog.Countries)
             yield return new(new("Country", country.Id), country.DisplayName, [country.Id]);

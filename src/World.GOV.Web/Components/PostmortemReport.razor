@@ -1,0 +1,138 @@
+@inject PortalDataService Data
+
+<article class="panel postmortem-report" aria-labelledby="@Report.Id">
+    <header>
+        <h2 id="@Report.Id" lang="en">@Report.Title</h2>
+        <p><span class="evidence-pill">@T(Report.Kind)</span> @Item.Entry.CountryId · <span lang="en">@Report.Place · @Report.Period</span></p>
+        @if (SelectedLocale != "en-US")
+        {
+            <p class="language-fallback-note">@T("Postmortem text is available in English.")</p>
+        }
+        <p><a class="text-link" href="@IncidentUrl(Report.IncidentId)">@T("Open historical incident") · @Report.IncidentId</a></p>
+    </header>
+    <CascadingValue Value="Sources" IsFixed="false">
+        <section>
+            <h3>@T(AchievementView ? "What changed" : "Executive summary")</h3>
+            @Claim(Report.Summary)
+        </section>
+        <section>
+            <h3>@T(AchievementView ? "Previous limitations" : "Historical context")</h3>
+            @Claim(Report.Context)
+        </section>
+        <section>
+            <h3>@T("Documented event timeline")</h3>
+            <ol>
+                @foreach (var step in Report.Timeline)
+                {
+                    <li>
+                        <strong lang="en">@step.Date.DisplayText</strong>
+                        @if (step.IncidentId is { } id)
+                        {
+                            <a class="text-link" href="@IncidentUrl(id)">@id</a>
+                        }
+                        @Claim(step.Claim)
+                    </li>
+                }
+            </ol>
+        </section>
+        @foreach (var (key, heading) in (AchievementView ? AchievementSections : Sections))
+        {
+            var section = Report.Sections[key];
+            <section data-postmortem-section="@key">
+                <h3>@T(heading)</h3>
+                @if (section.Uncertainty is { } note)
+                {
+                    <p class="notice notice-info"><strong>@T("Uncertainty")</strong> <span lang="en">@note</span></p>
+                }
+                @foreach (var claim in section.Claims)
+                {
+                    @Claim(claim)
+                }
+            </section>
+        }
+        @if (Report.RelatedNodes.Count > 0 || Item.Relationships.Count > 0)
+        {
+            <section>
+                <h3>@T("Historical relationships")</h3>
+                <ul>
+                    @foreach (var node in Report.RelatedNodes)
+                    {
+                        <li><a href="@NodeUrl(node)">@T(node.Kind == "ConstitutionalPeriod" ? "Constitutional period" : node.Kind) · @node.Id</a></li>
+                    }
+                    @foreach (var edge in Item.Relationships)
+                    {
+                        <li>
+                            <a href="@NodeUrl(edge.From, graph: true)">@T(edge.Type) · @edge.Id</a>
+                            <p>@edge.From.Id → @edge.To.Id · @T(edge.Basis) · <span lang="en">@edge.Period.DisplayText</span></p>
+                            @Claim(new(edge.Attribution, edge.Evidence))
+                            <p class="muted">@T("Review reference") · <span lang="en">@edge.ReviewReference</span></p>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </CascadingValue>
+    <section>
+        <h3>@T("Sources and uncertainties")</h3>
+        <p>@T("Review reference") · <span lang="en">@Report.ReviewReference</span></p>
+        <ul class="historical-sources">
+            @foreach (var source in Item.Sources)
+            {
+                <li><a href="@source.Url" lang="@source.Language" rel="noopener noreferrer">@source.Title</a></li>
+            }
+        </ul>
+    </section>
+    @if (!AchievementView && Report.Fiction is { } fiction)
+    {
+        <details class="public-note postmortem-fiction">
+            <summary>@T("Fictional government response")</summary>
+            <p lang="en">@fiction.Response</p>
+            @if (fiction.PatternIds.Count > 0)
+            {
+                <p>@T("Related administrative patterns")</p>
+                <ul>
+                    @foreach (var id in fiction.PatternIds)
+                    {
+                        <li><a href="@($"government/patterns#{id}")">@id</a></li>
+                    }
+                </ul>
+            }
+        </details>
+    }
+</article>
+
+@code {
+    [Parameter] public bool AchievementView { get; set; }
+    private static readonly (string Key, string Heading)[] AchievementSections =
+    [
+        ("factors", "Motivation and participants"), ("outcomes", "Documented results"),
+        ("impact", "Benefits and remaining limitations"), ("interpretations", "Competing historical interpretations"),
+        ("recurrence", "What changed later?"), ("lessons", "Lessons learned")
+    ];
+
+    private static readonly (string Key, string Heading)[] Sections =
+    [
+        ("factors", "Contributing factors"), ("interpretations", "Competing historical interpretations"),
+        ("impact", "Impact assessment"), ("responses", "Institutional responses"), ("corrections", "Corrective actions"),
+        ("outcomes", "Subsequent outcomes"), ("recurrence", "Regression or recurrence"), ("lessons", "Lessons learned")
+    ];
+
+    [Parameter, EditorRequired] public PublishedPostmortem Item { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private HistoricalPostmortem Report => Item.Report;
+    private IReadOnlyDictionary<string, PublishedSourceExcerpt> Sources { get; set; } = null!;
+
+    protected override void OnParametersSet() =>
+        Sources = Item.Sources.ToDictionary(source => source.Id, StringComparer.Ordinal);
+
+    private RenderFragment Claim(PostmortemClaim claim) => @<div class="postmortem-claim">
+        <p class="muted">@T("Attribution") · <span lang="en">@claim.Attribution</span></p>
+        <HistoricalEvidence Evidence="claim.Evidence" ContentLanguage="en" />
+    </div>;
+
+    private static string IncidentUrl(string id) => $"incident/{Uri.EscapeDataString(id)}?view=history";
+    private static string NodeUrl(HistoricalNodeRef node, bool graph = false) => !graph && node.Kind == "Incident"
+        ? IncidentUrl(node.Id)
+        : $"history/graph?node={Uri.EscapeDataString(node.ToString())}";
+    private string T(string english) => Data.Translate(english, SelectedLocale);
+}

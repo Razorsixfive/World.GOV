@@ -1,0 +1,130 @@
+@page "/history/postmortems"
+@inherits PublicationPage
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Historical postmortems") · World.GOV</PageTitle>
+<section class="page-intro">
+    <h1>@T("Historical postmortems")</h1>
+    <p>@T("Explore the evidence behind institutional failures and successful changes, or compare two reports in their original contexts.")</p>
+    @if (Data.HasFictionalRegister)
+    {
+        <p><a class="text-link" href="government/bugs">@T("Fictional issues and vulnerabilities")</a></p>
+    }
+    <a class="text-link" href="museum">@T("Historical Museum")</a>
+</section>
+
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else if (Index is null)
+{
+    <p class="notice notice-info" role="status">@T("This publication has no historical postmortem collection.")</p>
+}
+else
+{
+    <form class="museum-filters postmortem-filters" @onsubmit="Open" @onsubmit:preventDefault>
+        <label>@T("Postmortem")
+            <select @bind="Selected">
+                <option value="">@T("Choose a postmortem")</option>
+                @foreach (var entry in Index.Reports)
+                {
+                    <option value="@entry.Id" lang="en">@entry.Title</option>
+                }
+            </select>
+        </label>
+        <label>@T("Compare with")
+            <select @bind="Compared">
+                <option value="">@T("Single report")</option>
+                @foreach (var entry in Index.Reports)
+                {
+                    <option value="@entry.Id" lang="en">@entry.Title</option>
+                }
+            </select>
+        </label>
+        <button class="button button-primary" type="submit" disabled="@(string.IsNullOrEmpty(Selected))">@T("Open postmortems")</button>
+    </form>
+
+    @if (InvalidSelection)
+    {
+        <p class="notice notice-info" role="status">@T("Choose available reports. A comparison needs two different postmortems.")</p>
+    }
+    @if (First is { } first)
+    {
+        <div class="@(Second is null ? "postmortem-reading" : "postmortem-reading postmortem-comparison")">
+            <PostmortemReport Item="first" />
+            @if (Second is { } second)
+            {
+                <PostmortemReport Item="second" />
+            }
+        </div>
+    }
+    else
+    {
+        <section class="panel postmortem-directory">
+            <h2>@(IncidentQuery is null ? T("Available postmortems") : T("Postmortems for {0}", IncidentQuery))</h2>
+            @if (Reports.Any())
+            {
+                <ul>
+                    @foreach (var entry in Reports)
+                    {
+                        <li><a href="@ReportUrl(entry.Id)" lang="en">@entry.Title</a> <span class="muted">@entry.CountryId · @T(entry.Kind)</span></li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p>@T("No postmortem is recorded for this incident.")</p>
+            }
+            @if (IncidentQuery is not null)
+            {
+                <a class="text-link" href="history/postmortems">@T("All postmortems")</a>
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "report")] public string? ReportQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "compare")] public string? CompareQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "incident")] public string? IncidentQuery { get; set; }
+    protected override string RequestKey => Navigation.Uri;
+    private PublishedPostmortemIndex? Index;
+    private PublishedPostmortem? First;
+    private PublishedPostmortem? Second;
+    private string? Selected;
+    private string? Compared;
+    private bool InvalidSelection;
+    private IEnumerable<PostmortemIndexEntry> Reports =>
+        Index!.Reports.Where(entry => IncidentQuery is null || entry.IncidentId == IncidentQuery);
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var (report, compare) = (ReportQuery, CompareQuery);
+        var index = await Data.GetPostmortemIndexAsync(token);
+        var matchingReport = index?.Reports.FirstOrDefault(entry => entry.Id == report);
+        var matchingCompare = index?.Reports.FirstOrDefault(entry => entry.Id == compare && entry.Id != report);
+        var firstTask = matchingReport is null ? Task.FromResult<PublishedPostmortem?>(null) : Data.GetPostmortemAsync(matchingReport.Id, token);
+        var secondTask = matchingReport is null || matchingCompare is null ? Task.FromResult<PublishedPostmortem?>(null)
+            : Data.GetPostmortemAsync(matchingCompare.Id, token);
+        await Task.WhenAll(firstTask, secondTask);
+        token.ThrowIfCancellationRequested();
+        Index = index;
+        First = await firstTask;
+        Second = await secondTask;
+        Selected = First?.Entry.Id;
+        Compared = Second?.Entry.Id;
+        InvalidSelection = report is not null && First is null || compare is not null && Second is null;
+    }
+
+    private void Open()
+    {
+        if (Selected is not { Length: > 0 } id) return;
+        if (id == Compared) { InvalidSelection = true; return; }
+        Navigation.NavigateTo(ReportUrl(id) + (Compared is { Length: > 0 } other ? $"&compare={Uri.EscapeDataString(other)}" : ""));
+    }
+
+    private static string ReportUrl(string id) => $"history/postmortems?report={Uri.EscapeDataString(id)}";
+    private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
+}

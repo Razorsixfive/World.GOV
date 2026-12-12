@@ -44,7 +44,18 @@ public sealed partial class DraftCatalog
         };
         _schemas = schemaFiles.ToDictionary(pair => pair.Key,
             pair => new ContentSchema(Path.Combine(root, "schemas", $"{pair.Value}-v1.schema.json"), scope: scope), StringComparer.Ordinal);
+        AddItemSchema("relationship", "historical-relationships", "relationships");
+        AddItemSchema("postmortem", "historical-postmortems", "reports");
+        AddItemSchema("achievement", "civilizational-library", "achievements");
+        AddItemSchema("constructive-pattern", "civilizational-library", "patterns");
         BaseRevision = _snapshot.Revision;
+
+        void AddItemSchema(string kind, string file, string property)
+        {
+            var path = Path.Combine(root, "schemas", $"{file}-v1.schema.json");
+            if (scope.FileExists(path))
+                _schemas[kind] = new ContentSchema(path, scope: scope, arrayProperty: property);
+        }
     }
 
     public bool IsCurrent(CancellationToken token) => _snapshot.IsCurrent(token);
@@ -88,8 +99,15 @@ public sealed partial class DraftCatalog
             Overlay(_authored.Standards, row => (row.Country, row.Id), selected),
             Overlay(_authored.Sources, row => row.Id, selected),
             ApplyTranslationEdits(selected),
-            ApplyPeriodEdits(selected));
+            ApplyPeriodEdits(selected),
+            ApplyRelationships(selected, findings),
+            ApplyReports(selected, findings),
+            ApplyLibrary(selected, findings));
         var patterns = Overlay(_patterns, row => row.Id, selected);
+        if (catalog.Library is { } library)
+            foreach (var contrast in library.Patterns.SelectMany(p => p.AntiPatternIds).Distinct(StringComparer.Ordinal))
+                if (!patterns.Any(p => p.Id == contrast))
+                    findings.Add(new("ERROR", "GOVDRAFT004", $"Unknown administrative pattern {contrast}.", CivilizationalLibrary.Path));
         findings.AddRange(ContentValidator.Validate(catalog, cancellationToken: token, includeLoadLocations: true));
         findings.AddRange(GovernmentCatalog.ValidatePatternLinks(catalog, patterns, _agencyIds, _scenarios, _constitutionalScenarios, token));
         var english = catalog.WebsiteLocales.FirstOrDefault(locale => locale.Locale == WebsiteTranslations.EnglishLocale);
@@ -120,6 +138,32 @@ public sealed partial class DraftCatalog
         var path = DraftPath(draft);
         switch (target.Kind)
         {
+            case "relationship":
+            {
+                var record = Item<HistoricalRelationship>();
+                var previous = _authored.RelationshipDatasets.Where(d => d.CountryId == country)
+                    .SelectMany(d => d.Relationships).FirstOrDefault(r => IdsEqual(r.Id, id));
+                return Select(record, record.Id, previous, previous?.Id, Sidecar("relationships"));
+            }
+            case "postmortem":
+            {
+                var record = Item<HistoricalPostmortem>();
+                var previous = _authored.PostmortemDatasets.Where(d => d.CountryId == country)
+                    .SelectMany(d => d.Reports).FirstOrDefault(r => IdsEqual(r.Id, id));
+                return Select(record, record.Id, previous, previous?.Id, Sidecar("postmortems"));
+            }
+            case "achievement":
+            {
+                var record = Item<Achievement>();
+                var previous = _authored.Library?.Achievements.FirstOrDefault(r => IdsEqual(r.Id, id));
+                return Select(record, record.Id, previous, previous?.Id, CivilizationalLibrary.Path);
+            }
+            case "constructive-pattern":
+            {
+                var record = Item<ConstructivePattern>();
+                var previous = _authored.Library?.Patterns.FirstOrDefault(r => IdsEqual(r.Id, id));
+                return Select(record, record.Id, previous, previous?.Id, CivilizationalLibrary.Path);
+            }
             case "incident":
             {
                 var record = _schemas[target.Kind].ReadJson<GovernmentIncident>(raw, Json);
@@ -181,6 +225,12 @@ public sealed partial class DraftCatalog
                 throw RecordError("GOVDRAFT001", "Unknown draft record kind.", "structure");
         }
 
+        string Sidecar(string file) => $"countries/{_authored.FindCountry(country!)!.Slug}/{file}.json";
+
+        T Item<T>() => _schemas.TryGetValue(target.Kind, out var schema)
+            ? schema.ReadElement<T>(draft.Record, Json)
+            : throw RecordError("GOVDRAFT001", "Required authored item schema is unavailable.", "structure");
+
         Selection Select(object record, string recordId, object? previous, string? previousId, string? authoredPath = null)
         {
             if (id != recordId)
@@ -191,6 +241,54 @@ public sealed partial class DraftCatalog
                 throw RecordError("GOVDRAFT004", "Replacing a record requires its exact authored ID.", "reference", "id");
             return new(draft, record, previous, authoredPath);
         }
+    }
+
+    private HistoricalRelationshipDataset[] ApplyRelationships(List<Selection> selected, List<ValidationIssue> findings)
+    {
+        var datasets = _authored.RelationshipDatasets.ToList();
+        foreach (var group in selected.Where(s => s.Value is HistoricalRelationship).GroupBy(s => s.Draft.Target.Country!))
+        {
+            var current = datasets.Find(d => d.CountryId == group.Key) ?? new HistoricalRelationshipDataset(1, group.Key, [], []);
+            var next = current with { Relationships = Overlay(current.Relationships, r => r.Id, group) };
+            CheckSize(next, next.Relationships.Count, 1024, PublishedHistoricalAdjacency.MaxBytes, group.First(), findings);
+            datasets.Remove(current);
+            datasets.Add(next);
+        }
+        return [.. datasets];
+    }
+
+    private HistoricalPostmortemDataset[] ApplyReports(List<Selection> selected, List<ValidationIssue> findings)
+    {
+        var datasets = _authored.PostmortemDatasets.ToList();
+        foreach (var group in selected.Where(s => s.Value is HistoricalPostmortem).GroupBy(s => s.Draft.Target.Country!))
+        {
+            var current = datasets.Find(d => d.CountryId == group.Key) ?? new HistoricalPostmortemDataset(1, group.Key, []);
+            var next = current with { Reports = Overlay(current.Reports, r => r.Id, group) };
+            CheckSize(next, next.Reports.Count, 32, PublishedPostmortem.MaxBytes * 4, group.First(), findings);
+            datasets.Remove(current);
+            datasets.Add(next);
+        }
+        return [.. datasets];
+    }
+
+    private CivilizationalLibrary? ApplyLibrary(List<Selection> selected, List<ValidationIssue> findings)
+    {
+        var edit = selected.Find(s => s.Value is Achievement or ConstructivePattern);
+        if (edit is null) return _authored.Library;
+        var current = _authored.Library ?? new CivilizationalLibrary(1, [], [], []);
+        var next = current with
+        {
+            Achievements = Overlay(current.Achievements, r => r.Id, selected),
+            Patterns = Overlay(current.Patterns, r => r.Id, selected)
+        };
+        CheckSize(next, Math.Max(next.Achievements.Count, next.Patterns.Count), 64, CivilizationalLibrary.MaxBytes, edit, findings);
+        return next;
+    }
+
+    private static void CheckSize(object dataset, int count, int maxCount, int maxBytes, Selection edit, List<ValidationIssue> findings)
+    {
+        if (count > maxCount || JsonSerializer.SerializeToUtf8Bytes(dataset, Json).Length > maxBytes)
+            findings.Add(Issue(edit.Draft, "GOVDRAFT005", "Merged file exceeds its record or byte limit.", "structure"));
     }
 
     private WebsiteLocale[] ApplyTranslationEdits(IReadOnlyList<Selection> selected)
@@ -216,12 +314,14 @@ public sealed partial class DraftCatalog
             }).ToArray();
     }
 
-    private static T[] Overlay<T, TKey>(IReadOnlyList<T> authored, Func<T, TKey> key, IEnumerable<Selection> selected)
+    private static T[] Overlay<T, TKey>(IReadOnlyList<T> authored, Func<T, TKey> key, IEnumerable<Selection> selected) where TKey : notnull
     {
         var edits = selected.Select(row => row.Value).OfType<T>().ToArray();
         if (edits.Length == 0) return [.. authored];
-        var keys = edits.Select(key).ToHashSet();
-        return [.. authored.Where(row => !keys.Contains(key(row))), .. edits];
+        var keys = authored.Select(key).ToHashSet();
+        var replacements = edits.ToDictionary(key);
+        return [.. authored.Select(row => replacements.GetValueOrDefault(key(row), row)),
+            .. edits.Where(row => !keys.Contains(key(row)))];
     }
 
     private static string OnlyString(JsonElement record, string name)

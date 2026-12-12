@@ -16,7 +16,7 @@ internal sealed class ContentSchema
     public TimeSpan ParseTime { get; private set; }
     public TimeSpan DeserializeTime { get; private set; }
 
-    public ContentSchema(string path, bool measure = false, CatalogReadScope? scope = null)
+    public ContentSchema(string path, bool measure = false, CatalogReadScope? scope = null, string? arrayProperty = null)
     {
         _scope = scope;
         using var document = JsonDocument.Parse(ReadText(path));
@@ -32,7 +32,16 @@ internal sealed class ContentSchema
                 registry.Register(JsonSchema.Build(runtime.RootElement.Clone(), options));
             }
         }
-        _schema = JsonSchema.Build(document.RootElement.Clone(), options);
+        var root = document.RootElement.Clone();
+        if (arrayProperty is not null)
+        {
+            // Validate one staged item before merging it. Retain local references to shared definitions.
+            var item = root.GetProperty("properties").GetProperty(arrayProperty).GetProperty("items")
+                .EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+            if (root.TryGetProperty("$defs", out var definitions)) item["$defs"] = definitions;
+            root = JsonSerializer.SerializeToElement(item);
+        }
+        _schema = JsonSchema.Build(root, options);
         _measure = measure;
     }
 

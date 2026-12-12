@@ -269,6 +269,18 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .museum-changes h3 { margin-block: 4px 10px; font-size: 1rem; }
 .museum-changes dl { margin: 0; }
 .museum-view-switch { flex-wrap: wrap; }
+.postmortem-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.postmortem-filters label { display: grid; gap: 5px; flex: 1 1 230px; min-width: 0; font-weight: 700; }
+.postmortem-filters select { width: 100%; min-height: 44px; padding: 6px; border: 1px solid #98aab6; border-radius: 5px; background: white; color: var(--ink); }
+.postmortem-reading { display: grid; gap: 16px; max-width: 820px; }
+.postmortem-comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); max-width: none; }
+.postmortem-report, .postmortem-directory { min-width: 0; overflow-wrap: anywhere; }
+.postmortem-report section { margin-block: 20px; padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+.postmortem-report section h3 { margin-top: 0; }
+.postmortem-report li + li { margin-block-start: 8px; }
+.postmortem-claim p { margin-block: 6px; }
+.postmortem-fiction { padding: 12px; }
+.postmortem-fiction summary { cursor: pointer; font-weight: 700; }
 .historical-result { min-width: 0; overflow-wrap: anywhere; }
 .historical-panel { margin-block: 16px; }
 .historical-entry + .historical-entry { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }

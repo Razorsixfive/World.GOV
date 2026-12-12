@@ -118,6 +118,39 @@ try {
         }
         Write-Host 'Development server served the direct museum and historical compiler links and the shared country input.'
     }
+    if ('civilizational-library.json' -in $datasets) {
+        $libraryLink = Get-PortalResponse '/history/library?id=ACH-DK-SUFFRAGE'
+        $library = Get-PortalResponse '/data/civilizational-library.json'
+        if ($libraryLink.Content -cne $shellResponse.Content -or
+            $library.Headers['Content-Type'] -notmatch '^application/json' -or
+            (ConvertFrom-Json -InputObject $library.Content).schemaVersion -ne 1) {
+            throw 'The development server did not serve the library.'
+        }
+        Write-Host 'Development server served the library and its deep link.'
+    }
+    if ('fictional-register.json' -in $datasets) {
+        $registerLink = Get-PortalResponse '/government/bugs?id=GOV-VULN-0001'
+        $register = Get-PortalResponse '/data/fictional-register.json'
+        if ($registerLink.Content -cne $shellResponse.Content -or
+            $register.Headers['Content-Type'] -notmatch '^application/json' -or
+            (ConvertFrom-Json -InputObject $register.Content).classification -cne 'Fictional') {
+            throw 'The development server did not serve the fictional register.'
+        }
+        Write-Host 'Development server served the fictional register and its deep link.'
+    }
+
+    if ('postmortems/index.json' -in $datasets) {
+        $postmortemLink = Get-PortalResponse '/history/postmortems?report=DE-PM-2020-BER&compare=DK-PM-1915-SUFFRAGE'
+        $postmortemIndex = Get-PortalResponse '/data/postmortems/index.json'
+        $postmortem = Get-PortalResponse '/data/postmortems/DE-PM-2020-BER.json'
+        if ($postmortemLink.Content -cne $shellResponse.Content -or
+            $postmortem.Headers['Content-Type'] -notmatch '^application/json' -or
+            (ConvertFrom-Json -InputObject $postmortemIndex.Content).schemaVersion -ne 1 -or
+            (ConvertFrom-Json -InputObject $postmortem.Content).entry.id -cne 'DE-PM-2020-BER') {
+            throw 'The development server did not serve the postmortem route and datasets.'
+        }
+        Write-Host 'Development server served the postmortem comparison link, directory and one report.'
+    }
     if ($server.HasExited) { throw 'The development server stopped during the asset checks.' }
 
     $passed = $true
