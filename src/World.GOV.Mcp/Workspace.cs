@@ -29,13 +29,13 @@ internal sealed partial class Workspace
     private List<ValidationIssue>? _patternIssues;
     private IReadOnlyList<ValidationIssue>? _validation;
 
-    public Workspace(string root, string? draftStaging)
+    public Workspace(string root, string? draftStaging, IEnumerable<string> protectedRoots)
     {
         var scope = new CatalogReadScope(root);
         _root = scope.Root;
         if (!scope.DirectoryExists(Path.Combine(_root, "countries")))
             throw new DirectoryNotFoundException();
-        _draftStorage = draftStaging is null ? null : new DraftStorage(_root, draftStaging);
+        _draftStorage = draftStaging is null ? null : new DraftStorage(_root, draftStaging, protectedRoots);
         var tools = DescribeTools();
         if (_draftStorage is not null) tools = tools.Concat(DescribeDraftTools());
         _tools = tools.ToDictionary(tool => tool.Tool.Name, StringComparer.Ordinal);

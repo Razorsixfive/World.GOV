@@ -165,3 +165,31 @@ dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --root . 
 ```
 
 Both roots resolve from the calling directory. Absolute paths work. Output resolves under the engine and must be new for a selection. Use an isolated restored state file for a populated local comparison. Do not select external data in production jobs. Drop both content options and choose a fresh output directory to recover the offline baseline. A changed version or byte requires new independent review and a fresh digest.
+
+## Local content packs
+
+Build Release as above. The [format and trust decision](architecture/ADR-033-content-packs.md) covers the single DE slot. This local trial uses a detached [descriptor](specifications/revision-6.3-pack.json). Keep the independently reviewed raw descriptor SHA-256 separate from the 6.2 inventory digest. Here is a PowerShell 7 session from the engine directory.
+
+```powershell
+$cli = 'src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll'
+$source = @('--source', '../World.GOV.Content', '--descriptor', 'docs/specifications/revision-6.3-pack.json')
+$pin = '2b9658febbedde0ef20178bbf45d2065c1a00e1d914e15c08d6e399b1a5c4cb0'
+$store = [IO.Directory]::CreateTempSubdirectory('worldgov-packs-').FullName
+$selection = @('--pack-store', $store, '--pack-sha256', $pin)
+dotnet $cli content packs inspect @source
+dotnet $cli content packs validate @source --pack-sha256 $pin
+dotnet $cli content packs install @source @selection
+dotnet $cli content packs list --pack-store $store
+dotnet $cli content packs enable @selection
+dotnet $cli content packs status --pack-store $store
+dotnet $cli validate @selection
+dotnet $cli export @selection --output .artifacts/pack-trial
+dotnet $cli content packs disable @selection
+dotnet $cli validate
+```
+
+On Linux use a private directory from `mktemp -d "${TMPDIR:-/tmp}/worldgov-packs-XXXXXXXX"` and the same CLI arguments. Stop on any nonzero exit. Source, descriptor and store resolve from the calling directory. Add `--root PATH` for a separate engine. Export requires a fresh destination below that engine. Re-enable with the same pair even after disconnecting the source. Store paths are disposable and may be cleared by the OS. Preserve independent reviewed bytes and pins outside temporary storage. Reinstall into a fresh slot after loss, damage or interruption.
+
+For development copy the descriptor outside the source, update VERSION and version together, recompute each raw file hash and record provenance and license. Use revision `local` and commit `null`. Inspect reports the resulting descriptor digest. Obtain independent review before treating it as a trusted pin. No data pack is implicitly enabled. Omit both options to recover the offline references. Do not mix with 6.2 selection or use these options in production.
+
+For MCP draft staging supply repeated `--protected-root ABSOLUTE_DIRECTORY` after `--draft-staging PATH` for each separate Content, experiment, archive, state, cache and output root, including empty locations with custom names. Up to 16 existing plain directories are supported. Reserve those roots before launch and restart when changing the layout. No pack commands are exposed over MCP.

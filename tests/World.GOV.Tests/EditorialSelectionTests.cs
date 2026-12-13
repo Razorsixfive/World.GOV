@@ -7,7 +7,7 @@ using Xunit;
 
 namespace World.GOV.Tests;
 
-public sealed class EditorialSelectionTests : IDisposable
+public sealed partial class EditorialSelectionTests : IDisposable
 {
     private readonly string _engine = ContentCatalog.FindRepositoryRoot();
     private readonly string _root = Directory.CreateTempSubdirectory("worldgov-editorial-").FullName;
@@ -131,5 +131,10 @@ public sealed class EditorialSelectionTests : IDisposable
         Assert.Equal(1, await WorldGovCommand.RunAsync(["government", "state", .. pair]));
     }
 
-    public void Dispose() => Directory.Delete(_root, true);
+    public void Dispose()
+    {
+        Directory.Delete(_root, true);
+        Directory.Delete(_store, true);
+        File.Delete(Descriptor);
+    }
 }

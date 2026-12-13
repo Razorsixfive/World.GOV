@@ -3,16 +3,18 @@ using ModelContextProtocol.Server;
 using World.GOV.Mcp;
 using World.GOV.Tooling;
 
-if (args is not (["--root", _] or ["--root", _, "--draft-staging", _]) ||
-    !Path.IsPathFullyQualified(args[1]) || args.Length == 4 && !Path.IsPathFullyQualified(args[3]))
+if (args is not (["--root", _] or ["--root", _, "--draft-staging", _, ..]) ||
+    args.Length > 36 || args.Length % 2 != 0 ||
+    args.Where((_, i) => i % 2 == 1).Any(path => !Path.IsPathFullyQualified(path)) ||
+    args.Where((_, i) => i >= 4 && i % 2 == 0).Any(option => option != "--protected-root"))
 {
-    Console.Error.WriteLine("Usage: World.GOV.Mcp --root <absolute trusted workspace or fixture> [--draft-staging <absolute staging directory>]");
+    Console.Error.WriteLine("Usage: World.GOV.Mcp --root <absolute trusted workspace or fixture> [--draft-staging <absolute staging directory> [--protected-root <absolute directory>]...]");
     return 2;
 }
 
 try
 {
-    var workspace = new Workspace(args[1], args.Length == 4 ? args[3] : null);
+    var workspace = new Workspace(args[1], args.ElementAtOrDefault(3), args.Skip(5).Where((_, i) => i % 2 == 0));
     await using var server = McpServer.Create(
         new StreamServerTransport(new BoundedStdin(Console.OpenStandardInput()), Console.OpenStandardOutput()),
         new McpServerOptions

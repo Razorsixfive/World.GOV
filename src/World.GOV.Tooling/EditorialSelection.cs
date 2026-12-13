@@ -11,7 +11,8 @@ internal static class EditorialSelection
     private const string Prefix = "countries/germany/";
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    internal static CatalogReadScope Open(string engineRoot, string contentRoot, string digest, CancellationToken token)
+    internal static CatalogReadScope Open(string engineRoot, string contentRoot, string digest, CancellationToken token,
+        Dictionary<string, byte[]>? snapshot = null, bool installed = false)
     {
         var engine = new CatalogReadScope(engineRoot, token);
         var source = new CatalogReadScope(contentRoot, token);
@@ -61,16 +62,16 @@ internal static class EditorialSelection
                 var name = parent + Path.GetFileName(path);
                 if (source.DirectoryExists(path))
                 {
-                    if (name == ".git") continue;
+                    if (!installed && name == ".git") continue;
                     if (name is not ("countries" or "countries/germany" or "countries/germany/incidents" or "countries/germany/standards"))
                         throw new InvalidDataException($"Unexpected editorial directory: {name}");
                     Visit(name + "/");
                     continue;
                 }
                 if (!source.FileExists(path)) throw new InvalidDataException("Missing editorial input.");
-                if (name is "README.md" or "LICENSE" or "CONTRIBUTING.md" or "AGENTS.md" or "SECURITY.md" or ".gitignore" or ".gitattributes")
-                    continue;
-                if (!expected.Remove(name)) throw new InvalidDataException($"Unexpected editorial file: {name}");
+                var guidance = name is "README.md" or "LICENSE" or "CONTRIBUTING.md" or "AGENTS.md" or "SECURITY.md" or ".gitignore" or ".gitattributes";
+                if (guidance && snapshot is null) continue;
+                if (!guidance && !expected.Remove(name)) throw new InvalidDataException($"Unexpected editorial file: {name}");
                 RequireSingleFile(path);
                 if (new FileInfo(path).Length > 256 * 1024)
                     throw new InvalidDataException("Editorial file exceeds 256 KiB.");
@@ -78,6 +79,8 @@ internal static class EditorialSelection
                 total += bytes.Length;
                 if (bytes.Length == 0 || bytes.Length > 256 * 1024 || total > 2 * 1024 * 1024)
                     throw new InvalidDataException("Editorial input outside byte limits.");
+                snapshot?.Add(name, bytes);
+                if (guidance) continue;
                 rows.Add($"{name} {Convert.ToHexStringLower(SHA256.HashData(bytes))}\n");
                 var text = Utf8.GetString(bytes);
                 if (name == "VERSION")
@@ -108,12 +111,12 @@ internal static class EditorialSelection
         }
     }
 
-    private static bool Contains(string root, string path) =>
+    internal static bool Contains(string root, string path) =>
         path.Equals(root, StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     // Reparse points are already denied by CatalogReadScope. Hard links have ordinary attributes.
-    private static void RequireSingleFile(string path)
+    internal static void RequireSingleFile(string path)
     {
         if (OperatingSystem.IsWindows())
         {

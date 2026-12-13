@@ -7,6 +7,41 @@ namespace World.GOV.Cli;
 
 internal static class ContentCommand
 {
+    internal static int Packs(string root, string[] args)
+    {
+        var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 3; i < args.Length; i += 2)
+            if (i + 1 == args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(args[i + 1]) || !options.TryAdd(args[i], args[i + 1]))
+                throw new ArgumentException("Expected unique pack option and value pairs.");
+        options.Remove("--root");
+        var operation = args.ElementAtOrDefault(2);
+        string Take(string key) => options.Remove(key, out var value) ? value : throw new ArgumentException($"Missing {key}.");
+        var authored = operation is "inspect" or "validate" or "install";
+        var source = authored ? Take("--source") : null;
+        var descriptor = authored ? Take("--descriptor") : null;
+        var store = operation is "inspect" or "validate" ? null : Take("--pack-store");
+        var pin = operation is "inspect" or "list" or "status" ? null : Take("--pack-sha256");
+        if (options.Count != 0) throw new ArgumentException("Unexpected option for this pack operation.");
+        using var cancellation = new CancellationTokenSource();
+        void Cancel(object? sender, ConsoleCancelEventArgs e) { e.Cancel = true; cancellation.Cancel(); }
+        Console.CancelKeyPress += Cancel;
+        try
+        {
+            var token = cancellation.Token;
+            Print(operation switch
+            {
+                "inspect" or "validate" => ContentPacks.Inspect(root, source!, descriptor!, pin, token),
+                "install" => ContentPacks.Install(root, store!, source!, descriptor!, pin!, token),
+                "enable" or "disable" => ContentPacks.SetEnabled(root, store!, pin!, operation == "enable", token),
+                "list" or "status" => ContentPacks.Status(root, store!, token),
+                _ => throw new ArgumentException("Expected packs inspect, validate, install, enable, disable, list or status.")
+            });
+            return 0;
+        }
+        finally { Console.CancelKeyPress -= Cancel; }
+    }
+
     public static int Run(string root, string[] args, Func<string, string?> option)
     {
         switch (args.ElementAtOrDefault(1))

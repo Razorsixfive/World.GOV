@@ -183,6 +183,15 @@ public sealed partial class McpProcessTests
         await CreateDirectoryLink(linked, occupied);
         var editorial = StageDirectory("editorial");
         var insideEditorial = Directory.CreateDirectory(Path.Combine(editorial, "countries", "germany")).FullName;
+        var reserved = StageDirectory("worldgov-packs-empty");
+        var protectedRoot = StageDirectory("independent");
+        var child = Directory.CreateDirectory(Path.Combine(protectedRoot, "child")).FullName;
+        foreach (var pair in new[] { (child, protectedRoot), (protectedRoot, child), (child, child) })
+        {
+            await using var denied = new Session(fixture, pair.Item1, pair.Item2);
+            Assert.Equal(1, await denied.ExitCodeAsync());
+        }
+        Assert.Empty(Directory.EnumerateFileSystemEntries(child));
         var git = StageDirectory("other-checkout");
         Directory.CreateDirectory(Path.Combine(git, ".git"));
         var insideGit = Directory.CreateDirectory(Path.Combine(git, "drafts")).FullName;
@@ -194,7 +203,7 @@ public sealed partial class McpProcessTests
         var occupiedBefore = Hashes(occupied);
         try
         {
-            foreach (var invalid in new[] { inside, occupied, linked, editorial, insideEditorial, insideGit, insideBareGit, Path.GetDirectoryName(fixture)! })
+            foreach (var invalid in new[] { inside, occupied, linked, reserved, editorial, insideEditorial, insideGit, insideBareGit, Path.GetDirectoryName(fixture)! })
             {
                 await using var denied = new Session(fixture, invalid);
                 Assert.Equal(1, await denied.ExitCodeAsync());

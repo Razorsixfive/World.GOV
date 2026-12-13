@@ -314,7 +314,7 @@ public sealed partial class McpProcessTests : IDisposable
         public Process Process { get; }
         public Task<string> Diagnostics { get; }
 
-        public Session(string root, string? staging = null)
+        public Session(string root, string? staging = null, string? protectedRoot = null)
         {
             var launch = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
             {
@@ -328,6 +328,11 @@ public sealed partial class McpProcessTests : IDisposable
             {
                 launch.ArgumentList.Add("--draft-staging");
                 launch.ArgumentList.Add(staging);
+            }
+            if (protectedRoot is not null)
+            {
+                launch.ArgumentList.Add("--protected-root");
+                launch.ArgumentList.Add(protectedRoot);
             }
             Process = Process.Start(launch)!;
             Diagnostics = Process.StandardError.ReadToEndAsync();

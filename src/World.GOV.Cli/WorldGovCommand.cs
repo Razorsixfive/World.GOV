@@ -21,16 +21,25 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            if (command == "content" && args.ElementAtOrDefault(1) == "packs")
+                return Task.FromResult(ContentCommand.Packs(root, args));
+            var store = ReadOption(args, "--pack-store");
+            var packPin = ReadOption(args, "--pack-sha256");
+            var packOptions = args.Count(a => a.StartsWith("--pack-", StringComparison.OrdinalIgnoreCase));
             var contentRoot = ReadOption(args, "--content-root");
             var digest = ReadOption(args, "--content-sha256");
             var selectionOptions = args.Count(a => a.StartsWith("--content-", StringComparison.OrdinalIgnoreCase));
+            if (packOptions > 0 && (command is not ("validate" or "export") || selectionOptions != 0 ||
+                packOptions != 2 || store is null || packPin is null))
+                throw new ArgumentException("Only local validate and export accept one exclusive --pack-store and --pack-sha256 pair.");
             if (selectionOptions > 0 &&
                 (command is not ("validate" or "export") || string.IsNullOrWhiteSpace(contentRoot) ||
                  digest is null || selectionOptions != 2))
                 throw new ArgumentException("Only validate and export accept one --content-root and --content-sha256 pair.");
             if (command == "content") return Task.FromResult(ContentCommand.Run(root, args, option => ReadOption(args, option)));
             if (command == "federation") return Task.FromResult(RunFederationDemo(root, args));
-            var catalog = contentRoot is null ? ContentCatalog.Load(root) :
+            var catalog = store is not null ? ContentPacks.Load(root, store, packPin!) :
+                contentRoot is null ? ContentCatalog.Load(root) :
                 ContentCatalog.LoadSelection(root, contentRoot, digest!);
             if (catalog.IsFixture)
             {
@@ -112,7 +121,7 @@ public static class WorldGovCommand
     private static int Export(ContentCatalog catalog, string[] args)
     {
         var output = ReadOption(args, "--output");
-        if (ReadOption(args, "--content-root") is not null &&
+        if ((ReadOption(args, "--content-root") is not null || ReadOption(args, "--pack-store") is not null) &&
             (string.IsNullOrWhiteSpace(output) || Path.Exists(Path.GetFullPath(output, catalog.RepositoryRoot))))
             throw new ArgumentException("External selection requires a new --output directory.");
         if (ReadOption(args, "--format") is string format && !string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
@@ -350,6 +359,9 @@ public static class WorldGovCommand
     {
         Console.WriteLine("World.GOV CLI — sourced history and clearly labeled satire");
         Console.WriteLine("  Local validate/export can select DE with --content-root PATH --content-sha256 HEX");
+        Console.WriteLine("  Or select an enabled installation with --pack-store PATH --pack-sha256 HEX");
+        Console.WriteLine("  worldgov content packs inspect|validate|install --source PATH --descriptor FILE [--pack-sha256 HEX] [--pack-store PATH]");
+        Console.WriteLine("  worldgov content packs list|status|enable|disable --pack-store PATH [--pack-sha256 HEX]");
         Console.WriteLine("  worldgov validate [--root PATH]");
         Console.WriteLine("  worldgov content generate <minimal|small|medium|large|extreme> [--seed N]");
         Console.WriteLine("  worldgov content validate-fixture --fixture PATH");

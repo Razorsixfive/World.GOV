@@ -33,7 +33,7 @@ internal sealed partial class DraftStorage
     private readonly string _workspace;
     private readonly string _marker;
 
-    public DraftStorage(string workspace, string root)
+    public DraftStorage(string workspace, string root, IEnumerable<string> protectedRoots)
     {
         if (!Path.IsPathFullyQualified(root) || OperatingSystem.IsWindows() &&
             (Path.GetPathRoot(root) is not { Length: 3 } ||
@@ -42,6 +42,11 @@ internal sealed partial class DraftStorage
             throw new CatalogReadException("Use an absolute local staging directory with ordinary path components.");
         _workspace = workspace;
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        foreach (var path in protectedRoots)
+        {
+            var other = new CatalogReadScope(path).Root;
+            if (Contains(other, _root) || Contains(_root, other)) throw Unavailable();
+        }
         var binding = OperatingSystem.IsWindows() ? workspace.ToUpperInvariant() : workspace;
         _marker = $"worldgov-drafts-v1-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(binding)))}";
         Access((scope, files) =>
@@ -187,7 +192,10 @@ internal sealed partial class DraftStorage
         for (DirectoryInfo? directory = new(_root); directory is not null; directory = directory.Parent)
         {
             token.ThrowIfCancellationRequested();
-            if (new[] { ".git", "World.GOV.sln", "countries", "_framework", ".nojekyll", "state.json", "manifest.json" }
+            if (directory.Name.StartsWith("worldgov-packs-", StringComparison.OrdinalIgnoreCase) ||
+                new[] { "World.GOV.Content", "World.GOV.Experiments", "government-state", "publish-data" }
+                    .Contains(directory.Name, StringComparer.OrdinalIgnoreCase) ||
+                new[] { ".git", "World.GOV.sln", "countries", "_framework", ".nojekyll", "state.json", "manifest.json", "pack.lock" }
                 .Any(name => Exists(Path.Combine(directory.FullName, name))) ||
                 Exists(Path.Combine(directory.FullName, "HEAD")) &&
                 Exists(Path.Combine(directory.FullName, "objects")) &&
@@ -196,15 +204,15 @@ internal sealed partial class DraftStorage
         }
         return scope;
 
-        static bool Contains(string parent, string path) => path.Equals(parent, PathComparison) ||
-            path.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar, PathComparison);
-
         static bool Exists(string path)
         {
             try { _ = File.GetAttributes(path); return true; }
             catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return false; }
         }
     }
+
+    private static bool Contains(string parent, string path) => path.Equals(parent, PathComparison) ||
+        path.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar, PathComparison);
 
     private static FileStream Lock(string path)
     {
