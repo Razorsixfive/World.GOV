@@ -341,6 +341,21 @@ async function check() {
         await waitFor("document.querySelector('main h1') && !document.querySelector('.boot-screen, .dataset-loading, main > [role=status]:not(.notice)')");
         await waitFor("document.readyState === 'complete' && document.querySelectorAll('#site-language option').length > 1");
     };
+    const screenshot = async (label, quality = 78) => {
+        if (!screenshots) return;
+        const { mkdir, writeFile } = await import("node:fs/promises");
+        await mkdir(screenshots, { recursive: true });
+        const { data } = await command("Page.captureScreenshot", { format: "jpeg", quality });
+        await writeFile(path.join(screenshots, label + ".jpg"), Buffer.from(data, "base64"));
+    };
+    const openGovernment = async path => {
+        if (await evaluate("document.querySelector('.site-menu-toggle').getClientRects().length > 0"))
+            await open(".site-menu-toggle");
+        await open('[aria-controls="nav-government"]');
+        await waitFor("document.querySelector('#nav-government').getClientRects().length > 0");
+        await open(`#nav-government a[href="government/${path}"]`);
+        await waitFor("document.querySelector('#nav-government').hidden");
+    };
     const open = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
     const field = (selector, value, event = "change") => evaluate(`(() => {
         const input = document.querySelector(${JSON.stringify(selector)});
@@ -355,6 +370,82 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (process.env.WORLDGOV_BROWSER_NAVIGATION === "1") {
+        const escape = async () => {
+            await command("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+            await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" });
+        };
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("government/investigations?source=nav#main-content");
+            await field("#site-language", locale);
+            const group = locale === "da-DK" ? "Drift" : "Operations";
+            await waitFor(`document.querySelector('.breadcrumb').textContent.includes('${group}')`);
+            assert.equal(await evaluate("document.querySelector('.breadcrumb [aria-current=page]').textContent"), await evaluate("document.querySelector('main h1').textContent"));
+            assert.equal(await evaluate("document.querySelector('.nav-disclosure.active').getAttribute('aria-controls')"), "nav-government");
+            await waitFor("document.querySelector('.government-filters')");
+            const before = received.length, times = [];
+            for (const [width, height] of [...widths.map(w => [w, 900]), [667, 375], [844, 390], [820, 600], [821, 600]]) {
+                await dimensions(width, height);
+                if (width <= 820) await open(".site-menu-toggle");
+                await evaluate("document.querySelector('[aria-controls=nav-government]').focus()");
+                const start = performance.now();
+                await enter();
+                await waitFor("document.querySelector('#nav-government').getClientRects().length > 0");
+                times.push(Math.round(performance.now() - start));
+                if (width === 1440 || width === 320) {
+                    await command("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+                    await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+                    await waitFor("document.activeElement === document.querySelector('#nav-government a')");
+                    const { nodes } = await command("Accessibility.getFullAXTree");
+                    const name = await evaluate("document.querySelector('[aria-controls=nav-government]').textContent.trim()");
+                    assert.ok(nodes.some(n => n.role?.value === "button" && n.name?.value === name &&
+                        n.properties.some(p => p.name === "expanded" && p.value.value)));
+                    assert.ok(nodes.filter(n => n.role?.value === "navigation" && n.name?.value).length >= 2);
+                    await screenshot(`navigation-${locale}-${width}`);
+                }
+                assert.ok(await evaluate(`(() => {
+                    const menu = document.querySelector('#nav-government');
+                    const links = [...menu.querySelectorAll('a')];
+                    links.at(-1).focus();
+                    const rect = links.at(-1).getBoundingClientRect();
+                    return links.length === 24 && rect.bottom <= innerHeight + 1 && rect.top >= 0 &&
+                        links.every(a => a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth + 1) &&
+                        document.documentElement.scrollWidth <= innerWidth && menu.scrollWidth <= menu.clientWidth;
+                })()`), locale + " menu at " + width);
+                await escape();
+                await waitFor("document.querySelector('#nav-government').hidden && document.activeElement.getAttribute('aria-controls') === 'nav-government'");
+                if (width <= 820) {
+                    await escape();
+                    await waitFor("document.activeElement.matches('.site-menu-toggle[aria-expanded=false]')");
+                }
+            }
+            assert.deepEqual(received.slice(before).filter(r => r.url.includes("/data/")), []);
+            await open('[aria-controls=nav-government]');
+            await evaluate("document.querySelector('#site-language').focus()");
+            await waitFor("document.querySelector('#nav-government').hidden");
+            await open('[aria-controls=nav-government]');
+            await open('main h1');
+            await waitFor("document.querySelector('#nav-government').hidden");
+            await openGovernment("reports");
+            await waitFor("document.querySelector('.breadcrumb [aria-current=page]') && location.pathname.endsWith('/reports')");
+            await evaluate("history.back()");
+            await waitFor("location.search === '?source=nav' && document.querySelector('#nav-government [aria-current=page]')?.pathname.endsWith('/investigations')");
+            await evaluate("history.forward()");
+            await waitFor("document.querySelector('#nav-government [aria-current=page]')?.pathname.endsWith('/reports')");
+            await go("government/cases/unlisted-test-value");
+            assert.ok(await evaluate("document.querySelector('.breadcrumb a[href$=cases]') && !document.querySelector('.breadcrumb').textContent.includes('unlisted-test-value')"));
+            await go("government");
+            await waitFor("document.querySelector('.government-grid')");
+            await evaluate("document.querySelector('.skip-link').focus()");
+            await enter();
+            await waitFor("document.activeElement.id === 'main-content'");
+            await dimensions(1440, 900);
+            await screenshot(`dashboard-${locale}`);
+            console.log({ locale, viewports: times.length, menuMs: times });
+        }
+        assert.deepEqual(javascriptErrors, []);
+        return;
+    }
     if (engineeringOnly) {
         for (const locale of ["en-US", "da-DK"]) {
             const start = citizenRequests.length;
@@ -420,7 +511,7 @@ async function check() {
             await go("government");
             await field("#site-language", locale);
             const start = performance.now(), before = citizenRequests.length;
-            await open('nav a[href="government/press"]');
+            await openGovernment("press");
             await waitFor('document.querySelector("[data-report]") && document.querySelector("#reviewed-history select")');
             const loadMs = Math.round(performance.now() - start);
             const reads = citizenRequests.slice(before).filter(url => url.includes("/data/"));
@@ -523,7 +614,7 @@ async function check() {
             await go("government");
             await field("#site-language", locale);
             const start = performance.now();
-            await open('nav a[href="government/operations"]');
+            await openGovernment("operations");
             await waitFor('document.querySelector(".operations-window strong")');
             assert.equal(await evaluate("document.querySelector('main h1').textContent"), title);
             const windowMs = Math.round(performance.now() - start);
@@ -1090,13 +1181,6 @@ async function check() {
         printLanding();
         return;
     }
-    const screenshot = async (label, quality = 78) => {
-        if (!screenshots) return;
-        const { mkdir, writeFile } = await import("node:fs/promises");
-        await mkdir(screenshots, { recursive: true });
-        const { data } = await command("Page.captureScreenshot", { format: "jpeg", quality });
-        await writeFile(path.join(screenshots, label + ".jpg"), Buffer.from(data, "base64"));
-    };
     const historyRoutes = ["history/state", "history/state?country=DK", "history/state?country=DK&at=1849-06-05",
         "history/state?country=DE&at=1949-05-23&compare=1990-10-03"];
     const registryRoutes = hasRegistry ? ["registry", "registry?area=DEU&region=Europe&at=1949-05-23",
@@ -1632,7 +1716,7 @@ async function check() {
             await waitFor("document.querySelector('.government-mode input')");
             await open(".government-mode input");
             await waitFor("document.querySelector('main [lang=en] code')?.parentElement.textContent.includes('Canonical ID')");
-            await open('#government-sections a[href="government/reports"]');
+            await openGovernment("reports");
             await waitFor(`document.querySelector('.government-row a[href^="government/reports/"]')`);
             await open('.government-row a[href^="government/reports/"]');
             await waitFor(`document.querySelector('.government-report[lang=en][dir=ltr]') &&
@@ -1764,10 +1848,8 @@ async function check() {
         await waitFor("document.querySelector('#ADP-034')?.open");
         await go("government/cases");
         await dimensions(320, 580);
-        await open(".government-menu-toggle");
-        await waitFor("document.querySelector('.government-menu-toggle').getAttribute('aria-expanded') === 'true'");
-        await open('#government-sections a[href="government/reports"]');
-        await waitFor("location.pathname.endsWith('/government/reports') && document.querySelector('.government-menu-toggle').getAttribute('aria-expanded') === 'false'");
+        await openGovernment("reports");
+        await waitFor("location.pathname.endsWith('/government/reports') && document.querySelector('.site-menu-toggle').getAttribute('aria-expanded') === 'false'");
     }
     await go("government/patterns");
     await field("input[type=search]", "CircularSourceVerification", "input");
@@ -1806,7 +1888,7 @@ async function check() {
     await open("main h1");
     await waitFor("document.querySelector('#nav-developer').getClientRects().length === 0");
     await dimensions(320, 580);
-    for (const selector of ["#primary-navigation button[aria-controls=nav-history]", "#primary-navigation button[aria-controls=nav-developer]"]) {
+    for (const selector of ["#primary-navigation button[aria-controls=nav-government]", "#primary-navigation button[aria-controls=nav-history]", "#primary-navigation button[aria-controls=nav-developer]"]) {
         if (await evaluate("!!document.querySelector('.site-menu-toggle')")) {
             await open(".site-menu-toggle");
             await waitFor("document.querySelector('.site-menu-toggle').getAttribute('aria-expanded') === 'true'");

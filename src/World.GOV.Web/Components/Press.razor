@@ -6,7 +6,6 @@
     <h1>@T(Heading)</h1>
     @if (Desk == "press") { <p>@T("All the news fit to be administratively approved.")</p> }
 </header>
-<GovernmentNavigation />
 @if (Desk == "press" && Data.Manifest is not null && Data.LoadError is null)
 {
     <HistoryDesk />

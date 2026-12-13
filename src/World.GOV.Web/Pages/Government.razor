@@ -8,7 +8,6 @@
 
 <PageTitle>@T("Government") · World.GOV</PageTitle>
 <section class="page-intro"><p class="eyebrow">WORLD.GOV</p><h1 class="@(Section == "constitutions" ? "constitution-heading" : null)">@T(ViewHeading)</h1><p>@T("Engineering excellence. Administrative incompetence. Both by design.")</p></section>
-<GovernmentNavigation />
 @if (Loading)
 {
     <p role="status">@T("Loading government records…")</p>
@@ -151,7 +150,29 @@ else
     }
     else if (Section is null)
     {
-        <div class="government-grid"><section class="panel"><p class="eyebrow">@T("Office of the Supreme Dictator")</p><h2>@government.Executive.Holder</h2><p>@T("All citizens are equal, but some have write access to main.")</p><a href="government/executive">@T("Executive office")</a></section><section class="panel"><h2>@T("Administrative registry")</h2><p>@Data.Agencies.Count @T("Agencies") · @government.Cases @T("Cases") · @government.Reports @T("Reports")</p><p>@T("Last administrative run"): @(government.LastRunAt is { } last ? Utc(last) : T("Not recorded"))</p><a href="government/cases">@T("Explore administrative cases")</a></section></div>
+        <div class="government-grid">
+            <section class="panel">
+                <div class="panel-heading"><h2>@T("Administrative registry")</h2><a href="government/status">@T("Government status")</a></div>
+                <dl class="government-values">
+                    <dt><a href="government/agencies">@T("Agencies")</a></dt><dd>@Data.Agencies.Count</dd>
+                    <dt><a href="government/cases">@T("Cases")</a></dt><dd>@government.Cases</dd>
+                    <dt><a href="government/reports">@T("Reports")</a></dt><dd>@government.Reports</dd>
+                </dl>
+                <p>@T("Last administrative run"): @(government.LastRunAt is { } last ? Utc(last) : T("Not recorded"))</p>
+            </section>
+            <section class="panel">
+                <p class="eyebrow">@T("Office of the Supreme Dictator")</p>
+                <h2>@government.Executive.Holder</h2>
+                <p>@T("All citizens are equal, but some have write access to main.")</p>
+                <a href="government/executive">@T("Executive office")</a>
+            </section>
+        </div>
+        <div class="panel-heading service-links">
+            <h2>@T("Government services")</h2>
+            <a href="government/citizen">@T("Citizen portal")</a>
+            <a href="government/press">@T("The Daily Bureaucrat")</a>
+            @if (Data.HasOperations) { <a href="government/operations">@T("Operations Center")</a> }
+        </div>
         <div class="dashboard-grid government-metrics">@foreach (var metric in government.Metrics) { <section class="metric-card"><span class="metric-label">@T(metric.Name)</span><strong class="metric-value">@N(metric.Value)@(metric.Unit == "%" ? "%" : "")</strong>@if (metric.Unit != "%") { <span>@T(metric.Unit)</span> }<p class="metric-foot">@T(metric.Origin)</p></section> }</div>
         @if (Activity.Count > 0)
         {

@@ -131,3 +131,26 @@ To match GitHub's source links, set `GITHUB_REPOSITORY` and `GITHUB_REF_NAME` to
 Set `WORLDGOV_BROWSER_CANONICAL_PAGES=1` for `node scripts/Test-InstitutionalPortal.mjs .artifacts/web/wwwroot '<Edge or Chromium executable>'`. The harness serves the published fallback on deep links, resolves case links from the canonical export, and follows the historical and fictional government paths in both locales. Clear that variable for the separately prepared four-case demonstration described in the [institutional examples](institutional-dysfunction.md#reproducing-the-demonstration). Use the prior export directories with `WORLDGOV_BROWSER_REV44_DATA` and `WORLDGOV_BROWSER_LEGACY_DATA` for compatibility checks.
 
 The Revision 4.13 canonical journey checks the Bornholmer Straße incident from Germany's country page, the incident search and the German timeline. It covers its source links, related incident, optional translation fallback and appearance on the documented date in the historical comparison. The same cutoff can be inspected with `historical compare DE --from 1989-11-08 --to 1989-11-09`. [Final verification report](specifications/revision-4.13-implementation.md)
+
+## Portal navigation
+
+[ADR-031](architecture/ADR-031-portal-navigation.md) describes the shared menu and breadcrumb decision. Edit [PortalNavigation.cs](../src/World.GOV.Web/Services/PortalNavigation.cs) and [MainLayout.razor](../src/World.GOV.Web/Layout/MainLayout.razor) together when changing hierarchy. Keep relative paths without a leading slash for Pages. Each menu destination has one owner. Add both source and Danish labels, keep technical English explicit, and use the existing capability checks for optional data. Keep view-specific filters, paging and return links in the page.
+
+| Header area | Public routes and context |
+| --- | --- |
+| Overview and About | Root and `about`. The tour at `start` is also in Historical records. Unmatched URLs use the existing not-found view. |
+| Historical records | Incidents and incident detail, countries and country detail, territorial registry, timeline, museum, historical state, graph, compiler, postmortems and library. Keep evidence, uncertainty and fictional responses separate. |
+| Government | Dashboard, status, executive and agencies. Operations includes cases, trace, activity, investigations, deadlines and the bug tracker. Governance includes constitutional scenarios, sandbox, What If, revolutions and patterns. Services includes citizen, jobs and community. Economy covers budgets, reports and transparency. Public affairs includes press, Gazette and news. Agency, case, report and document detail link to their collections. |
+| Developer | Engineering, standards and build. Engineering links to architecture, API, SDK and administrative patterns. About contains contribution and correction guidance. Preserve the recorded measurement pin and date. |
+
+Keep navigation in source order. The primary panel switches at 820 px. Tab and Shift+Tab move among native controls, Enter or Space toggles a disclosure and Escape returns focus to its button. A second Escape closes the mobile navigation. Selecting a route closes the menus. The skip link and route focus target main content.
+
+After the Pages rehearsal above, run the standard browser harness, then repeat with the focused navigation mode. Use the same published directory, canonical setting and Chromium executable. The focused run expects the complete authored publication. Remove the mode before other journeys.
+
+~~~powershell
+$env:WORLDGOV_BROWSER_NAVIGATION = '1'
+node scripts/Test-InstitutionalPortal.mjs .artifacts/web/wwwroot '<Chromium executable>'
+Remove-Item Env:WORLDGOV_BROWSER_NAVIGATION
+~~~
+
+Check both languages, narrow and landscape widths, focus return, back/forward navigation, missing datasets and URL privacy. Extend NavigationTests and the dedicated journey when adding destinations or changing the authored link count. [5.19 evidence](specifications/revision-5.19-implementation.md)

@@ -5,10 +5,11 @@
 @inject IJSRuntime JS
 
 <div class="site-shell" @onclick="CloseNavigation" @onkeydown="OnNavigationKeyDown">
-<a class="skip-link" href="@($"{Navigation.Uri.Split('#')[0]}#main-content")">@T("Skip to content")</a>
+<a class="skip-link" href="@($"{Navigation.Uri.Split('#')[0]}#main-content")"
+   @onclick="SkipToContent" @onclick:preventDefault>@T("Skip to content")</a>
 
 <header class="site-header" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
-    <a class="brand" href="" aria-label="@T("World.GOV overview")">
+    <a class="brand" href="" aria-label="@T("World.GOV overview")" @onfocus="CloseNavigation">
         <span class="brand-seal" aria-hidden="true">WG</span>
         <span class="brand-copy"><strong>WORLD.GOV</strong><small>@T("PUBLIC SERVICE STATUS")</small></span>
     </a>
@@ -16,31 +17,40 @@
         aria-controls="primary-navigation" @onclick="ToggleMobileNavigation" @onclick:stopPropagation>@T("Menu")</button>
     <nav id="primary-navigation" class="primary-nav @(MobileNavigation ? "nav-visible" : "")" aria-label="@T("Main navigation")">
         <NavLink href="" Match="NavLinkMatch.All">@T("Overview")</NavLink>
-        <div class="nav-group">
-            <button type="button" class="nav-disclosure" @ref="HistoryToggle" aria-expanded='@(OpenNavigation == "history" ? "true" : "false")'
-                    aria-controls="nav-history" @onclick='() => ToggleNavigation("history")' @onclick:stopPropagation>@T("Historical records")</button>
-            <div id="nav-history" hidden='@(OpenNavigation != "history")'>
-                <NavLink href="incidents">@T("Incidents")</NavLink>
-                <NavLink href="history">@T("History")</NavLink>
-                <NavLink href="museum">@T("Historical Museum")</NavLink>
-                <NavLink href="countries">@T("Countries")</NavLink>
-                <NavLink href="registry">@T("Territorial Registry")</NavLink>
+        @foreach (var section in PortalNavigation.Sections)
+        {
+            var expanded = OpenNavigation == section.Id;
+            var technical = section.Id == "developer";
+            <div class="nav-group">
+                <button type="button" class="nav-disclosure @(Current?.Section == section ? "active" : null)"
+                        lang="@(technical ? "en" : null)" @ref="Toggles[section.Id]"
+                        aria-expanded="@(expanded ? "true" : "false")" aria-controls="nav-@section.Id"
+                        @onclick="() => ToggleNavigation(section.Id)" @onclick:stopPropagation>
+                    @SectionLabel(section)
+                </button>
+                <div id="nav-@section.Id" hidden="@(!expanded)" @onclick:stopPropagation>
+                    @foreach (var group in section.Groups)
+                    {
+                        <div class="nav-column" role="group" aria-label="@(group.Label is null ? "Developer" : T(group.Label))">
+                            @if (group.Label is not null)
+                            {
+                                <strong>@T(group.Label)</strong>
+                            }
+                            @foreach (var link in group.Links.Where(link => link.Available(Data)))
+                            {
+                                var active = Current?.Link == link;
+                                <a href="@link.Path" lang="@(link.English ? "en" : null)" dir="@(link.English ? "ltr" : null)"
+                                   class="@(active ? "active" : null)" aria-current="@(active && Current?.Detail is null ? "page" : null)"
+                                   @onclick="CloseNavigation">@(link.English ? link.Label : T(link.Label))</a>
+                            }
+                        </div>
+                    }
+                </div>
             </div>
-        </div>
-        <NavLink href="government">@T("Government")</NavLink>
-        <div class="nav-group" lang="en" dir="ltr">
-            <button type="button" class="nav-disclosure" @ref="DeveloperToggle" aria-expanded='@(OpenNavigation == "developer" ? "true" : "false")'
-                    aria-controls="nav-developer" @onclick='() => ToggleNavigation("developer")' @onclick:stopPropagation>Developer</button>
-            <div id="nav-developer" hidden='@(OpenNavigation != "developer")'>
-                <NavLink href="engineering" lang="@SelectedLocale">@T("Engineering")</NavLink>
-                <NavLink href="standards">Standards</NavLink>
-                <NavLink href="government/patterns">Administrative patterns</NavLink>
-                <NavLink href="build">Build console</NavLink>
-            </div>
-        </div>
+        }
         <NavLink href="about">@T("About")</NavLink>
     </nav>
-    <div class="header-tools">
+    <div class="header-tools" @onfocusin="CloseNavigation">
         <div class="header-language" title="@LanguageTitle">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>
             <label class="visually-hidden" for="site-language">@T("Choose site language")</label>
@@ -55,12 +65,34 @@
     </div>
 </header>
 
-<main class="site-main" id="main-content" tabindex="-1" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
+<main class="site-main" id="main-content" @ref="MainContent" tabindex="-1" lang="@SelectedLocale" dir="@Data.TextDirection(SelectedLocale)">
     @if (Data.LoadError is not null)
     {
         <aside class="notice notice-warning" role="alert"><strong>@T("The record could not be loaded.")</strong><span>@T(Data.LoadError)</span><button class="button-secondary" @onclick="() => Navigation.Refresh(forceReload: true)">@T("Reload portal")</button></aside>
     }
     <CascadingValue Value="@SelectedLocale">
+        @if (Current is { } location)
+        {
+            <nav class="breadcrumb" aria-label="@T("Breadcrumb")">
+                @if (location.Link.Path != location.Section.Landing)
+                {
+                    <a href="@location.Section.Landing" lang="@(location.Section.Id == "developer" ? "en" : null)">@SectionLabel(location.Section)</a>
+                }
+                else
+                {
+                    <a href="">@T("Overview")</a>
+                }
+                @if (location.Section.Id == "government" && location.Group != location.Section.Groups[0])
+                {
+                    <span>@T(location.Group.Label!)</span>
+                }
+                @if (location.Detail is not null)
+                {
+                    <a href="@location.Link.Path">@T(location.Link.Label)</a>
+                }
+                <span aria-current="page" lang="@(location.Link.English ? "en" : null)">@(location.Link.English ? location.Link.Label : T(location.Detail ?? location.Link.Label))</span>
+            </nav>
+        }
         @Body
     </CascadingValue>
 </main>
@@ -78,7 +110,17 @@
     private string SelectedLocale { get; set; } = EnglishLocale;
     private string? OpenNavigation;
     private bool MobileNavigation;
-    private ElementReference MenuToggle, HistoryToggle, DeveloperToggle;
+    private ElementReference MenuToggle, MainContent;
+    private readonly Dictionary<string, ElementReference> Toggles = [];
+    private PortalNavigation.Location? Current;
+    private string SectionLabel(PortalNavigation.Section section) => section.Id == "developer" ? section.Label : T(section.Label);
+    private void UpdateLocation() => Current = PortalNavigation.Resolve(Navigation.ToBaseRelativePath(Navigation.Uri));
+
+    private async Task SkipToContent()
+    {
+        CloseNavigation();
+        await MainContent.FocusAsync();
+    }
 
     private void ToggleMobileNavigation()
     {
@@ -99,7 +141,7 @@
         if (OpenNavigation is { } menu)
         {
             OpenNavigation = null;
-            await (menu == "history" ? HistoryToggle : DeveloperToggle).FocusAsync();
+            await Toggles[menu].FocusAsync();
         }
         else if (MobileNavigation)
         {
@@ -110,6 +152,7 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
+        UpdateLocation();
         CloseNavigation();
         _ = InvokeAsync(StateHasChanged);
     }
@@ -121,6 +164,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        UpdateLocation();
         Navigation.LocationChanged += OnLocationChanged;
         try
         {

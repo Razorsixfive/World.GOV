@@ -5,6 +5,13 @@
   "englishName": "English",
   "direction": "ltr",
   "strings": {
+    "Explore history": "Explore history",
+    "Operations": "Operations",
+    "Governance": "Governance",
+    "Economy and accountability": "Economy and accountability",
+    "Case details": "Case details",
+    "Report details": "Report details",
+    "Document details": "Document details",
     "Engineering": "Engineering",
     "Follow a record from review to publication, then inspect the projects behind each step.": "Follow a record from review to publication, then inspect the projects behind each step.",
     "Archived local verification": "Archived local verification",

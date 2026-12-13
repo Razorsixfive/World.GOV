@@ -5,6 +5,13 @@
   "englishName": "Danish",
   "direction": "ltr",
   "strings": {
+    "Explore history": "Udforsk historien",
+    "Operations": "Drift",
+    "Governance": "Styreform",
+    "Economy and accountability": "Økonomi og ansvar",
+    "Case details": "Sagsoplysninger",
+    "Report details": "Rapportoplysninger",
+    "Document details": "Dokumentoplysninger",
     "Engineering": "Teknik",
     "Follow a record from review to publication, then inspect the projects behind each step.": "Følg en registrering fra gennemgang til offentliggørelse, og undersøg projekterne bag hvert trin.",
     "Archived local verification": "Arkiveret lokal kontrol",

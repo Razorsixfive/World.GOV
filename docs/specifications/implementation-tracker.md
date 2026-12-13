@@ -1,5 +1,9 @@
 # World.GOV implementation tracker
 
+**Revision 5.19 · 13 December 2026** · [Portal navigation and verification](revision-5.19-implementation.md) · [ADR-031](../architecture/ADR-031-portal-navigation.md) · [Revision 6 handoff](revision-5.19-handoff.md). Local Windows Release passed 346 tests and full catalog validation. Chromium passed 60 route samples per language at 14 sizes, plus 16 dedicated navigation sizes. Four archive pins reproduced deterministic data exports. This working candidate awaits a maintainer source pin and release decision. The original discovery record below the 6.1 closeout describes the earlier checkout.
+
+**Revision 6 · 13 December 2026** · [Tracker and inherited obligations](revision-6-tracker.md) · [6.1 discovery](revision-6.1-implementation.md) · [6.2 handoff](revision-6.2-handoff.md). The uncommitted 5.19 candidate passed local discovery and verification on Windows and Debian WSL. Hosted evidence covers c31385d. Release approval and 6.2 remain separate decisions.
+
 **Revision 5 continuation** · See the [Revision 5 tracker](revision-5-tracker.md) and [consolidated 5.18 verification and release handoff](revision-5.18-implementation.md). The candidate passed all 338 tests on both Windows and Debian WSL. Release requires separate approval. This page retains the Revision 4 verification record.
 
 **Current state, 3 December 2026** · Revisions 4.1 through 4.13 are implemented and the final candidate is locally verified on Windows and Debian. The consolidated report records the acceptance evidence, limitations and operator handoff. [Final implementation report](revision-4.13-implementation.md)

@@ -13,7 +13,6 @@ else if (Incident is null)
 }
 else
 {
-    <nav class="breadcrumb" aria-label="@T("Breadcrumb")"><a href="incidents">@T("Incidents")</a><span aria-hidden="true">/</span><span>@Incident.Id</span></nav>
     <section class="detail-heading">
         <div><p class="eyebrow">@string.Join(", ", Incident.CountryIds) · @LocalizedCategory(Incident) · @Incident.Date</p><h1>@LocalizedTitle(Incident)</h1><p class="detail-id">@T("Incident ID") <code>@Incident.Id</code></p>
             @if (IsEnglishFallback) { <p class="language-fallback-note" role="status">@FallbackMessage</p> }
