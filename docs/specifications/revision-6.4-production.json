@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "profile": "production",
+  "engine": "editorial-v1",
+  "schema": 1,
+  "origin": "engine",
+  "descriptorSha256": null,
+  "root": "worldgov.de",
+  "packs": [
+    {
+      "id": "worldgov.de",
+      "version": "1.0.0",
+      "owner": "DE",
+      "incidents": [],
+      "dependencies": [
+        {
+          "id": "worldgov.dk",
+          "range": "1.0.0",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "worldgov.dk",
+      "version": "1.0.0",
+      "owner": "DK",
+      "incidents": [],
+      "dependencies": []
+    }
+  ]
+}

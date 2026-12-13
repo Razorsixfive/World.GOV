@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "profile": "development",
+  "engine": "editorial-v1",
+  "schema": 1,
+  "origin": "override",
+  "descriptorSha256": "2b9658febbedde0ef20178bbf45d2065c1a00e1d914e15c08d6e399b1a5c4cb0",
+  "root": "collection.review",
+  "packs": [
+    {
+      "id": "collection.review", "version": "1.0.0", "owner": null,
+      "incidents": ["DK-0965-001", "DE-1940-001"],
+      "dependencies": [
+        { "id": "worldgov.de", "range": "^1.0.0", "optional": false },
+        { "id": "collection.more", "range": "1.0.0", "optional": true }
+      ]
+    },
+    {
+      "id": "worldgov.de", "version": "1.0.0", "owner": "DE", "incidents": [],
+      "dependencies": [{ "id": "worldgov.dk", "range": "1.0.0", "optional": false }]
+    },
+    {
+      "id": "worldgov.dk", "version": "1.0.0", "owner": "DK", "incidents": [], "dependencies": []
+    }
+  ]
+}

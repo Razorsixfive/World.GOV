@@ -9,9 +9,9 @@ public static class ContentPacks
     private const string Descriptor = "pack.json";
     private const string Data = "data";
 
-    private sealed record Candidate(byte[] Bytes, PackManifest Manifest, Dictionary<string, byte[]> Files, ContentCatalog Catalog);
+    internal sealed record Candidate(byte[] Bytes, PackManifest Manifest, Dictionary<string, byte[]> Files, ContentCatalog Catalog);
 
-    private static Candidate Read(string engine, string source, string descriptor, string? pin, CancellationToken token, bool installed)
+    internal static Candidate Read(string engine, string source, string descriptor, string? pin, CancellationToken token, bool installed, CatalogReadSnapshot? reads = null)
     {
         token.ThrowIfCancellationRequested();
         var path = Path.GetFullPath(descriptor);
@@ -25,7 +25,7 @@ public static class ContentPacks
             throw new InvalidDataException("Descriptor differs from the selected SHA-256 pin.");
         var manifest = PackManifest.Read(bytes);
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        var selection = EditorialSelection.Open(engine, source, manifest.SelectionPin(), token, files, installed);
+        var selection = EditorialSelection.Open(engine, source, manifest.SelectionPin(), token, files, installed, reads);
         manifest.Verify(files);
         if (installed && manifest.Commit is null && files.Count != manifest.Files.Count)
             throw new InvalidDataException("Unexpected cached metadata.");

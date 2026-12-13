@@ -17,6 +17,7 @@ internal static class ContentCommand
         options.Remove("--root");
         var operation = args.ElementAtOrDefault(2);
         string Take(string key) => options.Remove(key, out var value) ? value : throw new ArgumentException($"Missing {key}.");
+        if (args[1] == "profiles") return Profiles(root, operation, options, Take);
         var authored = operation is "inspect" or "validate" or "install";
         var source = authored ? Take("--source") : null;
         var descriptor = authored ? Take("--descriptor") : null;
@@ -37,6 +38,48 @@ internal static class ContentCommand
                 "list" or "status" => ContentPacks.Status(root, store!, token),
                 _ => throw new ArgumentException("Expected packs inspect, validate, install, enable, disable, list or status.")
             });
+            return 0;
+        }
+        finally { Console.CancelKeyPress -= Cancel; }
+    }
+
+    private static int Profiles(string root, string? operation, Dictionary<string, string> options, Func<string, string> take)
+    {
+        var profile = take("--profile");
+        var plan = take("--plan");
+        options.Remove("--source", out var source);
+        options.Remove("--descriptor", out var descriptor);
+        var locked = operation == "resolve" ? null : take("--lock");
+        var output = operation == "export" ? take("--output") : null;
+        string? state = null, status = null;
+        if (output is not null)
+        {
+            options.Remove("--government-state", out state);
+            options.Remove("--build-status", out status);
+            output = Path.GetFullPath(output, Path.GetFullPath(root));
+            if (Path.GetDirectoryName(output) != Path.GetFullPath(Path.Combine(root, ".artifacts")) || Path.Exists(output))
+                throw new ArgumentException("Use a fresh direct child of .artifacts for a profile export.");
+        }
+        if (options.Count != 0 || operation is not ("resolve" or "validate" or "export"))
+            throw new ArgumentException("Unexpected profile operation or option.");
+        using var cancellation = new CancellationTokenSource();
+        void Cancel(object? sender, ConsoleCancelEventArgs e) { e.Cancel = true; cancellation.Cancel(); }
+        Console.CancelKeyPress += Cancel;
+        try
+        {
+            if (locked is null)
+            {
+                var bytes = ContentProfiles.CreateLock(root, profile, plan, source, descriptor, cancellation.Token);
+                Console.OpenStandardOutput().Write(bytes);
+                return 0;
+            }
+            var catalog = ContentProfiles.Load(root, profile, plan, locked, source, descriptor, cancellation.Token);
+            if (output is not null)
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                Console.WriteLine(ContentProfiles.ExportPreview(catalog, output, status, state, cancellation.Token));
+            }
+            Console.WriteLine($"Verified {profile} lock, {catalog.Countries.Count} countries, {catalog.Incidents.Count} incidents.");
             return 0;
         }
         finally { Console.CancelKeyPress -= Cancel; }

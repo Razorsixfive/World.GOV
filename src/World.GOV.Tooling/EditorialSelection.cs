@@ -12,7 +12,7 @@ internal static class EditorialSelection
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     internal static CatalogReadScope Open(string engineRoot, string contentRoot, string digest, CancellationToken token,
-        Dictionary<string, byte[]>? snapshot = null, bool installed = false)
+        Dictionary<string, byte[]>? snapshot = null, bool installed = false, CatalogReadSnapshot? reads = null)
     {
         var engine = new CatalogReadScope(engineRoot, token);
         var source = new CatalogReadScope(contentRoot, token);
@@ -49,7 +49,7 @@ internal static class EditorialSelection
         if (!Convert.ToHexString(hash).Equals(digest, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Editorial bytes differ from the selected review pin.");
 
-        return new CatalogReadScope(engine.Root, token) { SelectedDirectory = directory, SelectedFiles = files };
+        return new CatalogReadScope(engine.Root, token) { Snapshot = reads, SelectedDirectory = directory, SelectedFiles = files };
 
         void Visit(string parent)
         {

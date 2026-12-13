@@ -10,7 +10,7 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
     string[] Kinds, string[] Languages, string[] Dependencies, string Provenance, string License,
     string Revision, byte[]? Commit, Dictionary<string, string> Files)
 {
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         AllowDuplicateProperties = false,

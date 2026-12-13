@@ -193,3 +193,26 @@ On Linux use a private directory from `mktemp -d "${TMPDIR:-/tmp}/worldgov-packs
 For development copy the descriptor outside the source, update VERSION and version together, recompute each raw file hash and record provenance and license. Use revision `local` and commit `null`. Inspect reports the resulting descriptor digest. Obtain independent review before treating it as a trusted pin. No data pack is implicitly enabled. Omit both options to recover the offline references. Do not mix with 6.2 selection or use these options in production.
 
 For MCP draft staging supply repeated `--protected-root ABSOLUTE_DIRECTORY` after `--draft-staging PATH` for each separate Content, experiment, archive, state, cache and output root, including empty locations with custom names. Up to 16 existing plain directories are supported. Reserve those roots before launch and restart when changing the layout. No pack commands are exposed over MCP.
+
+## Locked content profiles
+
+Read [ADR 034](architecture/ADR-034-content-profiles.md) for graph rules, budgets and recovery. The [development example](specifications/revision-6.4-profile.json) selects the local Content 1.0.0 review copy. Its collection checks two incident references across a transitive dependency. Use a private, quiescent workspace. Start in the engine after a Release build. Use a byte-preserving shell such as PowerShell 7.4 or newer and a new filename on every resolution.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$cli = 'src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll'
+$selection = @('--profile', 'development', '--plan', 'docs/specifications/revision-6.4-profile.json',
+    '--source', '../World.GOV.Content', '--descriptor', 'docs/specifications/revision-6.3-pack.json')
+$id = [guid]::NewGuid().ToString('N')
+$lock = ".artifacts/$id.content.lock.json"
+New-Item -ItemType Directory -Force .artifacts | Out-Null
+dotnet $cli content profiles resolve @selection > $lock
+Get-FileHash $lock
+dotnet $cli content profiles validate @selection --lock $lock
+dotnet $cli content profiles export @selection --lock $lock --output ".artifacts/preview-$id"
+```
+
+Use the [production rehearsal](specifications/revision-6.4-production.json) by replacing the selection with @('--profile', 'production', '--plan', 'docs/specifications/revision-6.4-production.json') and starting with a fresh ID. To check a local reference composition, copy that plan, set profile to reference and pass the same name on the command line. To try uncommitted DE edits, follow the detached descriptor steps above, update descriptorSha256, version and dependency constraints in your own development plan, then capture a new lock. Keep all prior inputs. Inspect the complete diff before accepting a new pin.
+
+Resolve emits bytes only. Keep the final LF and use binary storage or Git eol=lf. Never redirect over a working lock. Validate and export always need the plan, separate profile name, exact lock and any override inputs. Paths are caller-relative except output, a fresh direct child of the engine .artifacts directory with ASCII letters, digits, hyphens or underscores. Export also accepts --government-state for an isolated restored copy and --build-status for local comparisons. Use the same engine, government configuration, build metadata, clock and state across runs. Keep state, government operations and publication outside profile resolution. A failed check leaves earlier selections and exports usable.

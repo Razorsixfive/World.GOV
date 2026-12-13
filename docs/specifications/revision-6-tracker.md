@@ -1,8 +1,10 @@
 # World.GOV Revision 6 implementation tracker
 
-13 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [Next intake](revision-6.4-handoff.md)
+13 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [Next intake](revision-6.5-handoff.md)
 
-**13 December 2026 · Revision 6.3 implemented and verified locally.** R6.3-local-1 is uncommitted on World.GOV main at 053be97e8c7a1217ce7e753170a081c570712ec1. The engine now supports explicit offline installation and selection of the independent DE data slot. Both references and the 6.2 trial remain available. No sibling edits. No candidate CI, production, publication or release. See [measurements and limitations](revision-6.3-implementation.md) and [obligation review](#63-obligation-review--13-december-2026). Revision 6.4 is planned only.
+**13 December 2026 · Revision 6.4 implemented and verified locally.** R6.4-local-2 on engine main ddf454a, uncommitted. Content main 47db485 remains independent and Experiments remains empty. No candidate CI, production, distribution or release. [Report](revision-6.4-implementation.md) · [Obligation review](#64-obligation-review--13-december-2026) · [6.5 planning only](revision-6.5-handoff.md).
+
+**Historical 6.3 closeout · 13 December 2026.** R6.3-local-1 is uncommitted on World.GOV main at 053be97e8c7a1217ce7e753170a081c570712ec1. The engine now supports explicit offline installation and selection of the independent DE data slot. Both references and the 6.2 trial remain available. No sibling edits. No candidate CI, production, publication or release. See [measurements and limitations](revision-6.3-implementation.md) and [obligation review](#63-obligation-review--13-december-2026). Revision 6.4 is planned only.
 
 **Historical 6.2 closeout · 13 December 2026.** Engine main began clean at 8bc98e8f74fb6c8d588cc58b27562b0c5f4204b8 and remains there with uncommitted candidate R6.2-local-1. Content was empty and is now an independently initialized local main with untracked 1.0.0 files, no commit and no remote. Experiments remains empty. See [identities and verification](revision-6.2-implementation.md). No candidate CI, production, migration or release authorization. Revision 6.3 remains planned.
 
@@ -16,8 +18,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.1 | Architecture Discovery and Inherited Verification | Implemented · Verified locally on post-5.19 candidate · 346 tests per OS and full validation · no candidate CI or deployment |
 | 6.2 | Content Architecture and Repository Separation | Implemented · Verified locally on Windows and Debian WSL · 362 tests each, four matched pins and rollback · [Report](revision-6.2-implementation.md) |
 | 6.3 | Content Pack Manager | Implemented · Verified locally on Windows and Debian WSL · 382 tests each and full validation · [Report](revision-6.3-implementation.md) |
-| 6.4 | Content Profiles and Dependency Resolution | Planned · [Handoff only](revision-6.4-handoff.md) · Awaiting separate authorization |
-| 6.5 | Schema Migration, Backup and Recovery | Planned |
+| 6.4 | Content Profiles and Dependency Resolution | Implemented · Verified locally on Windows and Debian WSL · 400 tests each, complete validation, identical locks and four matched recovery pins · [Report](revision-6.4-implementation.md) |
+| 6.5 | Schema Migration, Backup and Recovery | Planned · [Handoff only](revision-6.5-handoff.md) · Awaiting separate authorization |
 | 6.6 | Cross-Repository CI/CD and Release Governance | Planned |
 | 6.7 | MCP Content Ecosystem Integration | Planned |
 | 6.8 | Historical, Satirical and Developer Content Separation | Planned |
@@ -124,3 +126,19 @@ This [verification record](revision-6.3-implementation.md) supplements every row
 | R1–R5 | R1 and R2 open. Same file counts and index sizes. R3 remains open for contention and timeout work. R4 and R5 ongoing with SDK read and per-platform raw comparisons. Preserve the existing review deadline and reader budgets. |
 | R6, R7, R9 | R6 remains deferred to a named clean commit. R7 ongoing with bounded installation, SIGINT cleanup and byte cutoffs tested. R9 ongoing. Draft staging can reserve external roots, but stale drafts still need a fresh engine base and review. No pack draft integration. |
 | R8 | Open. Quiet constrained timeline and search were 4,920 and 5,797 ms, then 4,586 and 6,130 ms. Retain the timing series and repeat before attributing variation to selection. |
+
+## 6.4 obligation review · 13 December 2026
+
+This [verification record](revision-6.4-implementation.md) supplements every inherited row. Keep the original origins, owners, risks, evidence, protocols and required actions. Earlier live observations remain attached to their named baselines only.
+
+| IDs | Current disposition |
+|---|---|
+| B1, B2 | B1 retained as locally verified. Engine main now includes ddf454a. B2 awaits maintainer release-source selection and clean CI. |
+| H1–H6, H8–H11 | Preserve prior statuses including partial H4, pending reviewer policy H10 and local-only H11. No workflow changes or new hosted inspection. Branch, ruleset, bypass, access, action and token reviews, state writer rehearsal and scheduled Pages recovery remain open. |
+| H7, H12, H13 | Content now has local commit 47db485 with no remote. No new grants. Keep private reporting, triage, credentials, ownership, review and independent protection decisions open. Experiments deferred. |
+| W1–W4, D1–D2 | W1 verified locally with Chrome for Testing after Edge exited before checks. Firefox and WebKit remain blocked. Spoken review and physical Android and iOS protocols remain outstanding. |
+| E1–E5, C1 | No proposal admission, corrections or passage approval. Preserved historical fields, evidence status and source titles. Content owners and editors still need to approve rights, attribution, independent versions and source pins before distribution. Offline Git proof and production rehearsal confer no authority. |
+| P1–P6 | P1 remains historical for c31385d. P2 partial with four restored local comparisons. P3 and P5 await explicit approval, P4 and P6 deferred. No candidate CI, deployment, package publication, live recovery or external participation. |
+| R1–R5 | R1 and R2 open. Same file counts and indexes. R3 open for contention and timeout work despite process coverage. R4 and R5 ongoing with SDK read, matched API chains, exact cross-platform locks and separate raw checkout identities. Preserve deadlines and reader limits. |
+| R6, R7, R9 | R6 remains deferred to a named clean commit. R7 ongoing with bounded graphs, byte limits and cancellation cleanup exercised. R9 ongoing. Keep external roots reserved and renew stale engine bases. No MCP profile operations. |
+| R8 | Open. Seed 4202 constrained timeline and search were 5,035 and 6,258 ms, then 4,474 and 5,682 ms on Chrome for Testing 158. Repeat on the same browser and machine before attributing any change. |

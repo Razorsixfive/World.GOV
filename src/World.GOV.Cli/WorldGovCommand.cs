@@ -21,8 +21,11 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
-            if (command == "content" && args.ElementAtOrDefault(1) == "packs")
+            if (command == "content" && args.ElementAtOrDefault(1) is "packs" or "profiles")
                 return Task.FromResult(ContentCommand.Packs(root, args));
+            if (args.Any(a => a.StartsWith("--profile", StringComparison.OrdinalIgnoreCase) ||
+                a.StartsWith("--plan", StringComparison.OrdinalIgnoreCase) || a.StartsWith("--lock", StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("Use content profiles for locked selections.");
             var store = ReadOption(args, "--pack-store");
             var packPin = ReadOption(args, "--pack-sha256");
             var packOptions = args.Count(a => a.StartsWith("--pack-", StringComparison.OrdinalIgnoreCase));
@@ -358,6 +361,7 @@ public static class WorldGovCommand
     private static void PrintHelp()
     {
         Console.WriteLine("World.GOV CLI — sourced history and clearly labeled satire");
+        Console.WriteLine("  worldgov content profiles resolve|validate|export --profile NAME --plan FILE [--lock FILE] [--source PATH --descriptor FILE] [--output .artifacts/NAME]");
         Console.WriteLine("  Local validate/export can select DE with --content-root PATH --content-sha256 HEX");
         Console.WriteLine("  Or select an enabled installation with --pack-store PATH --pack-sha256 HEX");
         Console.WriteLine("  worldgov content packs inspect|validate|install --source PATH --descriptor FILE [--pack-sha256 HEX] [--pack-store PATH]");
