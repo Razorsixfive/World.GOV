@@ -181,6 +181,8 @@ public sealed partial class McpProcessTests
         File.WriteAllText(Path.Combine(occupied, "keep.txt"), "Keep this independent content.");
         var linked = Path.Combine(_temp.FullName, "linked-staging");
         await CreateDirectoryLink(linked, occupied);
+        var editorial = StageDirectory("editorial");
+        var insideEditorial = Directory.CreateDirectory(Path.Combine(editorial, "countries", "germany")).FullName;
         var git = StageDirectory("other-checkout");
         Directory.CreateDirectory(Path.Combine(git, ".git"));
         var insideGit = Directory.CreateDirectory(Path.Combine(git, "drafts")).FullName;
@@ -192,7 +194,7 @@ public sealed partial class McpProcessTests
         var occupiedBefore = Hashes(occupied);
         try
         {
-            foreach (var invalid in new[] { inside, occupied, linked, insideGit, insideBareGit, Path.GetDirectoryName(fixture)! })
+            foreach (var invalid in new[] { inside, occupied, linked, editorial, insideEditorial, insideGit, insideBareGit, Path.GetDirectoryName(fixture)! })
             {
                 await using var denied = new Session(fixture, invalid);
                 Assert.Equal(1, await denied.ExitCodeAsync());

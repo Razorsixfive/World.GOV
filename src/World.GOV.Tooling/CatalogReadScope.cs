@@ -27,6 +27,14 @@ public sealed class CatalogReadScope
     public CancellationToken CancellationToken { get; }
     internal CatalogReadSnapshot? Snapshot { get; init; }
 
+    // A selected country is a closed snapshot. Missing optional files must never
+    // fall through to the deselected engine copy.
+    internal string? SelectedDirectory { get; init; }
+    internal IReadOnlyDictionary<string, string>? SelectedFiles { get; init; }
+
+    private bool Selected(string path) => SelectedDirectory is not null &&
+        path.StartsWith(SelectedDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
     public bool DirectoryExists(string path)
     {
         var exists = Attributes(path) is { } attributes && attributes.HasFlag(FileAttributes.Directory);
@@ -36,6 +44,7 @@ public sealed class CatalogReadScope
 
     public bool FileExists(string path)
     {
+        if (Selected(path)) return SelectedFiles!.ContainsKey(path);
         var exists = Attributes(path) is { } attributes && !attributes.HasFlag(FileAttributes.Directory);
         Snapshot?.Observe(path, CatalogReadKind.File, exists.ToString());
         return exists;
@@ -66,6 +75,7 @@ public sealed class CatalogReadScope
 
     internal string? ReadTextIfFile(string path)
     {
+        if (Selected(path)) return SelectedFiles!.GetValueOrDefault(path);
         if (!FileExists(path)) return null;
         var bytes = ReadBytes(path);
         using var reader = new StreamReader(new MemoryStream(bytes));
@@ -78,7 +88,7 @@ public sealed class CatalogReadScope
         ReadBytes(path);
     }
 
-    private byte[] ReadBytes(string path)
+    internal byte[] ReadBytes(string path)
     {
         var length = new FileInfo(path).Length;
         if (length > MaxFileBytes || _totalBytes + length > MaxTotalBytes)

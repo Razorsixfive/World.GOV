@@ -21,9 +21,17 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            var contentRoot = ReadOption(args, "--content-root");
+            var digest = ReadOption(args, "--content-sha256");
+            var selectionOptions = args.Count(a => a.StartsWith("--content-", StringComparison.OrdinalIgnoreCase));
+            if (selectionOptions > 0 &&
+                (command is not ("validate" or "export") || string.IsNullOrWhiteSpace(contentRoot) ||
+                 digest is null || selectionOptions != 2))
+                throw new ArgumentException("Only validate and export accept one --content-root and --content-sha256 pair.");
             if (command == "content") return Task.FromResult(ContentCommand.Run(root, args, option => ReadOption(args, option)));
             if (command == "federation") return Task.FromResult(RunFederationDemo(root, args));
-            var catalog = ContentCatalog.Load(root);
+            var catalog = contentRoot is null ? ContentCatalog.Load(root) :
+                ContentCatalog.LoadSelection(root, contentRoot, digest!);
             if (catalog.IsFixture)
             {
                 if (command is not ("countries" or "incident" or "history" or "historical" or "graph" or "trace" or "blame" or
@@ -60,7 +68,7 @@ public static class WorldGovCommand
             };
             return Task.FromResult(exitCode);
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException or OperationCanceledException or HttpRequestException)
+        catch (Exception exception) when (exception is CatalogReadException or IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or DirectoryNotFoundException or JsonException or ArgumentException or OperationCanceledException or HttpRequestException)
         {
             Console.Error.WriteLine($"worldgov: {exception.Message}");
             return Task.FromResult(1);
@@ -104,6 +112,9 @@ public static class WorldGovCommand
     private static int Export(ContentCatalog catalog, string[] args)
     {
         var output = ReadOption(args, "--output");
+        if (ReadOption(args, "--content-root") is not null &&
+            (string.IsNullOrWhiteSpace(output) || Path.Exists(Path.GetFullPath(output, catalog.RepositoryRoot))))
+            throw new ArgumentException("External selection requires a new --output directory.");
         if (ReadOption(args, "--format") is string format && !string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
             return Unknown("export format (supported: json)");
         var buildStatus = ReadOption(args, "--build-status");
@@ -338,6 +349,7 @@ public static class WorldGovCommand
     private static void PrintHelp()
     {
         Console.WriteLine("World.GOV CLI — sourced history and clearly labeled satire");
+        Console.WriteLine("  Local validate/export can select DE with --content-root PATH --content-sha256 HEX");
         Console.WriteLine("  worldgov validate [--root PATH]");
         Console.WriteLine("  worldgov content generate <minimal|small|medium|large|extreme> [--seed N]");
         Console.WriteLine("  worldgov content validate-fixture --fixture PATH");

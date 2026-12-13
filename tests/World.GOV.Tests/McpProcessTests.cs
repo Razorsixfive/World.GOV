@@ -276,7 +276,7 @@ public sealed partial class McpProcessTests : IDisposable
         .Order(StringComparer.Ordinal).Select(path => Path.GetRelativePath(root, path) + " " +
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))).ToArray();
 
-    private static async Task CreateDirectoryLink(string path, string target)
+    internal static async Task CreateDirectoryLink(string path, string target)
     {
         if (!OperatingSystem.IsWindows())
         {

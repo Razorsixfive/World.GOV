@@ -154,3 +154,14 @@ Remove-Item Env:WORLDGOV_BROWSER_NAVIGATION
 ~~~
 
 Check both languages, narrow and landscape widths, focus return, back/forward navigation, missing datasets and URL privacy. Extend NavigationTests and the dedicated journey when adding destinations or changing the authored link count. [5.19 evidence](specifications/revision-5.19-implementation.md)
+
+## Local editorial selection
+
+By default validate and export use the complete engine references without any sibling checkout. For the [6.2 trial](architecture/ADR-032-editorial-selection.md), build Release and run from World.GOV with the independently verified 1.0.0 bytes.
+
+```sh
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- validate --root . --content-root ../World.GOV.Content --content-sha256 f19b46497ef6797d231ebc701946ad8cabba1bd410a70987a848d87666e384e4
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --root . --content-root ../World.GOV.Content --content-sha256 f19b46497ef6797d231ebc701946ad8cabba1bd410a70987a848d87666e384e4 --output .artifacts/editorial-trial
+```
+
+Both roots resolve from the calling directory. Absolute paths work. Output resolves under the engine and must be new for a selection. Use an isolated restored state file for a populated local comparison. Do not select external data in production jobs. Drop both content options and choose a fresh output directory to recover the offline baseline. A changed version or byte requires new independent review and a fresh digest.

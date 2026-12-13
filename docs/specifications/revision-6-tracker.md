@@ -1,8 +1,10 @@
 # World.GOV Revision 6 implementation tracker
 
-13 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [Next intake](revision-6.2-handoff.md)
+13 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [Next intake](revision-6.3-handoff.md)
 
-Only 6.0 and 6.1 are authorized. Both belong to World.GOV on main, starting and current HEAD `c31385d15b44e7d102a3188a8d24c8589e3b61d5`. The initial clean 5.18 inspection is retained as history. Candidate R6.1-docs-1 consists of the five new documents linked here (including this tracker) and the [tracker entry](implementation-tracker.md). Uncommitted documentation only. R6.1-docs-2 supersedes the initial assessment. It inherits the local 5.19 changes and earlier discovery files. See the [source fingerprint and verification](revision-6.1-implementation.md#post-519-verification) for the exact scope. This pass updates the report, both central tracking entries and the 6.2 handoff. No new contract changes or sibling writes. Content and Experiments have no Git identity yet.
+**13 December 2026 · Revision 6.2 authorized and locally verified.** Engine main began clean at 8bc98e8f74fb6c8d588cc58b27562b0c5f4204b8 and remains there with uncommitted candidate R6.2-local-1. Content was empty and is now an independently initialized local main with untracked 1.0.0 files, no commit and no remote. Experiments remains empty. See [identities and verification](revision-6.2-implementation.md). No candidate CI, production, migration or release authorization. Revision 6.3 remains planned.
+
+**Historical 6.1 intake.** Only 6.0 and 6.1 were authorized at that point. Both belong to World.GOV on main, starting and current HEAD `c31385d15b44e7d102a3188a8d24c8589e3b61d5`. The initial clean 5.18 inspection is retained as history. Candidate R6.1-docs-1 consists of the five new documents linked here (including this tracker) and the [tracker entry](implementation-tracker.md). Uncommitted documentation only. R6.1-docs-2 supersedes the initial assessment. It inherits the local 5.19 changes and earlier discovery files. See the [source fingerprint and verification](revision-6.1-implementation.md#post-519-verification) for the exact scope. This pass updates the report, both central tracking entries and the 6.2 handoff. No new contract changes or sibling writes. Content and Experiments have no Git identity yet.
 
 Track implementation and verification independently. Use Planned, In progress, Implemented, Verified locally, Verified in CI, Verified in production, Blocked, Deferred and Awaiting maintainer approval. CI and production observations below attach only to the baseline. For each authorized phase append a dated report naming every participating repository, starting and ending pins, inherited edits, candidate identity, contracts, compatibility, security, reproducible checks, failures and handoff. Keep prior decisions and evidence.
 
@@ -10,8 +12,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 |---|---|---|
 | 6.0 | Master Specification | Implemented · Verified locally by byte comparison |
 | 6.1 | Architecture Discovery and Inherited Verification | Implemented · Verified locally on post-5.19 candidate · 346 tests per OS and full validation · no candidate CI or deployment |
-| 6.2 | Content Architecture and Repository Separation | Planned · Awaiting maintainer approval |
-| 6.3 | Content Pack Manager | Planned |
+| 6.2 | Content Architecture and Repository Separation | Implemented · Verified locally on Windows and Debian WSL · 362 tests each, four matched pins and rollback · [Report](revision-6.2-implementation.md) |
+| 6.3 | Content Pack Manager | Planned · [Handoff only](revision-6.3-handoff.md) · Awaiting maintainer approval |
 | 6.4 | Content Profiles and Dependency Resolution | Planned |
 | 6.5 | Schema Migration, Backup and Recovery | Planned |
 | 6.6 | Cross-Repository CI/CD and Release Governance | Planned |
@@ -39,14 +41,14 @@ Rows originate in [5.18](revision-5.18-implementation.md) unless qualified. B1, 
 | ID | Owner and risk | Status, evidence and remaining action |
 |---|---|---|
 | B1 | Maintainer · missing 5.19 baseline requested by 6.0 | Verified locally. Earlier inspection lacked 5.19. [Report](revision-5.19-implementation.md), [handoff](revision-5.19-handoff.md), ADR-031 and fingerprinted source now agree. See B2 for release. |
-| B2 | Maintainer · 5.19 source selection | Awaiting approval. Hosted main still lacks the local delta. Review tracked and untracked files against R6.1-docs-2, select an immutable pin and repeat clean CI before release. |
+| B2 | Maintainer · 5.19 source selection | Awaiting approval. Local 8bc98e8 matches R6.1-docs-2. Cached origin/main remains c31385d. Confirm release source and repeat clean CI before release. |
 | H1 | Repository admin · unchecked main changes | Open. Unprotected, no rulesets. Require review and successful CI build, restrict deletion and force pushes, test with a disposable PR before enforcement. |
 | H2 | State operator · lost history or stopped scheduler | Open. government-state unprotected. Restrict writers and force/delete operations. Rehearse the permitted bot fast-forward and rejection of stale or unrelated writers in isolation before enabling restrictions. A universal PR gate could stop scheduled writes. |
 | H3 | Actions admin · supply chain | Open. All actions allowed, SHA enforcement off. Current external uses pinned. Inventory local reusable workflows, allow required publishers and enforce immutable external actions after a rehearsal. |
 | H4 | Workflow owner · token escalation | Partial. Read default, PR approval disabled. Keep these. Review every contents, issues, Pages and OIDC write job against event, actor and ref checks. Confirm bot identity and deny untrusted PR writes before any policy change. |
 | H5 | Deployment owner · unauthorized publication or stalled updates | Open. github-pages allows main, admin bypass available, no reviewer rule seen. Decide reviewers and bypass explicitly. Rehearse unattended government-triggered deployment and recovery with proposed gates. |
 | H6 | Owner · excess access or single administrator dependency | Open. One admin returned. Review owner recovery, collaborator roles, installed apps, keys and bot grants privately. Record a least-privilege access review. |
-| H7 | Future repository owners · cross-repository compromise (6.0) | Deferred until repositories exist. Inventory credentials before integration. Prefer read-only pinned inputs and narrowly scoped short-lived grants. Establish owner, review, branch, environment and action policies independently. No inherited write trust. |
+| H7 | Future repository owners · cross-repository compromise (6.0) | Open for local Content, deferred for Experiments. No Content remote or credential integration. Inventory credentials before integration. Prefer read-only pinned inputs and narrowly scoped short-lived grants. Establish owner, review, branch, environment and action policies independently. No inherited write trust. |
 | W1 | Web QA · Chromium behavior | Verified locally. Edge 159 passed 60 samples per language at 14 sizes and 5.19 navigation at 16 sizes. Earlier Chrome checks cover 5.18. Repeat on each UI change. |
 | W2 | Web QA · independent engine differences | Blocked. Firefox unavailable. Run bilingual direct routes, keyboard, focus, layout, downloads and storage checks. Record version and traces. |
 | W3 | Web QA · WebKit compatibility | Blocked. No WebKit runner found. Repeat W2 on WebKit and retain separate results. |
@@ -72,8 +74,8 @@ Rows originate in [5.18](revision-5.18-implementation.md) unless qualified. B1, 
 | H9 | Automation owner · unauthorized state writer | Open. Local workflow gates and serialization reviewed. Confirm actual token principal, permitted refs, reconciliation of stale tips and human recovery access with a disposable rehearsal. Keep initialization separately gated. |
 | H10 | Deployment owner · reviewer policy | Awaiting approval. Only branch policy returned. Decide required reviewers, self-review and bypass handling. Document how scheduled deployments proceed or wait. |
 | H11 | Build owner · mutable action references | Verified locally for 19 external uses pinned by SHA. Recheck upstream identities and transitive action references before integration. Keep H3 open for enforcement. |
-| H12 | Security owner · private disclosure | Open. No standalone SECURITY.md found. Confirm a private reporting channel and triage owner before public onboarding. Keep reports out of the fictional register. |
-| H13 | Future admins · inherited grants | Deferred. Both siblings empty. Before onboarding each, define separate ownership, reviewers, collaborator permissions, branch and environment rules and restricted Actions defaults. Review credentials separately under H7. |
+| H12 | Security owner · private disclosure | Open. Engine still lacks SECURITY.md. Content documents private escalation with the channel pending. Confirm a private reporting channel and triage owner before public onboarding. Keep reports out of the fictional register. |
+| H13 | Future admins · inherited grants | Pending before Content hosting. Experiments remains empty. Before onboarding each, define separate ownership, reviewers, collaborator permissions, branch and environment rules and restricted Actions defaults. Review credentials separately under H7. |
 | E2 | Editor · DE-REL-BORNHOLMER-BEFORE-UNITY | Pending E1. Confirm dated passages for both events. Review whether wording implies causation beyond chronology. |
 | E3 | Editor · DE-ENTITY-UNIFICATION-TREATY | Pending E1. Supply direct treaty text, title, provenance and relevant dates before entity admission. |
 | E4 | Editor · DE-REL-TREATY-UNITY | Pending E3 and E1. Assess operative provisions and qualify causal language. Both proposed edges remain outside published data. |
@@ -86,3 +88,21 @@ Rows originate in [5.18](revision-5.18-implementation.md) unless qualified. B1, 
 | R9 | MCP reviewer · stale draft | Ongoing. 5.19 changed both UI catalogs. Recompute the review base, restart and revalidate affected drafts before any review decision. |
 
 For D1 and D2 record model, OS, browser, build and test date. Exercise touch menus, back and deep links in both orientations and languages, download and reopen a file, check storage after reload and clearing, try text enlargement and TalkBack or VoiceOver, and measure startup and navigation on a small screen. Attach failures and retest evidence. Desktop viewport coverage cannot close these rows.
+
+## 6.2 obligation review · 13 December 2026
+
+This update supplements the original evidence above. Owners and required actions remain with each row. [Local evidence](revision-6.2-implementation.md) does not update hosted observations.
+
+| IDs | Current disposition |
+|---|---|
+| B1, B2 | B1 reconfirmed at the clean local commit. B2 remains open for release selection and clean CI. |
+| H1–H6, H8–H11 | Preserve prior statuses including partial H4, pending reviewer policy H10 and local-only H11. No workflow diff or new hosted inspection. Retain the state writer and scheduled Pages rehearsal requirements. |
+| H7, H12, H13 | Content initialized locally only. No cross-repository grants. Confirm independent protections, private channel and triage owner before any hosting. Experiments deferred. |
+| W1–W4, D1–D2 | W1 repeated on the selected site including old data. Firefox, WebKit, spoken review and both physical device protocols remain blocked. |
+| E1–E5 | Unchanged. No proposal admission. Byte comparisons preserve the reviewed baseline but do not complete passage review. |
+| P1–P6 | P1 remains historical for c31385d only. P2 partial with four fresh local restores and comparisons. P3 and P5 await approval, P4 and P6 deferred. No live recovery, distribution or federation action. |
+| R1–R5 | R1 and R2 open. Same file counts and matched browser probe. R3 open despite process suite success. R4 and R5 ongoing with SDK read and both platform chains checked. |
+| R6, R7, R9 | R6 deferred. R7 ongoing with intake limits and measured usage. R9 ongoing. Engine locale files unchanged since 5.19. Do not reuse stale draft hashes or apply engine reviews to external versions. |
+| R8 | Quiet matched repeats recorded in the 6.2 report. Keep comparison evidence for subsequent UI changes. No causal performance claim. |
+
+New maintainer action C1 · Content owner to review redistribution and attribution, approve independent version and source pins, and follow [ADR 032](../architecture/ADR-032-editorial-selection.md) before any repository publication or transfer. Awaiting approval. Retain both engine originals.

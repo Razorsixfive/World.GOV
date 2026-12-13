@@ -114,6 +114,21 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
 
     public static ContentCatalog Load(CatalogReadScope scope) => Load(scope.Root, false, out _, scope);
 
+    public static ContentCatalog LoadSelection(string repositoryRoot, string contentRoot, string sha256,
+        CancellationToken token = default)
+    {
+        var scope = EditorialSelection.Open(repositoryRoot, contentRoot, sha256, token);
+        var catalog = Load(scope);
+        if (catalog.IsFixture || catalog.Countries.Count(c => c.Id == "DE" && c.Slug == "germany") != 1)
+            throw new InvalidDataException("Expected one external DE in the reviewed engine catalog.");
+        var error = ContentValidator.Validate(catalog, cancellationToken: token)
+            .Concat(ContentValidator.ValidateGeography(catalog)).FirstOrDefault(issue => issue.Severity == "ERROR");
+        if (error is not null)
+            throw new InvalidDataException($"External DE with engine references: {error.Code} {error.Message}");
+        GovernmentCatalog.LoadForContent(catalog).ThrowIfInvalid();
+        return catalog;
+    }
+
     internal static ContentCatalog LoadMeasured(string repositoryRoot, out ContentLoadTimings timings) =>
         Load(repositoryRoot, true, out timings);
 
