@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**14 December 2026 · Revision 6.9** · [Content Studio implementation](revision-6.9-implementation.md) · [Decision](../architecture/ADR-040-content-studio.md) · [Obligation review](#69-obligation-review--14-december-2026). Local only.
+
 14 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [6.5 intake](revision-6.5-handoff.md) · [6.5 evidence](revision-6.5-implementation.md) · [ADR 035](../architecture/ADR-035-content-migration.md) · [6.6 intake](revision-6.6-handoff.md)
 
 **14 December 2026 · Revision 6.8.1** · [Engineering evidence report](revision-6.8.1-implementation.md) · [ADR 039](../architecture/ADR-039-engineering-evidence.md) · [6.9 planning](revision-6.9-handoff.md). Local candidate on 29fa333. All 6.8 obligation statuses carry forward. Production pins and phase numbering are unchanged.
@@ -34,8 +36,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.7 | MCP Content Ecosystem Integration | Verified locally on Windows and Debian WSL, 409 .NET tests each, full validation, pack-aware research and draft review, stale profile and storage isolation checks. [Report](revision-6.7-implementation.md) |
 | 6.8 | Historical, Satirical and Developer Content Separation | Verified locally on Windows and Debian WSL, 424 .NET tests each, full validation and 16 pinned previews each. Separate draft review, v2 pack recovery and bilingual publication verified. [Report](revision-6.8-implementation.md) |
 | 6.8.1 | Dynamic Engineering Portal | Verified locally on Windows. Release passed, 410 application tests including 16 MCP process tests, 16 analyzer tests, full validation, ten Python checks, deterministic external and demonstration projections and 14 Chromium sizes per language. [Report](revision-6.8.1-implementation.md) |
-| 6.9 | World.GOV Content Studio | Planned only. [Handoff](revision-6.9-handoff.md) |
-| 6.10 | Community Submission and Editorial Workflow | Planned |
+| 6.9 | World.GOV Content Studio | Implemented locally. [Evidence and limitations](revision-6.9-implementation.md) |
+| 6.10 | Community Submission and Editorial Workflow | Planned only. [Handoff](revision-6.10-handoff.md) |
 | 6.11 | Contributor Identity and GOV Credits | Planned |
 | 6.12 | Community Profiles, Achievements and Rewards | Planned |
 | 6.13 | Simulation Environment and Capability Discovery | Planned |
@@ -224,3 +226,15 @@ New action C3 · Starting in 6.6 the engine release owner and Content owner must
 | R3 | Open. Busy responses, cancellation, deadline at 46.452 s under deliberate suspension and slot recovery verified. Keep 45 seconds, full hashing and quiet retries with a fresh base. |
 | R4, R5 | Ongoing. Both platform SDK reads and 32 complete previews passed. Two independent v2 selections restored byte-for-byte on Windows. Retain reader limits, raw identities, newline handling, exact locks and full previous-snapshot recovery. |
 | R6, R7, R9 | R6 deferred until a named clean verified commit. R7 ongoing with peak, limit and cleanup checks. Keep outer quotas. R9 ongoing. Draft review now includes the v2 schema when present. Reserve protected roots, keep legacy stores separate, restart, inspect and restage affected drafts on drift, then validate exact versions before human review. |
+
+## 6.9 obligation review · 14 December 2026
+
+Carry forward the [6.8 register](#68-obligation-review--14-december-2026) and [6.8.1 evidence boundary](revision-6.8.1-implementation.md). See [current checks](revision-6.9-implementation.md).
+
+| IDs | Disposition |
+|---|---|
+| B1–B2, H1–H13 | B1 and H11 retained locally, B2 awaits release selection. H4 partial, H10 pending. All other hosting, security, disclosure, reviewer and cross-repository actions retain prior status. No grants. |
+| W1–W4, D1–D2 | W1 Chromium local, including Studio. Firefox, WebKit, spoken output and both physical device protocols outstanding. |
+| E1–E5, C1–C3 | Existing dependency order unchanged. No pending DE edge admitted. Check citations, rights, translations, provenance, independent versions, proposal custody, recovery and revalidation on drift. |
+| P1–P6 | P1 historical only. P2 partial local recovery. Others pending or deferred as before. No live verification, release authorization or federation. |
+| R1–R9 | R1–R3 and R8 remain open after scale, cancellation and deadline recovery. R4, R5, R7 and R9 ongoing after 32 pinned previews and two mixed-format recovery exercises. R6 deferred pending a named clean candidate. Revisit index paging before larger selections. |

@@ -162,8 +162,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var historicalDatasets = new List<HistoricalDataset>();
         var relationshipDatasets = new List<HistoricalRelationshipDataset>();
         var postmortemDatasets = new List<HistoricalPostmortemDataset>();
-        var incidentManifestOwners = scope?.Snapshot is not null || scope?.SelectedFiles is not null
-            ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
+        var incidentManifestOwners = new Dictionary<string, string>(StringComparer.Ordinal);
         var errors = new List<ValidationIssue>();
         bool FileExists(string path) => scope?.FileExists(path) ?? File.Exists(path);
         void Report(string check, string path, string message, string? id = null, string? field = null) =>

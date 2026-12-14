@@ -1,5 +1,7 @@
 # Editorial policy
 
+[Studio proposals](content-studio.md) carry no review decision. Check the owning manifest, exact selection, target, original source title, supporting passage, rights, uncertainty and translation independently. Compare corrections field by field and retain unrelated historical and fictional records. Apply the independent incident rules below before staging an interpretation.
+
 World.GOV is a historical discovery experience for curious visitors. Developer details reward a second look. The first session is: open the short tour, read an account, inspect a source, recognize the fictional memo, and follow the next event. There is no score, simulated political power, or claim that administrative health measures a country's wellbeing.
 
 ## Selecting content

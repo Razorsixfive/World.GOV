@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Services/Studio.da-DK.json" LogicalName="studio.da" WithCulture="false" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
     <EmbeddedResource Include="../../docs/engineering/schema-v1.json" LogicalName="engineering.schema" />

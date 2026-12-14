@@ -26,7 +26,7 @@ public static class PortalNavigation
         new("history", "Historical records", "history",
             new("Historical records", new Link("incidents", "Incidents"), new("countries", "Countries"),
                 new("registry", "Territorial Registry"), new("history", "Historical timeline"),
-                new("start", "Start exploring")),
+                new("start", "Start exploring"), new("studio", "Content Studio")),
             new("Explore history", new Link("museum", "Historical Museum"), new("history/state", "Historical government"),
                 new("history/graph", "Historical relationships"), new("history/compiler", "Historical compiler"),
                 new("history/postmortems", "Historical postmortems"), new("history/library", "Civilizational Library"))),

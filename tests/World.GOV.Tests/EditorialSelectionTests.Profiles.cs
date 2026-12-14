@@ -38,6 +38,10 @@ public sealed partial class EditorialSelectionTests
             Assert.Equal(owner["incidentFiles"]!.AsArray().Count, evidence["externalIncidents"]!.GetValue<int>());
             Assert.Equal(ContentCatalog.Load(_engine).Incidents.Count, evidence["incidents"]!.GetValue<int>());
             Assert.Equal(Pin(), evidence["selectionDigest"]!.GetValue<string>());
+            var studio = JsonNode.Parse(File.ReadAllText(Path.Combine(path, "studio-v1.json")))!;
+            Assert.Equal(Pin(), studio["selectionDigest"]!.GetValue<string>());
+            Assert.Equal("1.0.0", studio["externalVersion"]!.GetValue<string>());
+            Assert.DoesNotContain(_root, studio.ToJsonString());
         }
         finally
         {

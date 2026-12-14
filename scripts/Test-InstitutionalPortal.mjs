@@ -383,6 +383,92 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "1") {
+        const source = json("sources/index.json").find(s => s.id === "SRC-DE-001");
+        const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-studio-"));
+        for (const locale of ["en-US", "da-DK"]) {
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: path.join(downloads, locale) }, null);
+            await go("studio");
+            await waitFor("document.querySelector('#create')");
+            await field("#site-language", locale);
+            await waitFor(`document.querySelector("main h1").textContent === "${locale === "da-DK" ? "Indholdsværksted" : "Content Studio"}"`);
+            await evaluate("localStorage.setItem('worldgov.studio.v1', '{')");
+            await open("#restore");
+            await waitFor("document.querySelector('.studio [role=status]').textContent.length > 10");
+            await field("#country", "DE");
+            await evaluate("document.querySelector('#create').focus()");
+            await enter();
+            await waitFor("document.activeElement.tagName === 'H2'");
+            assert.equal(await evaluate("document.querySelector('.studio-schema').textContent"),
+                locale === "da-DK" ? "Skema v1" : "Schema v1");
+            assert.ok(await evaluate("document.querySelector('.studio-schema').parentElement.textContent.includes('v1 · ')"));
+            await open("#review");
+            await waitFor("document.activeElement.getAttribute('role') === 'alert'");
+            await open(".errors button");
+            await waitFor("document.activeElement.id === 'code'");
+            await field("#code", "STUDIO", "input");
+            await field("#title", source.title, "input");
+            await field("#url", source.url, "input");
+            assert.ok(await evaluate("[...document.querySelectorAll('.studio input')].every(e=>e.labels.length)"));
+            const fit = async () => {
+                for (const w of widths) {
+                    await dimensions(w, 844);
+                    assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), locale + " " + w);
+                }
+            };
+            await fit();
+            await open("#save");
+            await waitFor("localStorage.getItem('worldgov.studio.v1').includes('STUDIO')");
+            await go("studio");
+            await waitFor("document.querySelector('#restore')");
+            await field("#site-language", locale);
+            await open("#restore");
+            await waitFor("document.querySelector('#code')?.value === 'STUDIO'");
+            await open("#review");
+            await waitFor("document.activeElement.tagName === 'H3'");
+            await open(".studio section summary");
+            await fit();
+            const preview = await evaluate("document.querySelector('.studio pre').textContent");
+            assert.equal(JSON.parse(preview).record.url, source.url);
+            await open("#export");
+            const file = path.join(downloads, locale, "worldgov-proposal.json");
+            for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
+            assert.equal(readFileSync(file, "utf8"), preview);
+            await go("studio?incident=DE-1940-001");
+            await waitFor("document.querySelector('#kind')?.value === 'correction'");
+            await field("#site-language", locale);
+            await field("#kind", "translation");
+            await open("#create");
+            await waitFor("document.querySelector('#target')?.value === 'DE-1940-001'");
+            assert.ok(await evaluate("document.querySelector('.studio-schema').textContent.endsWith('v1')"));
+            await fit();
+            await evaluate("Storage.prototype.setItem = () => { throw new Error('unavailable'); }");
+            await open("#save");
+            await waitFor("document.querySelector('.studio [role=status]').textContent.length > 30");
+            const title = json("incidents/DE.json").find(i => i.id === "DE-1940-001").translations["da-DK"].title;
+            await field("#text", title, "input");
+            await field("#origin", "Local round trip of the published Danish title", "input");
+            await open("#review");
+            await waitFor("document.querySelector('#export')");
+            const translation = JSON.parse(await evaluate("document.querySelector('.studio pre').textContent"));
+            assert.deepEqual(translation.record, { incidentId: "DE-1940-001", locale: "da-DK", title });
+            const translationFolder = path.join(downloads, locale + "-title");
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: translationFolder }, null);
+            await open("#export");
+            const titleFile = path.join(translationFolder, "worldgov-proposal.json");
+            for (let n = 0; n < 100 && !existsSync(titleFile); n++) await delay(100);
+            assert.deepEqual(JSON.parse(readFileSync(titleFile, "utf8")), translation);
+            await go("studio");
+            await waitFor("document.querySelector('#import')");
+            const { root: doc } = await command("DOM.getDocument");
+            const { nodeId } = await command("DOM.querySelector", { nodeId: doc.nodeId, selector: "#import" });
+            await command("DOM.setFileInputFiles", { files: [file], nodeId });
+            await waitFor("document.querySelector('#code')?.value === 'STUDIO'");
+        }
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Studio passed", widths, downloads);
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_NAVIGATION === "1") {
         const escape = async () => {
             await command("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });

@@ -214,6 +214,7 @@ public static class StaticSiteExporter
                 Directory.Delete(directory, recursive: true);
         if (engineering)
         {
+            StudioPublication.Write(catalog, publicationId, outputRoot, CompactJsonOptions);
             // Use the validated, resolved catalog once. Never scan siblings, proposals or state.
             var incidents = catalog.Incidents.DistinctBy(i => i.Id).ToArray();
             var summary = new

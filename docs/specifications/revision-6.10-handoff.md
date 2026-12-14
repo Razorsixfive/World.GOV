@@ -1,0 +1,11 @@
+# Revision 6.10 intake · Community Submission and Editorial Workflow
+
+Planning only. Await implementation authorization. Read [master §17](revision-6.0.md#17-revision-610--community-submission-and-editorial-workflow), [6.9 verification](revision-6.9-implementation.md), [obligations](revision-6-tracker.md#69-obligation-review--14-december-2026), [ADR 040](../architecture/ADR-040-content-studio.md) and the [proposal contract](../content-studio.md).
+
+Reconcile all three roots, actual remotes, authority, protected branches, workflow permissions, reviewers, rights, security contact and current selection first. Preserve fallback ownership. No Content destination was configured locally. Do not infer repository existence, issue availability or approval from a URL.
+
+Design intake around an immutable copy and digest of the submitted revision. Treat fields, issue bodies, attachments, links, Markdown and generated prose as untrusted. Enforce independent byte, depth, shape, repetition, abuse and moderation limits before staging. Never run contributed instructions. Ignore assertions of review or permissions. Resolve the real owner, target, base, lock and fingerprint on the trusted side. Check existing IDs, references and unchanged siblings. Reconstruct partial proposals from reviewed originals only after explicit inspection. Keep combined incident migration separate.
+
+Distinguish local preparation, explicit submission, structural validation, editorial review, requested corrections, approval, rejection, withdrawal, inclusion and publication. Bind decisions to exact bytes, scope, reviewers and base. Material edits invalidate earlier decisions. On drift stop, reread, restage and revalidate. Require independent evidence, translation and satire review as appropriate. Keep draft and engineering evidence outside admission. Preserve private staging and protect privileged jobs from fork input. Rehearse cancellation, replay, duplicates, withdrawal, rollback and old clients.
+
+Repeat master §§30–33 and all inherited checks, including Windows and Linux four-pin recovery, independent profiles, contention, scale, engineering and browser journeys. Keep physical and spoken verification separate. No submission automation, hosting changes, contributor identity, credits, rewards or later work has been authorized by this handoff.

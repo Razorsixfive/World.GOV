@@ -1,0 +1,261 @@
+@page "/studio"
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Text
+@inherits PublicationPage
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>@T("Content Studio") · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">@T("Local draft · Pending review")</p>
+    <h1>@T("Content Studio")</h1>
+    <p>@T("Propose a sourced change or write fiction. Government satire and developer analogies never count as historical evidence.")</p>
+</header>
+@if (Failed)
+{
+    <p role="alert">@T("This publication has no compatible contribution index.") <button class="button-secondary" @onclick="RetryAsync">@T("Retry")</button></p>
+}
+else if (!Loading && index != null)
+{
+<div class="studio">
+    <section class="panel">
+    @if (draft == null)
+    {
+        <h2>@T("Start a contribution")</h2>
+        <label for="kind">@T("What would you like to do?")</label>
+        <select id="kind" @bind="kind">
+            @foreach (var pair in StudioDraft.Categories) { <option value="@pair.Key">@T(pair.Value)</option> }
+        </select>
+        <label for="country">@T("Country responsible for the record")</label>
+        <select id="country" @bind="country">
+            @foreach (var c in index.Countries) { <option value="@c">@CountryName(c)</option> }
+        </select>
+        <div class="actions"><button id="create" class="button-primary" @onclick="Create">@T("Create draft")</button></div>
+        <h2>@T("Continue a draft")</h2>
+        <div class="actions">
+            <button id="restore" class="button-secondary" @onclick='() => Run("restore")'>@T("Restore saved draft")</button>
+            <button class="button-secondary" @onclick='() => Run("clear")'>@T("Clear saved draft")</button>
+        </div>
+        <label for="import">@T("Open a Studio draft or proposal (JSON, up to 32 KiB)")</label>
+        <InputFile id="import" OnChange="Import" accept=".json" />
+    }
+    else
+    {
+        <h2 tabindex="-1" @ref="heading">@T(StudioDraft.Categories[draft.Kind]) · @draft.Country</h2>
+        @if (preview == null)
+        {
+            <p>@T("All fields are required unless marked optional. Write in English except for original titles and translations.")</p>
+            @if (errors.Count > 0)
+            {
+                <div role="alert" tabindex="-1" @ref="summary" class="errors">
+                    <strong>@T("Check these fields")</strong>
+                    @foreach (var f in draft.Fields().Where(f => errors.ContainsKey(f.Key)))
+                    {
+                        <div><button class="text-link" @onclick="() => Focus(f.Key)">@T(f.Label) — @T(errors[f.Key])</button></div>
+                    }
+                </div>
+            }
+            @foreach (var f in draft.Fields())
+            {
+                var key = f.Key;
+                var error = errors.GetValueOrDefault(key);
+                var hint = error == null ? null : key + "-error";
+                <label for="@key">@T(f.Label) @(f.Optional ? T("(optional)") : "")</label>
+                @if (draft.Options(key) is { } choices)
+                {
+                    <select id="@key" value="@draft[key]" aria-describedby="@hint" aria-invalid="@(error != null ? "true" : "false")" required="@(!f.Optional)" @onchange="e => Set(key, e)">
+                        <option value="">@T("Choose an option")</option>
+                        @foreach (var item in choices) { <option value="@item.Id">@T(item.Title)</option> }
+                    </select>
+                    @if (!choices.Any()) { <p>@T("No matching records. Try another country or contribution.")</p> }
+                    @if (key == "target" && draft.Target is { } target)
+                    {
+                        <p>@T("Published sources") · @string.Join(", ", target.Sources) · <a href="@($"incident/{target.Id}")" target="_blank" rel="noopener">@T("Read the record in a new tab") ↗</a></p>
+                    }
+                }
+                else if (f.Limit > 512 && key != "url")
+                {
+                    <textarea id="@key" rows="4" maxlength="@f.Limit" required="@(!f.Optional)" aria-invalid="@(error != null ? "true" : "false")" aria-describedby="@hint" value="@draft[key]" @oninput="e => Set(key, e)"></textarea>
+                }
+                else
+                {
+                    <input id="@key" maxlength="@f.Limit" required="@(!f.Optional)" aria-invalid="@(error != null ? "true" : "false")" aria-describedby="@hint" value="@draft[key]" @oninput="e => Set(key, e)" />
+                }
+                @if (error != null) { <div id="@hint" class="errors">@T(error)</div> }
+                @if (key == "code" && draft["code"].Length > 0) { <small>ID · @draft.Id</small> }
+            }
+            <div class="actions">
+                <button class="button-primary" id="review" @onclick="Review">@T("Check and preview")</button>
+                <button class="button-secondary" id="save" @onclick='() => Run("save")'>@T("Save in this browser")</button>
+                <button class="button-secondary" @onclick='() => Run("download")'>@T("Download draft")</button>
+                <button class="button-secondary" @onclick="Cancel">@T("Discard unsaved edits")</button>
+            </div>
+        }
+        else
+        {
+            <h3 tabindex="-1" @ref="summary">@T("Proposal preview · Browser checks passed")</h3>
+            <dl>
+                @foreach (var f in draft.Fields().Where(f => draft[f.Key].Length > 0))
+                {
+                    var value = draft[f.Key];
+                    var choice = draft.Options(f.Key)?.FirstOrDefault(c => c.Id == value);
+                    <dt>@T(f.Label)</dt><dd>@(choice == null ? value : T(choice.Title))</dd>
+                }
+            </dl>
+            <details><summary>@T("View structured JSON")</summary><pre>@preview</pre></details>
+            <div class="actions">
+                <button class="button-primary" id="export" @onclick='() => Run("download")'>@T("Download proposal")</button>
+                <button class="button-secondary" @onclick='() => Run("copy")'>@T("Copy proposal")</button>
+                <button class="button-secondary" @onclick="Edit">@T("Edit draft")</button>
+            </div>
+            @if (draft.Issue(Data.Manifest?.RepositoryUrl) is string issue)
+            {
+                <details><summary>@T("Prepare a public correction on GitHub")</summary>
+                    <p>@T("Opening GitHub sends the claim and evidence in the URL. Check for private details, then review the form there before submitting.")</p>
+                    <a href="@issue" target="_blank" rel="noopener noreferrer">@T("I reviewed the text. Open GitHub") ↗</a>
+                </details>
+            }
+            else { <p>@T("No suitable issue link. Share the downloaded proposal with a maintainer for review.")</p> }
+        }
+    }
+    <p role="status">@T(message)</p>
+    </section>
+    <aside class="panel">
+        <h2>@T("Before you share")</h2>
+        @if (draft != null)
+        {
+            <p class="eyebrow">@T("Record owner") · @draft.Owner</p>
+            <p>
+                @if (draft.Id.Length > 0 && draft.Id != draft.Prefix) { <span>@draft.Id · </span> }
+                @if (draft.Kind is not ("translation" or "correction") || draft.Target != null)
+                {
+                    <span class="studio-schema">@T("Schema") @($"v{draft.Schema}")</span><span> · </span>
+                }
+                @index.Profile @index.ExternalVersion
+            </p>
+            @if (draft.Recognized != null)
+            { <p>@T("This achievement already exists. Propose additional evidence for it.")</p> }
+            @if (draft.SimilarSource is string match)
+            { <p role="status">@T("A source with this title already exists. Check whether you can cite it instead.") @match</p> }
+            @if (draft.Kind is "developer" or "satire" && draft.Target?.SchemaVersion == 1)
+            { <p>@T("This combined record needs separate migration review before a new interpretation can be added.")</p> }
+            @if (draft.Kind == "translation")
+            { <p>@T("The English title remains the fallback. A reviewer will compare any existing Danish title.")</p> }
+        }
+        <p>@T("Browser checks are advisory. Maintainers run trusted engine checks, editors review the evidence and only authorized maintainers can admit and publish changes.")</p>
+        <p>@T("Save replaces one draft on this device. Anyone using this browser may read it. Leave out secrets and personal details. Nothing is sent automatically.")</p>
+        <details><summary>@T("Publication and selection")</summary><p>@index.PublicationId</p><p>@index.SelectionDigest</p></details>
+    </aside>
+</div>
+}
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [SupplyParameterFromQuery(Name = "incident")] public string? Incident { get; set; }
+    protected override string? RequestKey => Incident;
+    private StudioIndex? index;
+    private StudioDraft? draft;
+    private string country = "", kind = "source", message = "";
+    private string? preview;
+    private Dictionary<string, string> errors = new();
+    private ElementReference heading, summary;
+    private string? focus;
+    private IJSObjectReference? module;
+    private string T(string key) => SelectedLocale == "da-DK" && StudioText.Danish.TryGetValue(key, out var text)
+        ? text : Data.Translate(key, SelectedLocale);
+    private string CountryName(string id) => id switch { "DE" => T("Germany"), "DK" => T("Denmark"), _ => id };
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var next = await Data.StudioAsync(token);
+        token.ThrowIfCancellationRequested();
+        index = next;
+        var target = index.Incidents.FirstOrDefault(i => i.Id == Incident);
+        country = target?.Country ?? index.Countries[0];
+        kind = target == null ? "source" : "correction";
+        Cancel();
+        focus = null;
+    }
+
+    private void Create()
+    {
+        draft = new(index!, country, kind);
+        if (draft.Fields().Any(f => f.Key == "target") && index!.Incidents.Any(i => i.Id == Incident && i.Country == country))
+            draft.Values["target"] = Incident!;
+        Edit();
+    }
+
+    private void Edit() { errors.Clear(); preview = null; message = ""; focus = "heading"; }
+    private void Cancel() { draft = null; Edit(); focus = "kind"; }
+    private void Set(string key, ChangeEventArgs e)
+    {
+        draft!.Values[key] = e.Value?.ToString() ?? "";
+        if (key == "target") draft.Values.Remove("to");
+        if (key == "report" && draft.Recognized != null) { draft.Values.Remove("code"); errors.Remove("code"); }
+        errors.Remove(key);
+        message = "";
+    }
+    private void Review()
+    {
+        message = "";
+        errors = draft!.Errors();
+        if (errors.Count == 0)
+        {
+            try { preview = draft.Encode(true); }
+            catch (InvalidDataException) { message = StudioDraft.Invalid; return; }
+        }
+        focus = "summary";
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var next = focus;
+        focus = null;
+        if (next == "heading") await heading.FocusAsync();
+        if (next == "summary") await summary.FocusAsync();
+        if (next == "kind") await Focus("kind");
+    }
+    private async Task<IJSObjectReference> Module() => module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/studio.js");
+    private async Task Focus(string key) => await (await Module()).InvokeVoidAsync("focus", key);
+    private async Task Run(string action)
+    {
+        try
+        {
+            var js = await Module();
+            switch (action)
+            {
+                case "restore":
+                    draft = StudioDraft.Decode(index!, Encoding.UTF8.GetBytes(await js.InvokeAsync<string>("restore")));
+                    Edit();
+                    break;
+                case "clear": await js.InvokeVoidAsync("clear"); message = "Saved draft cleared."; break;
+                case "save": await js.InvokeVoidAsync("save", draft!.Encode(false)); message = "Draft saved locally."; break;
+                case "copy": await js.InvokeVoidAsync("copy", preview); message = "Proposal copied."; break;
+                case "download": await js.InvokeVoidAsync("download", preview ?? draft!.Encode(false), preview != null); message = "Download requested."; break;
+            }
+        }
+        catch (JSException) { message = "Browser access failed. Keep this page open and use a file or the JSON preview."; }
+        catch (InvalidDataException)
+        {
+            if (draft != null && preview == null) Review();
+            else message = StudioDraft.Invalid;
+        }
+    }
+    private async Task Import(InputFileChangeEventArgs e)
+    {
+        if (e.FileCount != 1) return;
+        try
+        {
+            await using var file = e.File.OpenReadStream(StudioDraft.Limit);
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer);
+            draft = StudioDraft.Decode(index!, buffer.ToArray());
+            Edit();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JSException) { message = StudioDraft.Invalid; }
+    }
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (module != null) await module.DisposeAsync();
+    }
+}

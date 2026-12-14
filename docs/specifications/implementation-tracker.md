@@ -1,5 +1,7 @@
 # World.GOV implementation tracker
 
+**Revision 6.9 · 14 December 2026** · [Content Studio](../content-studio.md) · [ADR 040](../architecture/ADR-040-content-studio.md) · [Local verification](revision-6.9-implementation.md) · [Obligations](revision-6-tracker.md#69-obligation-review--14-december-2026) · [6.10 intake](revision-6.10-handoff.md). Uncommitted candidate on 4c4c105. No production or hosted operation.
+
 **Revision 6.8.1 · 14 December 2026** · [Engineering evidence](revision-6.8.1-implementation.md) · [Decision](../architecture/ADR-039-engineering-evidence.md) · [6.9 handoff](revision-6.9-handoff.md). Windows Release passed with zero warnings and errors, 426 tests, authored validation, ten Python checks and bilingual Chromium Pages rehearsal. No hosted CI or release. Revision 6.9 remains planning only.
 
 **Revision 6.8 · 14 December 2026** · [Persistent tracker and obligations](revision-6-tracker.md#68-obligation-review--14-december-2026) · [Evidence](revision-6.8-implementation.md) · [ADR 038](../architecture/ADR-038-independent-incidents.md) · [6.9 handoff](revision-6.9-handoff.md). Verified locally on Windows and Debian WSL with 424 .NET tests each, full authored validation and 16 pinned trees per OS. History-only publication, separate satire and developer reviews, mixed pack recovery and bilingual views passed. B1, W1 and H11 retained locally, H4 and P2 partial, P1 historical only. All other actions remain open, pending, ongoing, blocked or deferred as recorded. No hosted CI or release. Revision 6.9 is planning only.

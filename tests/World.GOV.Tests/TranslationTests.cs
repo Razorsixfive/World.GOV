@@ -41,12 +41,20 @@ public sealed partial class ContentPipelineTests
     {
         var english = Load().WebsiteLocales.Single(locale => locale.Locale == "en-US");
         var webRoot = Path.Combine(ContentCatalog.FindRepositoryRoot(), "src", "World.GOV.Web");
+        // Studio keeps its English keys and Danish translations outside pinned editorial inputs.
+        var studio = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(webRoot, "Services", "Studio.da-DK.json")))!;
         foreach (var path in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
             .Where(path => !Path.GetRelativePath(webRoot, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")))
         {
             foreach (Match match in Regex.Matches(File.ReadAllText(path), "\\bT\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
             {
                 var text = JsonSerializer.Deserialize<string>(match.Groups[1].Value)!;
+                if (Path.GetFileName(path) == "Studio.razor" || text == "Content Studio")
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(studio.GetValueOrDefault(text)), text);
+                    continue;
+                }
                 Assert.True(english.Strings.ContainsKey(text), $"English text is missing from locales/en-US.json: {text} ({path})");
             }
         }

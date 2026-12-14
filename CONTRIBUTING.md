@@ -1,5 +1,7 @@
 # Contributing
 
+Open **Historical records → Content Studio** to prepare a [local contribution](docs/content-studio.md) in English or Danish. An incident's Studio link selects that record. Download the proposal for review. Keep it outside reviewed directories.
+
 Start with [one incident in a browser editor or a generated development workspace](docs/public-api.md#extend-one-part). The same guide covers country, agency, government and simulation examples.
 
 To propose a historical achievement or constructive pattern, follow the [data-only library checklist](docs/civilizational-library.md#data-only-contribution-checklist).
