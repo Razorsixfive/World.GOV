@@ -1,5 +1,9 @@
 # World.GOV implementation tracker
 
+**Revision 6.12 · 15 December 2026** · [Community Hub](../community-recognition.md) · [ADR 044](../architecture/ADR-044-community-recognition.md) · [Local verification](revision-6.12-implementation.md) · [Obligations](revision-6-tracker.md#612-obligation-review). Uncommitted on 0faf17c. Synthetic only. No enrollment, production issuance, hosted candidate verification or deployment.
+
+Verified locally on Windows and Debian with 439 application and 17 analyzer tests each, authored validation and 32 combined pinned projections. Chromium passed bilingual keyboard, paging and fallback checks. Use current Engineering receipts for coverage. [Revision 6.13](revision-6.13-handoff.md) is planning only.
+
 **Revision 6.11 · 14 December 2026** · [Contributor identity and GOV Credits](../contributor-credits.md) · [ADR 043](../architecture/ADR-043-contributor-credits.md) · [Verification](revision-6.11-implementation.md) · [Obligations](revision-6-tracker.md#611-obligation-review). Local candidate on be15723. Production issuance disabled.
 
 Windows and Debian Release passed 436 application and 17 analyzer tests each, authored validation and 32 combined pinned projections. Chromium verified both languages. Use current Engineering receipts for coverage. [6.12 handoff](revision-6.12-handoff.md) is planning only. No candidate CI or release.

@@ -38,10 +38,11 @@ public sealed partial class ContentPipelineTests
                     {
                         if (section.Id != "developer") Assert.Contains(section.Label, locale.Strings.Keys);
                         if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
-                        if (link.Path == "studio")
+                        if (link.Path is "studio" or "community")
                         {
                             using var http = new HttpClient();
-                            Assert.Equal(locale.Locale == "da-DK" ? "Indholdsværksted" : "Content Studio",
+                            Assert.Equal(locale.Locale == "da-DK" ?
+                                (link.Path == "studio" ? "Indholdsværksted" : "Fællesskab") : link.Label,
                                 new PortalDataService(http).Translate(link.Label, locale.Locale));
                         }
                         else if (!link.English) Assert.Contains(link.Label, locale.Strings.Keys);

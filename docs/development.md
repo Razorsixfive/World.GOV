@@ -134,6 +134,8 @@ The Revision 4.13 canonical journey checks the Bornholmer Straße incident from 
 
 ## Portal navigation
 
+Historical records also owns `studio` and `community`. The [Community Hub](community-recognition.md) always has contribution guidance and the constitutional position. Numerical profiles require a separate reviewed preview. The fictional government service stays at `government/community`.
+
 [ADR-031](architecture/ADR-031-portal-navigation.md) describes the shared menu and breadcrumb decision. Edit [PortalNavigation.cs](../src/World.GOV.Web/Services/PortalNavigation.cs) and [MainLayout.razor](../src/World.GOV.Web/Layout/MainLayout.razor) together when changing hierarchy. Keep relative paths without a leading slash for Pages. Each menu destination has one owner. Add both source and Danish labels, keep technical English explicit, and use the existing capability checks for optional data. Keep view-specific filters, paging and return links in the page.
 
 | Header area | Public routes and context |

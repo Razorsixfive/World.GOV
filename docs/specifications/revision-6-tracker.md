@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**15 December 2026 · Revision 6.12** · [Community Hub](../community-recognition.md) · [ADR 044](../architecture/ADR-044-community-recognition.md) · [Verification](revision-6.12-implementation.md) · [Obligations](#612-obligation-review). Uncommitted on 0faf17c. Enrollment blocked. Hosted main remains d04dc63.
+
 **14 December 2026 · Revision 6.11** · [Private GOV Credits](../contributor-credits.md) · [ADR 043](../architecture/ADR-043-contributor-credits.md) · [Local candidate](revision-6.11-implementation.md) · [Obligations](#611-obligation-review). Engine main be15723 is ahead of hosted main d04dc63. No production issuer or deployment.
 
 **14 December 2026 · Revision 6.10** · [Local implementation and verification](revision-6.10-implementation.md) · [Human review](../community-submissions.md) · [ADR 042](../architecture/ADR-042-community-review.md) · [Obligations](#610-obligation-review). The successful [CI](https://github.com/Razorsixfive/World.GOV/actions/runs/49360613726) and [Pages](https://github.com/Razorsixfive/World.GOV/actions/runs/49360613831) runs on d04dc63 supersede the pending hosted Chromium confirmation below for that baseline only.
@@ -49,8 +51,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.9 | World.GOV Content Studio | Implemented locally. [Evidence and limitations](revision-6.9-implementation.md) |
 | 6.10 | Community Submission and Editorial Workflow | Implemented locally. [Evidence](revision-6.10-implementation.md) |
 | 6.11 | Contributor Identity and GOV Credits | [Verified locally](revision-6.11-implementation.md). Activation blocked under G1. |
-| 6.12 | Community Profiles, Achievements and Rewards | [Planning only](revision-6.12-handoff.md) |
-| 6.13 | Simulation Environment and Capability Discovery | Planned |
+| 6.12 | Community Profiles, Achievements and Rewards | [Verified locally](revision-6.12-implementation.md). G1 and G2 block activation. |
+| 6.13 | Simulation Environment and Capability Discovery | [Planning only](revision-6.13-handoff.md) |
 | 6.14 | Government Red Team and Institutional Exploit Discovery | Planned |
 | 6.15 | Institutional Chaos Engineering | Planned |
 | 6.16 | Government Bug Bounty and Deterministic Exploit Replay | Planned |
@@ -275,3 +277,19 @@ Windows and Debian each passed 453 tests, clean Release builds and validation of
 | P1–P6 | P1 historical, P2 partial after 32 verified projections and SDK reads. No candidate CI, production, federation, distribution or release authority. |
 | R1–R9 | R1–R3 and R8 open. Three large and small MCP samples each, suspension recovery and slower constrained search under load. Retain quiet comparisons. R4, R5, R7 and R9 ongoing after replay and lock checks. R6 awaits a named commit. |
 | G1 · 6.11, maintainers and privacy owner | Blocked for activation. Approve tariff, enrollment, rights, opt-in and retention rules. Verify reviewer and issuer independence, owner IDs, custody, recovery and key transition. Synthetic signatures and checkpoint rejection cover local behavior only. No production key or grants installed. |
+
+## 6.12 obligation review
+
+15 December 2026 · [Verification and failures](revision-6.12-implementation.md) · [Operator procedure](../community-recognition.md). Retain prior owners, dependencies and unresolved decisions.
+
+Windows and Debian each passed 456 tests, complete authored validation and 16 pinned projections. Chromium verified 60 routes per language at 14 sizes, navigation at 16 sizes and the Hub at 12 widths. [6.13 handoff](revision-6.13-handoff.md) only. No implementation of the simulation environment.
+
+| IDs | Evidence and remaining action |
+|---|---|
+| B1–B2, H1–H13 | B1 retained, B2 awaits release selection. H4 partial, H10 pending. No new grants or workflow changes. Read-only checks confirm both refs unprotected, no rulesets, Actions pin enforcement off, one collaborator and private reporting disabled. Resolve independent review, recovery, disclosure and access before enrollment. Neither sibling has verified hosting. |
+| W1–W4, D1–D2 | Chromium verified both languages at twelve widths on a default shell and with synthetic pages, keyboard expansion, altered bytes, missing data and publication drift. Firefox, WebKit, spoken output and physical mobile devices remain unverified. |
+| E1–E5, C1–C3 | Existing dependency order stands. No new history, relationships, rights or translations of evidence admitted. Independent specialist checks, seven matching overrides and exact Windows baseline comparisons. Keep human provenance review separate from medals and rank. |
+| P1–P6 | P1 historical, P2 partial. Local recovery checks only. No CI for this candidate, production, distribution or release authority. Preserve the previous site and repeat on the selected commit. |
+| R1–R9 | R1–R3 and R8 open. Three large and small MCP samples each, suspension recovery and rate limits unchanged. R4, R5, R7 and R9 ongoing. Keep original hash, replay and lock checks. R6 needs a named clean commit. |
+| G1 · 6.11 | Blocked. No independent roster, protected issuer key, approved tariff or real consent. Retain all custody requirements. |
+| G2 · 6.12, privacy owner and site maintainer | Blocked for activation. A static disclosure can identify contributors and survive opt-out. Approve the alias register, private contact, independent cohort review, retention, expiry, cache removal and rollback drills before participation. Synthetic withdrawal, reassignment, stale snapshot and bounded paging tests cover local behavior only. Keep the public digest absent. |

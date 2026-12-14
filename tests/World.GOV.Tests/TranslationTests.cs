@@ -14,6 +14,20 @@ namespace World.GOV.Tests;
 public sealed partial class ContentPipelineTests
 {
     [Fact]
+    public async Task CommunityDefaultsToNoDisclosureAndEnglishFallback()
+    {
+        var portal = await LoadPortalAsync();
+        var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<CommunityHub>(portal, locale: "fr-FR"));
+        Assert.Contains("<h1>Community Hub</h1>", html);
+        Assert.Contains("Supreme Dictator: ∞ GOV Credits", html);
+        Assert.Contains("No current public profiles", html);
+        Assert.DoesNotContain("Clerk-", html);
+        var danish = WebUtility.HtmlDecode(await RenderPortalPageAsync<CommunityHub>(portal, locale: "da-DK"));
+        Assert.Contains("<h1>Fællesskab</h1>", danish);
+        Assert.Contains("ingen aktuelle offentlige profiler", danish);
+    }
+
+    [Fact]
     public async Task EngineeringUsesEnglishWhenOlderCatalogsLackTheTranslation()
     {
         var portal = await LoadPortalAsync();
@@ -41,7 +55,7 @@ public sealed partial class ContentPipelineTests
     {
         var english = Load().WebsiteLocales.Single(locale => locale.Locale == "en-US");
         var webRoot = Path.Combine(ContentCatalog.FindRepositoryRoot(), "src", "World.GOV.Web");
-        // Studio keeps its English keys and Danish translations outside pinned editorial inputs.
+        // Studio and Community share a catalog outside pinned editorial inputs.
         var studio = JsonSerializer.Deserialize<Dictionary<string, string>>(
             File.ReadAllText(Path.Combine(webRoot, "Services", "Studio.da-DK.json")))!;
         foreach (var path in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
@@ -50,7 +64,8 @@ public sealed partial class ContentPipelineTests
             foreach (Match match in Regex.Matches(File.ReadAllText(path), "\\bT\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
             {
                 var text = JsonSerializer.Deserialize<string>(match.Groups[1].Value)!;
-                if (Path.GetFileName(path) == "Studio.razor" || text == "Content Studio")
+                if (Path.GetFileName(path) == "Studio.razor" || text is "Content Studio" or "Community Hub" ||
+                    (Path.GetFileName(path) == "CommunityHub.razor" && text != "Supreme Dictator"))
                 {
                     Assert.False(string.IsNullOrWhiteSpace(studio.GetValueOrDefault(text)), text);
                     continue;

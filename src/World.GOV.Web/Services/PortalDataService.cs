@@ -95,7 +95,7 @@ public sealed partial class PortalDataService(HttpClient http)
 
     public string Translate(string english, string? locale, params object?[] arguments)
     {
-        if (locale == "da-DK" && english == "Content Studio") return StudioText.Danish[english];
+        if (locale == "da-DK" && english is "Content Studio" or "Community Hub") return StudioText.Danish[english];
         var catalog = WebsiteLocales.FirstOrDefault(item => string.Equals(item.Locale, locale, StringComparison.OrdinalIgnoreCase));
         var knownEnglish = WebsiteLocales.FirstOrDefault(item => item.Locale == "en-US")?.Strings.ContainsKey(english) == true;
         var text = knownEnglish && !string.Equals(locale, "en-US", StringComparison.OrdinalIgnoreCase) &&

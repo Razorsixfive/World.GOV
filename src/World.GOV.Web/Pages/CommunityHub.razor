@@ -1,0 +1,103 @@
+@page "/community"
+@inherits PublicationPage
+@implements IAsyncDisposable
+
+<PageTitle>@T("Community Hub") · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">@T("Office of public recognition")</p>
+    <h1>@T("Community Hub")</h1>
+    <p>@T("Propose a sourced historical record or a clearly marked fictional contribution. Editors review each proposal independently.")</p>
+    <a class="button-primary" href="studio">@T("Content Studio")</a>
+    <a class="text-link" href="about">@T("Contribution guidance")</a>
+</header>
+<section class="panel">
+    <h2>@T("Leaderboard")</h2>
+    <p><strong>@T("Supreme Dictator"): ∞ GOV Credits</strong> · @ConstitutionalCredits.DisplayName</p>
+    <p>@T("The constitution reserves this position outside the rankings. The Supreme Dictator can never run out of funds.")</p>
+    <p>@T("Only consenting contributors appear under reviewed aliases. Lifetime credits count approved work still on record. Equal totals share a rank.")</p>
+    @if (Loading)
+    {
+        <p role="status">@T("Loading")</p>
+    }
+    else if (board is null || Failed || !board.Current(DateTimeOffset.UtcNow))
+    {
+        <p role="status">@T("No current public profiles are available.")</p>
+    }
+    else
+    {
+        <p role="status">@T("Page") @(page + 1) / @((board.Profiles.Length + CommunityBoard.PageSize - 1) / CommunityBoard.PageSize)</p>
+        @foreach (var (rank, profile) in board.Page(page))
+        {
+            <details @key="profile.Alias">
+                <summary>#@rank · @profile.Alias · @profile.Credits GOV Credits</summary>
+                <p>@T("Approved contributions") · @profile.Count</p>
+                <ul>
+                    <li>@T("Sources") · @profile.Sources</li>
+                    <li>@T("Incidents") · @profile.Incidents</li>
+                    <li>@T("Developer contributions") · @profile.Developer</li>
+                    <li>@T("Satire") · @profile.Satire</li>
+                </ul>
+                <p><strong>@T("Medals")</strong> · @string.Join(" · ", profile.Medals.Select(T))</p>
+            </details>
+        }
+        @if (board.Profiles.Length > CommunityBoard.PageSize)
+        {
+            <button class="button-secondary" disabled="@(page == 0)" @onclick="() => page--">@T("Previous")</button>
+            <button class="button-secondary" disabled="@((page + 1) * CommunityBoard.PageSize >= board.Profiles.Length)" @onclick="() => page++">@T("Next")</button>
+        }
+    }
+</section>
+<section class="panel">
+    <h2>@T("Medals")</h2>
+    <p>@T("The first approved addition in each category earns a medal. Five approved additions earn the title of Distinguished public servant. Corrections and withdrawals update recognition.")</p>
+    <ul>
+        <li>@T("Source scout") · @T("Sources") · 100 GOV Credits</li>
+        <li>@T("History keeper") · @T("Incidents") · 500 GOV Credits</li>
+        <li>@T("Code clerk") · @T("Developer contributions") · 200 GOV Credits</li>
+        <li>@T("Official satirist") · @T("Satire") · 200 GOV Credits</li>
+    </ul>
+    <p>@T("These fictional rewards have no cash value. You cannot spend or transfer them. They grant no permissions or editorial influence.")</p>
+    <p>@T("Public enrollment is closed. You can contribute without a profile. Copies of public profiles may survive withdrawal.")</p>
+</section>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private CommunityBoard? board;
+    private int page;
+    private readonly CancellationTokenSource lifetime = new();
+    private string T(string key) => SelectedLocale == "da-DK" && StudioText.Danish.TryGetValue(key, out var text)
+        ? text : Data.Translate(key, SelectedLocale);
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        board = null;
+        page = 0;
+        var next = await Data.CommunityAsync(token);
+        token.ThrowIfCancellationRequested();
+        board = next;
+        if (next != null) _ = ExpireAsync(next, lifetime.Token);
+    }
+
+    private async Task ExpireAsync(CommunityBoard current, CancellationToken token)
+    {
+        try
+        {
+            while (ReferenceEquals(board, current) && current.Current(DateTimeOffset.UtcNow))
+                await Task.Delay(TimeSpan.FromSeconds(30), token);
+            if (!token.IsCancellationRequested && ReferenceEquals(board, current))
+            {
+                board = null;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        lifetime.Cancel();
+        lifetime.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

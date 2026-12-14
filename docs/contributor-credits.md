@@ -1,5 +1,7 @@
 # GOV Credits · private operator procedure
 
+The [Community Hub](community-recognition.md) uses a separate publication review. Participation in private accounting never authorizes public display.
+
 [Architecture](architecture/ADR-043-contributor-credits.md) · [Executable synthetic examples](../tests/World.GOV.Tests/ContributorCreditsTests.cs)
 
 **Local rehearsal only.** No production awards, public claims or collection of contributor data are enabled. The examples use disposable keys and invented people. Anyone can submit work without participating. Credits cannot influence review, moderation, government finances, repository permissions or publication.

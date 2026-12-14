@@ -7,7 +7,7 @@ using static World.GOV.Tooling.ContributorCredits;
 
 namespace World.GOV.Tests;
 
-public sealed class ContributorCreditsTests : IDisposable
+public sealed partial class ContributorCreditsTests : IDisposable
 {
     private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private static readonly CreditBasis Basis = new("World.GOV", "source", "SRC-DE-TRIAL",

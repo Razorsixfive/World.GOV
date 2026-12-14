@@ -376,6 +376,37 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (process.env.WORLDGOV_BROWSER_COMMUNITY) {
+        const populated = process.env.WORLDGOV_BROWSER_COMMUNITY === "profiles";
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("community");
+            await field("#site-language", locale);
+            const danish = locale === "da-DK";
+            await waitFor(`document.querySelector("main h1").textContent === "${danish ? "Fællesskab" : "Community Hub"}"`);
+            assert.ok(await evaluate("document.querySelector('main').textContent.includes('∞ GOV Credits') && document.querySelector('main a[href=studio]') !== null"));
+            if (populated) {
+                await waitFor("document.querySelectorAll('main summary').length === 10");
+                await evaluate("document.querySelector('main summary').focus()");
+                await enter();
+                await waitFor(`document.querySelector("main details[open]")?.innerText.includes("${danish ? "Kildespejder" : "Source scout"}")`);
+            } else {
+                await waitFor(`document.querySelector("main").textContent.includes("${danish ? "ingen aktuelle" : "No current public"}")`);
+                assert.equal(await evaluate("document.querySelectorAll('main details').length"), 0);
+            }
+            for (const w of widths) {
+                await dimensions(w, 844);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), locale + " " + w);
+            }
+            if (populated) {
+                await open("main section button:not(:disabled)");
+                await waitFor("document.querySelectorAll('main summary').length === 1 && !document.querySelector('main details[open]')");
+                assert.ok(await evaluate("document.querySelector('main summary').textContent.includes('#1 ')"));
+            }
+        }
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Community passed", populated, widths);
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_STUDIO === "1") {
         const source = json("sources/index.json").find(s => s.id === "SRC-DE-001");
         const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-studio-"));
