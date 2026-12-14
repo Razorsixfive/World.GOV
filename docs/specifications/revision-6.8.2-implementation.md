@@ -2,6 +2,24 @@
 
 14 December 2026 · [ADR 041](../architecture/ADR-041-engineering-observations.md) · [Methods](../engineering/README.md) · [Handoff](revision-6.10-handoff.md)
 
+## Chromium startup regression
+
+Follow-up on 14 December 2026 within 6.8.2, after the inventory work. The development line remains 6.9. Inspected [CI build 151880196705](https://github.com/Razorsixfive/World.GOV/actions/runs/49353306800/job/151880196705) and [Pages build 151880198094](https://github.com/Razorsixfive/World.GOV/actions/runs/49353306772/job/151880198094) at f9d8f6fc0227e34c4322ff661a65750c9cb19555. Both used Ubuntu 26.04 image 20261129.15.1 and Node 24.22.3. Both verified the ZIP and died with an unhandled socket read ECONNRESET roughly three seconds later. Neither reached the finalized probe. The old harness discarded stderr and listened only for process exit. The hosted logs contain no browser exit signal or fatal message. No hosted sandbox setting was measured.
+
+### Reproduction and correction
+
+On Debian 13 under WSL2 as a non-root user, the first native dependency check found missing libraries. After staging them privately, Node 24.22.3 and the exact SHA-256 verified Linux Chrome Headless Shell 159.0.8154.59 passed the original script with its sandbox. Denying only user namespace creation to a temporary browser child reproduced Chromium's fatal “No usable sandbox!” and the original unhandled ECONNRESET. Chromium needs user namespaces for this sandbox and the downloaded shell lacks a setuid helper. The [Chromium Ubuntu guidance](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md) explains why an executable outside the installed Chrome profile can fail. This is the reproduced cause and leading hosted explanation. The two logs alone cannot distinguish every cause of early process death.
+
+The [Linux gate](../../scripts/verify-engineering-browser.sh) now pins the Node version, verifies dependencies, checks the binary and CDP versions and retains the original Chrome digest. On a restricted GitHub-hosted Linux runner only, a transient AppArmor rule permits user namespaces for one verified, root-owned executable. It is removed at step exit. Chromium runs as the ordinary user. No global setting, persistent policy, browser security flag or workflow permission changes. The [pipe implementation](../../scripts/BrowserPipe.mjs) verifies readiness, rejects outstanding commands, classifies bounded stderr and requires successful shutdown before emitting results. A failed second pass revokes the staged success. Canonical verification remains after both probes and before upload.
+
+### Local evidence and remaining check
+
+Dirty Windows candidate on f9d8f6f, SDK Release build with zero warnings and errors, 424 application and 17 analyzer-suite passes. Authored validation covered 2 countries, 22 incidents and 48 registered sources. Development server smoke passed. All 29 Python checks and 12 Node pipe checks passed locally. Windows Node 22.18.0 and headless Chrome 142.0.7444.162 exercised the portal. The negative Linux test reported a sandbox diagnosis and SIGTRAP with no result. The profile parsed with AppArmor 4.1 in offline mode. It was never loaded on the local host.
+
+An initial rehearsal rejected a mismatched manifest. Rebuilt in an empty staging directory. The Linux shell gate passed both probes against the fresh reference preview at publication `9658323edeedda0339cec6d7f6ba7e1938945894c5cee7c4e907c6cae65a99db`, dirty fingerprint `3f6bccc063613c255d79f000b3b5c2b15627c79d1af126a26194932a6ad3e7d1` before documentation closeout. First observation 18:17:39 UTC. Each pass exercised English and Danish at 14 sizes, 14 keyboard disclosures, accessibility tree and 53 static URL paths with zero JS errors. This preview had no verification receipt. Its Linux browser result is independent of the Windows test-host observations.
+
+Still required on an authorized future GitHub-hosted run: observe Ubuntu policy detection, any transient profile load and cleanup, candidate and final browser results, and the independent canonical Pages check when applicable. Neither a hosted pass nor deployment is claimed. No dispatch, release, upload or repository setting change. The earlier acceptance records below retain their original scope.
+
 ## Scope and baseline
 
 Started from a clean World.GOV 838d23360e18bad16b769ebc9905a5247101b610 with Revision 6.9 Content Studio already committed. Keep 6.9 as the development revision and 6.10 at intake. No laboratory code, new grants, schedule, hosted changes or production operations. Content remained at 47db485413cd8be3376a1e21401e7f2906f680c2. The optional Experiments directory had no entries.
@@ -59,6 +77,6 @@ The test-host scope excludes child processes, including MCP. No browser coverage
 
 Local Pages demonstration publication `f0e6a4ff816bc9314ed40a8a99aa1b9a32cd65301e6d1c453cde15bdf7d5fcc1`. Repeated candidate evidence SHA-256 `9a8f1a88d32acf75a06c7776641941cd86ce504a021326310e0eddda266609d9`. Chromium 142.0.7444.162 passed before and after embedding the 17:19:57 UTC observation. Final projection 6,067 bytes. English and Danish each exercised 14 emulated sizes, three route data requests and 13 keyboard disclosures. 53 static URL paths, zero JavaScript errors. Checks included coverage totals, accessible headings and disclosure state, offline expansion, old shape, missing and malformed data, pending build-only evidence, stale failure, failed deployment, escaping and recovery. Final government verification accepted five cases and five reports. The SDK reported that optional wasm-tools optimizations were unavailable.
 
-## Outstanding
+## Outstanding at initial acceptance
 
 Both workflow YAML files parsed locally. Verified the pinned Linux archive digest and executable entry, without executing the Linux binary. No hosted CI or Pages action, independent live observation, dependency audit, large benchmark, cross-platform repeat, Firefox, WebKit, spoken output or physical-device result is claimed. The [6.9 register](revision-6-tracker.md#69-obligation-review--14-december-2026) carries forward, including prior recovery, platform, security and scale obligations. Repeat verification on a selected clean candidate. No release, commit, push or deployment.

@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+14 December 2026 · [6.8.2 Chromium regression](revision-6.8.2-implementation.md#chromium-startup-regression). CI 49353306800 and Pages 49353306772 failed on f9d8f6f. Reproduced the pipe reset with denied user namespaces. Both staged probes passed on Debian with the pinned binaries. Windows Release, 441 tests, validation and development smoke passed. Ubuntu hosted confirmation remains open.
+
 The [6.8.2 inventory audit](revision-6.8.2-implementation.md#inventory-refinement-within-682) reconciled 22,957 production and 10,669 test lines across 247 files. Release, 441 solution tests, 28 Python tests, authored validation, development smoke and bilingual Chromium preview passed locally.
 
 14 December 2026 · [Revision 6.8.2 dashboard](revision-6.8.2-implementation.md) · [ADR 041](../architecture/ADR-041-engineering-observations.md). Maintenance on the existing 6.9 line. Local Windows verification passed with 441 tests, scoped coverage and bilingual Chromium Pages rehearsal. Retain the 6.9 obligation register and phase numbering. No hosted result.

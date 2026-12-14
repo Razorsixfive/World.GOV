@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { BrowserFailure, withBrowser } from "./BrowserPipe.mjs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -293,47 +294,20 @@ const server = http.createServer(async (request, response) => {
         ? "no-store" : "public, max-age=3600");
     createReadStream(file).on("error", () => response.destroy()).pipe(response);
 });
-await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-const origin = "http://127.0.0.1:" + server.address().port;
-const profile = await mkdtemp(path.join(os.tmpdir(), "worldgov-browser-"));
-const browser = spawn(executable, ["--headless=new", "--no-first-run", "--disable-background-networking",
-    "--remote-debugging-pipe", "--user-data-dir=" + profile], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], windowsHide: true });
-const exited = new Promise((resolve, reject) => browser.once("exit", resolve).once("error", reject));
-
-// Chromium's private debugging pipe carries null-delimited JSON. No debugger port is exposed.
-let sequence = 0, session, buffer = "";
+let origin, profile, send, session, product, engineeringResult;
 const failures = new Set(), received = [];
 const javascriptErrors = [];
 function audit(ok, message) { if (!ok) failures.add(message); }
-const replies = new Map();
-browser.stdio[4].setEncoding("utf8").on("data", chunk => {
-    buffer += chunk;
-    let end;
-    while ((end = buffer.indexOf("\0")) >= 0) {
-        const message = JSON.parse(buffer.slice(0, end));
-        buffer = buffer.slice(end + 1);
-        replies.get(message.id)?.(message);
-        if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
-        if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
-            javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-        if ((engineeringOnly || citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
-            citizenRequests.push(message.params.request.url);
-        if (message.method === "Network.responseReceived") received.push(message.params.response);
-    }
-});
+function onBrowserEvent(message) {
+    if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
+    if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
+        javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
+    if ((engineeringOnly || citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
+        citizenRequests.push(message.params.request.url);
+    if (message.method === "Network.responseReceived") received.push(message.params.response);
+}
 function command(method, params = {}, sessionId = session) {
-    const id = ++sequence;
-    return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => { replies.delete(id); reject(Error(method + " timed out")); },
-            scaleData && method === "Runtime.evaluate" ? 120000 : 15000);
-        replies.set(id, message => {
-            clearTimeout(timeout);
-            replies.delete(id);
-            if (message.error) reject(Error(method + ": " + message.error.message));
-            else resolve(message.result);
-        });
-        browser.stdio[3].write(JSON.stringify({ id, method, params, sessionId: sessionId ?? undefined }) + "\0");
-    });
+    return send(method, params, sessionId, scaleData && method === "Runtime.evaluate" ? 120000 : 15000);
 }
 async function evaluate(expression) {
     const { result, exceptionDetails } = await command("Runtime.evaluate", { expression, returnByValue: true });
@@ -565,7 +539,6 @@ async function check() {
         return;
     }
     if (engineeringOnly) {
-        const { product } = await command("Browser.getVersion");
         const locales = ["en-US", "da-DK"];
         const sizes = [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]];
         for (const locale of locales) {
@@ -666,9 +639,9 @@ async function check() {
         await go("engineering");
         assert.equal(await evaluate('document.querySelectorAll("main [role=alert]").length'), 0);
         assert.deepEqual(javascriptErrors, []);
-        console.log(JSON.stringify({ engine: "Chromium", version: product.split("/")[1], route: "/engineering",
+        engineeringResult = { engine: "Chromium", version: product.split("/")[1], route: "/engineering",
             locales, sizes: sizes.map(pair => pair.join("x")), errors: javascriptErrors.length,
-            assets: new Set(assets.map(r => r.url.split("?")[0])).size }));
+            assets: new Set(assets.map(r => r.url.split("?")[0])).size };
         return;
     }
     if (pressOnly) {
@@ -2134,13 +2107,24 @@ async function check() {
     assert.equal(failures.size, 0, [...failures].join("\n"));
 }
 try {
-    await Promise.race([check(), exited.then(() => { throw Error("Browser exited during verification"); })]);
+    await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(0, "127.0.0.1", resolve);
+    });
+    origin = "http://127.0.0.1:" + server.address().port;
+    await withBrowser(executable, onBrowserEvent, (commandPipe, version, directory) => {
+        send = commandPipe;
+        product = version.product;
+        profile = directory;
+        return check();
+    }, engineeringOnly ? 285000 : undefined);
+} catch (error) {
+    if (!(error instanceof BrowserFailure)) throw error;
+    console.error(error.message);
+    process.exitCode = 1;
 } finally {
-    if (browser.pid && browser.exitCode === null) {
-        await command("Browser.close").catch(() => browser.kill());
-        await exited;
-    }
     server.close();
-    if (path.dirname(profile) === path.resolve(os.tmpdir()) && path.basename(profile).startsWith("worldgov-browser-"))
-        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    server.closeAllConnections();
 }
+// Nothing resembling a passing receipt is emitted before clean process exit.
+if (!process.exitCode && engineeringResult) console.log(JSON.stringify(engineeringResult));

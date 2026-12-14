@@ -231,6 +231,31 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 e.validate(browser, dict(legacy, checks=checks | change))
 
+    def test_aborted_browser_cannot_leave_a_pass(self):
+        # Even a complete-looking summary is invalid on nonzero process exit.
+        import subprocess
+        site = self.root / "site"
+        target = site / "data/engineering-v1.json"
+        source = dict(revision="6.9", dirty=True, commit="a"*40, fingerprint="b"*64)
+        candidate = dict(source=source, browser=None, content=dict(publicationId="c"*64))
+        e.save(site / "data/manifest.json", candidate["content"])
+        summary = e.encode(dict(engine="Chromium", version="159.0.8154.59", route="/engineering",
+                                locales=["en-US", "da-DK"], sizes=["320x844"], assets=4, errors=0))
+        ok = subprocess.CompletedProcess([], 0, stdout=summary)
+        crash = subprocess.CompletedProcess([], 1, stdout=summary)
+        with (patch.object(e, "PRIVATE", self.root), patch.object(e, "snapshot", return_value=(source, {})),
+              patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}), patch.object(e.wire, "schema", e.wire.fields(
+                  source=e.wire.source, content=e.wire.fields(publicationId=e.wire.digest),
+                  browser=e.wire.schema["properties"]["browser"]))):
+            for outcomes in ([crash], [ok, crash], [ok, subprocess.TimeoutExpired("node", 300)]):
+                e.save(target, candidate)
+                e.record_receipt("browser.json", dict(passed=True))
+                with patch.object(e.subprocess, "run", side_effect=outcomes), patch("builtins.print"):
+                    with self.assertRaises((RuntimeError, subprocess.TimeoutExpired)):
+                        e.check_browser(Path(__file__).absolute(), site, True)
+                self.assertFalse(e.receipt("browser.json")["passed"])
+                self.assertFalse((e.load(target)["browser"] or {}).get("passed"))
+
     def test_receipt_integrity(self):
         with patch.object(e, "PRIVATE", self.root):
             e.record_receipt("attempt.json", {"build": False})

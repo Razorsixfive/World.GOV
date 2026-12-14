@@ -596,10 +596,13 @@ def check_browser(executable, site=Path(".artifacts/engineering-site/wwwroot"), 
     def probe():
         result = subprocess.run(["node", "scripts/Test-InstitutionalPortal.mjs", site, executable],
                                 env=env, timeout=300, stdout=subprocess.PIPE)
+        if result.returncode:
+            raise RuntimeError(f"Browser verification failed (Node exit {result.returncode})")
         print(result.stdout.decode(errors="replace"), flush=True)
-        result.check_returncode()
         checks = json.loads(result.stdout.splitlines()[-1], object_pairs_hook=unique)
         validate(wire.browser_checks, checks)
+        if expected := env.get("WORLDGOV_EXPECTED_CHROME"):
+            require(checks["version"] == expected)
         require(checks["errors"] == 0 and checks["assets"] > 0 and checks["sizes"]
                 and checks["locales"] == ["en-US", "da-DK"])
         return checks

@@ -52,4 +52,6 @@ jobs:
 
       - name: Verify candidate and finalized Engineering dashboard
         timeout-minutes: 13
+        env:
+          WORLDGOV_RUNNER: ${{ runner.environment }}
         run: bash scripts/verify-engineering-browser.sh .artifacts/web/wwwroot
