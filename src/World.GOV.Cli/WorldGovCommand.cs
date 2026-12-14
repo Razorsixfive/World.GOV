@@ -21,6 +21,7 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            if (command == "submission") return SubmissionCommand.RunAsync(root, args);
             if (command == "content" && args.ElementAtOrDefault(1) is "packs" or "profiles" or "migrations")
                 return Task.FromResult(ContentCommand.Packs(root, args));
             if (args.Any(a => a.StartsWith("--profile", StringComparison.OrdinalIgnoreCase) ||
@@ -365,6 +366,8 @@ public static class WorldGovCommand
     private static void PrintHelp()
     {
         Console.WriteLine("World.GOV CLI — sourced history and clearly labeled satire");
+        Console.WriteLine("  submission inspect PUBLICATION [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]] < proposal.json");
+        Console.WriteLine("  submission replay PUBLICATION JOURNAL [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]] < proposal.json");
         Console.WriteLine("  worldgov content migrations list|dry-run|apply|restore [--source PATH --descriptor FILE --plan FILE --lock FILE] [--pack-store PATH --backup-sha256 HEX]");
         Console.WriteLine("  worldgov content profiles resolve|validate|export --profile NAME --plan FILE [--lock FILE] [--source PATH --descriptor FILE] [--output .artifacts/NAME]");
         Console.WriteLine("  Local validate/export can select DE with --content-root PATH --content-sha256 HEX");

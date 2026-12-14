@@ -13,7 +13,7 @@ Open **Historical records → Content Studio** at `/studio` or follow the link b
 
 ## Studio format 1
 
-The [reader and writer](../src/World.GOV.Web/Services/StudioDraft.cs) define a closed UTF-8 envelope, maximum 32 KiB and JSON depth 10. Only Studio files can be reopened. Every export includes format, status (`draft` or `proposal`), kind, country, owner, publicationId, profile, selectionDigest, externalVersion, schemaVersion, id, fields and record. The reference profile can have null digest and external version. Field names and choices depend on the kind. Fields are plain strings up to 256 UTF-16 units by default, up to 2,048 for longer prose. Drafts can be incomplete and have a null record. The reader rejects duplicate properties and reconstructs the envelope and proposed record against the current selection. A match establishes consistency only. The schema version names the target editorial contract. It does not imply a complete replacement record.
+The [reader and writer](../src/World.GOV.Core/StudioDraft.cs) define a closed UTF-8 envelope, maximum 32 KiB and JSON depth 10. Only Studio files can be reopened. Every export includes format, status (`draft` or `proposal`), kind, country, owner, publicationId, profile, selectionDigest, externalVersion, schemaVersion, id, fields and record. The reference profile can have null digest and external version. Field names and choices depend on the kind. Fields are plain strings up to 256 UTF-16 units by default, up to 2,048 for longer prose. Drafts can be incomplete and have a null record. The reader rejects duplicate properties and reconstructs the envelope and proposed record against the current selection. A match establishes consistency only. The schema version names the target editorial contract. It does not imply a complete replacement record.
 
 | Kind | Contract and scope |
 | --- | --- |
@@ -29,6 +29,8 @@ The [reader and writer](../src/World.GOV.Web/Services/StudioDraft.cs) define a c
 No arbitrary patching, bulk input, new packs, website-string editing, graph entities, complete reports, BCE dates, media, code execution or editorial approvals. For partial proposals the fields carry evidence, origin and limitations beyond the record fragment. The technical preview is optional.
 
 ## Maintainer validation
+
+Follow the [private intake and decision procedure](community-submissions.md) before processing any submission. Studio preparation ends at export or handoff to a public form.
 
 Keep inputs in isolated, bounded staging. Review untrusted text, links and licensing offline. Resolve ownership afresh. For a reference selection compare publication and profile, then acquire the current trusted review base. For external DE check the exact independently pinned version and pack binding. A profile digest is not a review base. Reject drift and restage against the new base after review.
 

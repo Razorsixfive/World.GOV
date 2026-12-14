@@ -1,0 +1,36 @@
+name: Propose an editorial contribution
+description: Suggest one World.GOV-owned change for human review.
+title: "[Editorial] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Read [submission guidance](https://github.com/Razorsixfive/World.GOV/blob/main/docs/community-submissions.md).
+        Use the correction form for errors. Keep external packs, private information, secrets and technical vulnerabilities out.
+        Plain text is enough. Never paste a private review record.
+  - type: input
+    id: target
+    attributes:
+      label: Country, contribution type and record ID
+    validations:
+      required: true
+  - type: input
+    id: base
+    attributes:
+      label: Publication or revision consulted
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What change do you propose?
+      description: Separate history, translations, fictional satire and developer commentary.
+    validations:
+      required: true
+  - type: textarea
+    id: basis
+    attributes:
+      label: Evidence, uncertainty and rights
+      description: Give original source titles, identifiers, precise passages, attribution and permitted use. Explain any AI assistance.
+    validations:
+      required: true

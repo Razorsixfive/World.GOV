@@ -11,7 +11,12 @@ internal static class StudioPublication
         if (new FileInfo(path).LinkTarget is not null) throw new IOException("Studio index cannot be a link.");
         // Large selections still publish normally. Never suggest an ID from a truncated inventory.
         if (catalog.Incidents.Count + catalog.Sources.Count > 8192) { File.Delete(path); return; }
-        var index = new StudioIndex(1, publicationId, catalog.Profile, catalog.SelectionDigest, catalog.ExternalVersion,
+        var index = CreateIndex(catalog, publicationId);
+        WriteIndex(index, options, path);
+    }
+
+    internal static StudioIndex CreateIndex(ContentCatalog catalog, string publicationId) =>
+        new(1, publicationId, catalog.Profile, catalog.SelectionDigest, catalog.ExternalVersion,
             catalog.Countries.Select(c => c.Id).ToArray(),
             catalog.Incidents.Select(i => new StudioIncident(i.Id, i.Title,
                 catalog.IncidentManifestOwner(i) ?? throw new InvalidDataException("Missing incident owner."),
@@ -25,6 +30,9 @@ internal static class StudioPublication
                 .Concat(catalog.RelationshipDatasets.SelectMany(d => d.Relationships).Select(r => r.Id))
                 .Concat(catalog.Library?.Patterns.Select(p => p.Id) ?? [])
                 .Concat(catalog.PostmortemDatasets.SelectMany(d => d.Reports).Select(r => r.Id)).ToArray());
+
+    private static void WriteIndex(StudioIndex index, JsonSerializerOptions options, string path)
+    {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(index, options);
         if (bytes.Length > StudioIndex.Limit) { File.Delete(path); return; }
         var temporary = path + "." + Guid.NewGuid().ToString("N");

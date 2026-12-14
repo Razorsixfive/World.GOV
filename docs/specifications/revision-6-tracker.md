@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**14 December 2026 · Revision 6.10** · [Local implementation and verification](revision-6.10-implementation.md) · [Human review](../community-submissions.md) · [ADR 042](../architecture/ADR-042-community-review.md) · [Obligations](#610-obligation-review). The successful [CI](https://github.com/Razorsixfive/World.GOV/actions/runs/49360613726) and [Pages](https://github.com/Razorsixfive/World.GOV/actions/runs/49360613831) runs on d04dc63 supersede the pending hosted Chromium confirmation below for that baseline only.
+
 14 December 2026 · [6.8.2 Chromium regression](revision-6.8.2-implementation.md#chromium-startup-regression). CI 49353306800 and Pages 49353306772 failed on f9d8f6f. Reproduced the pipe reset with denied user namespaces. Both staged probes passed on Debian with the pinned binaries. Windows Release, 441 tests, validation and development smoke passed. Ubuntu hosted confirmation remains open.
 
 The [6.8.2 inventory audit](revision-6.8.2-implementation.md#inventory-refinement-within-682) reconciled 22,957 production and 10,669 test lines across 247 files. Release, 441 solution tests, 28 Python tests, authored validation, development smoke and bilingual Chromium preview passed locally.
@@ -43,8 +45,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.8 | Historical, Satirical and Developer Content Separation | Verified locally on Windows and Debian WSL, 424 .NET tests each, full validation and 16 pinned previews each. Separate draft review, v2 pack recovery and bilingual publication verified. [Report](revision-6.8-implementation.md) |
 | 6.8.1 | Dynamic Engineering Portal | Verified locally on Windows. Release passed, 410 application tests including 16 MCP process tests, 16 analyzer tests, full validation, ten Python checks, deterministic external and demonstration projections and 14 Chromium sizes per language. [Report](revision-6.8.1-implementation.md) |
 | 6.9 | World.GOV Content Studio | Implemented locally. [Evidence and limitations](revision-6.9-implementation.md) |
-| 6.10 | Community Submission and Editorial Workflow | Planned only. [Handoff](revision-6.10-handoff.md) |
-| 6.11 | Contributor Identity and GOV Credits | Planned |
+| 6.10 | Community Submission and Editorial Workflow | Implemented locally. [Evidence](revision-6.10-implementation.md) |
+| 6.11 | Contributor Identity and GOV Credits | [Planning only](revision-6.11-handoff.md) |
 | 6.12 | Community Profiles, Achievements and Rewards | Planned |
 | 6.13 | Simulation Environment and Capability Discovery | Planned |
 | 6.14 | Government Red Team and Institutional Exploit Discovery | Planned |
@@ -244,3 +246,15 @@ Carry forward the [6.8 register](#68-obligation-review--14-december-2026) and [6
 | E1–E5, C1–C3 | Existing dependency order unchanged. No pending DE edge admitted. Check citations, rights, translations, provenance, independent versions, proposal custody, recovery and revalidation on drift. |
 | P1–P6 | P1 historical only. P2 partial local recovery. Others pending or deferred as before. No live verification, release authorization or federation. |
 | R1–R9 | R1–R3 and R8 remain open after scale, cancellation and deadline recovery. R4, R5, R7 and R9 ongoing after 32 pinned previews and two mixed-format recovery exercises. R6 deferred pending a named clean candidate. Revisit index paging before larger selections. |
+
+## 6.10 obligation review
+
+14 December 2026 · [Verification record](revision-6.10-implementation.md) · [6.11 intake](revision-6.11-handoff.md). Carry forward the 6.9 register and earlier owner assignments.
+
+| IDs | Local evidence and remaining responsibility |
+|---|---|
+| B1–B2, H1–H13 | B1 retained on d04dc63. B2 awaits release selection. CI and Pages succeeded on the Chromium fix. H11 retained with 19 of 19 pinned, H4 partial, H10 pending. Unprotected refs, administrator recovery, action enforcement, private disclosure and sibling grants remain unresolved. No public onboarding or new automation. |
+| W1–W4, D1–D2 | W1 local Chromium Studio and all eleven workflows in both languages. Independent engines, spoken output and physical Android and iOS checks remain outstanding. |
+| E1–E5, C1–C3 | Existing dependency order retained. No real review decisions or new rights. Require owner, dated review references, full revision, independent specialists, duplicate check and protected custody. No German edge admission. |
+| P1–P6 | P1 remains historical. P2 partial after 32 verified projections and SDK reads. Other approvals, deployment, live rollback and federation statuses unchanged. No candidate CI or release. |
+| R1–R9 | Both OS builds passed 448 tests each and authored validation. R1–R3 and R8 remain open after scale and deadline probes. R4, R5, R7 and R9 ongoing. Preserve locks, four-pin recovery, old clients, resource bounds, content hashes and private review heads. R6 deferred to a named verified commit. |

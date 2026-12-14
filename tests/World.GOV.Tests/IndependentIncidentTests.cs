@@ -154,6 +154,16 @@ public sealed partial class EditorialSelectionTests
             pack["kinds"]!.AsArray().Add("developer");
         });
         File.WriteAllBytes(LockPath, Resolve(plan));
+        var catalog = new DraftCatalog(_engine, default, new("development", PlanPath, LockPath, _root, Descriptor));
+        foreach (var kind in new[] { "satire", "developer" })
+        {
+            var proposal = Proposal(catalog.Profile, kind);
+            proposal.Values["code"] = "SEPARATE";
+            var review = catalog.InspectSubmission(Publication, Bytes(proposal));
+            Assert.Equal(["history", kind], review.RequiredReviews);
+            Assert.Equal("World.GOV.Content", review.Owner);
+            Assert.Equal("validated", review.Status);
+        }
         var report = ContentMigrations.Run(_engine, _root, Descriptor, PlanPath, LockPath);
         Assert.Empty(report.MigrationSteps);
         var stage = Directory.CreateTempSubdirectory("independent-review-");
