@@ -1,0 +1,5 @@
+<Project>
+  <Target Name="ObserveEngineeringRuntime" BeforeTargets="Build" Condition="'$(MSBuildProjectName)' == 'World.GOV.Web'">
+    <Message Importance="High" Text="EngineeringRuntime=$([System.Environment]::Version) Target=$(TargetFramework)" />
+  </Target>
+</Project>

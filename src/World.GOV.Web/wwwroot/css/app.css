@@ -118,6 +118,19 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .panel { padding: 23px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 3px 12px #142d3c06; }
 .panel + .panel { margin-top: 18px; }
 .engineering { overflow-wrap: anywhere; }
+.source-list { list-style: none; padding: 0; font-variant-numeric: tabular-nums; }
+.source-heading, .source-legend, .source-values { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.source-heading { justify-content: space-between; padding-top: 8px; }
+.source-values { font-size: .9rem; }
+.source-bar { display: flex; height: 12px; margin: 6px 0; background: var(--line); border-radius: 3px; overflow: hidden; }
+.source-production { background: var(--navy); }
+.source-tests { background: repeating-linear-gradient(45deg, var(--teal) 0 4px, #09685d 4px 6px); }
+.source-legend i { display: inline-block; vertical-align: middle; width: 15px; height: 15px; margin-right: 6px; border-radius: 2px; }
+.engineering-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px; }
+.engineering-metrics div { padding: 14px; background: var(--teal-soft); border-top: 3px solid var(--teal); }
+.engineering-metrics div:first-child { color: white; background: var(--navy); }
+.engineering-metrics strong { display: block; font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.engineering meter { display: block; margin-top: 5px; width: 100%; accent-color: var(--teal); }
 .engineering dl { display: grid; grid-template-columns: 2fr 3fr; gap: 1px; background: var(--line); }
 .engineering dt, .engineering dd { background: var(--surface); padding: 10px; margin: 0; }
 .engineering dt { font-weight: 700; }

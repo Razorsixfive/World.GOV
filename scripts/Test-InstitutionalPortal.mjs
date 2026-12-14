@@ -76,7 +76,26 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/engineering-v1.json" && fixtureMode.startsWith("evidence-")) {
         if (fixtureMode === "evidence-missing") { response.writeHead(404).end(); return; }
         const data = json("engineering-v1.json");
-        if (fixtureMode === "evidence-invalid") data.content.publicationId = "x";
+        if (fixtureMode === "evidence-legacy" || fixtureMode === "evidence-pending") {
+            for (const key of ["deployment", "pagesRun", "pagesAttempt", "observations", "actionReferences", "pinnedActions"])
+                delete data[key];
+            delete data.repository;
+            for (const language of data.languages) delete language.files;
+            data.history = data.history.filter(h => h.revision === "5.16");
+            data.browser = data.previous = data.attempt = null;
+            if (fixtureMode === "evidence-pending")
+                data.attempt = { format: 1, source: data.source, channel: "local", time: "2000-01-01T00:00:00Z",
+                    os: "Linux", sdk: "1.0", runtime: "11.0.0", build: true, tests: null, validation: null,
+                    warnings: null, errors: null, suites: [] };
+        } else if (fixtureMode === "evidence-mismatch") {
+            data.languages[0].production++;
+        } else if (fixtureMode === "evidence-deployment") {
+            delete data.pagesRun;
+            delete data.pagesAttempt;
+            data.deployment = { repository: "Razorsixfive/World.GOV", commit: data.source.commit,
+                publicationId: data.content.publicationId, run: "1", attempt: "1", environment: "github-pages",
+                time: "2000-01-01T00:00:00Z", outcome: "failure" };
+        } else if (fixtureMode === "evidence-invalid") data.content.publicationId = "x";
         else {
             data.attempt = { format: 1, source: { ...data.source, revision: "0.1" }, channel: "local",
                 time: "2000-01-01T00:00:00Z", os: "Linux", sdk: "1.0", runtime: "1.0", build: false,
@@ -546,7 +565,10 @@ async function check() {
         return;
     }
     if (engineeringOnly) {
-        for (const locale of ["en-US", "da-DK"]) {
+        const { product } = await command("Browser.getVersion");
+        const locales = ["en-US", "da-DK"];
+        const sizes = [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]];
+        for (const locale of locales) {
             const start = citizenRequests.length;
             await go("engineering");
             await field("#site-language", locale);
@@ -558,10 +580,38 @@ async function check() {
             await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             const count = await evaluate('document.querySelectorAll("main details").length');
             const evidence = json("engineering-v1.json");
-            assert.equal(count, evidence.projects.length + 4);
+            const runs = [evidence.attempt, evidence.previous].filter(Boolean).length;
+            assert.equal(count, evidence.projects.length + 4 + runs + Number(!!evidence.repository));
+            const format = n => n.toLocaleString(locale);
+            const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
+            const bars = await evaluate(`Array.from(document.querySelectorAll(".source-list li"), li => ({
+                name: li.dataset.language, share: li.querySelector("b").textContent,
+                widths: Array.from(li.querySelectorAll("i"), el => parseFloat(el.style.width)),
+                values: Array.from(li.querySelectorAll(".source-values span"), el => el.textContent)
+            }))`);
+            assert.equal(bars.length, evidence.languages.length);
+            for (const l of evidence.languages) {
+                const bar = bars.find(item => item.name === l.language);
+                assert.ok(bar.values[0].endsWith(format(l.production)) && bar.values[1].endsWith(format(l.tests)));
+                if (l.files != null) assert.ok(bar.values[2].startsWith(format(l.files) + " "));
+                if (total) {
+                    const share = (100 * (l.production + l.tests) / total).toLocaleString(locale,
+                        { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                    assert.equal(bar.share, share + "%");
+                    for (const [i, n] of [l.production, l.tests].entries())
+                        assert.ok(Math.abs(bar.widths[i] - 100 * n / total) < 0.0001);
+                }
+            }
+            if (evidence.attempt?.coverage) {
+                const c = evidence.attempt.coverage;
+                for (const fraction of [format(c.covered) + "/" + format(c.lines), format(c.taken) + "/" + format(c.branches)])
+                    assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(fraction) + ')'));
+            }
+            if (evidence.browser?.checks)
+                assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(evidence.browser.checks.version) + ')'));
             assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(evidence.source.revision) + ')'));
             for (const suite of evidence.attempt?.suites ?? []) {
-                const expected = suite.passed + (locale === "da-DK" ? " best" : " passed");
+                const expected = suite.passed.toLocaleString(locale) + (locale === "da-DK" ? " best" : " passed");
                 assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(expected) + ')'));
             }
             assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(evidence.source.commit) + ')'));
@@ -575,7 +625,7 @@ async function check() {
             assert.ok(nodes.some(n => n.role?.value === "heading" && n.name?.value === title));
             assert.equal(nodes.filter(n => n.role?.value === "DisclosureTriangle" && n.name?.value &&
                 n.properties.some(p => p.name === "expanded" && p.value.value)).length, count);
-            for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
+            for (const [width, height] of sizes) {
                 await dimensions(width, height);
                 assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "engineering " + width);
             }
@@ -584,12 +634,19 @@ async function check() {
             await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             console.log({ locale, requests: reads.length, disclosures: count, viewports: widths.length + 2 });
         }
-        for (const mode of ["missing", "invalid", "failed"]) {
+        const assets = received.filter(r => r.url.startsWith(origin + prefix) && path.extname(new URL(r.url).pathname));
+        assert.ok(assets.length && assets.every(r => r.status < 400), "Static response failure");
+        for (const mode of ["missing", "invalid", "failed", "deployment", "legacy", "pending", ...(json("engineering-v1.json").repository ? ["mismatch"] : [])]) {
             fixtureMode = "evidence-" + mode;
             await go("engineering");
             await field("#site-language", "en-US");
-            const status = mode === "failed" ? "Failed · Outdated" : "Engineering evidence is unavailable";
+            const status = mode === "legacy" ? "Archived local verification" :
+                mode === "pending" ? "Legacy CLI host 11.0.0" : mode === "deployment" ? "Deployment failed" : mode === "failed" ? "Failed · Outdated" : "Engineering evidence is unavailable";
             await waitFor('document.querySelector("main").textContent.includes(' + JSON.stringify(status) + ')');
+            if (mode === "pending" || mode === "legacy") {
+                assert.equal(await evaluate('document.querySelector(".engineering dd[role=status]").textContent'), "Pending verification");
+                assert.equal(await evaluate('document.querySelector("main").textContent.includes("Deployment succeeded")'), false);
+            }
         }
         fixtureMode = "partial-citizen";
         await go("engineering");
@@ -609,7 +666,9 @@ async function check() {
         await go("engineering");
         assert.equal(await evaluate('document.querySelectorAll("main [role=alert]").length'), 0);
         assert.deepEqual(javascriptErrors, []);
-        console.log("Engineering fallback, safe labels, missing manifest and recovery passed", { legacy: !!legacyRoot });
+        console.log(JSON.stringify({ engine: "Chromium", version: product.split("/")[1], route: "/engineering",
+            locales, sizes: sizes.map(pair => pair.join("x")), errors: javascriptErrors.length,
+            assets: new Set(assets.map(r => r.url.split("?")[0])).size }));
         return;
     }
     if (pressOnly) {

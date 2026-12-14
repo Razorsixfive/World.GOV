@@ -30,9 +30,10 @@ def validate(rule, value):
         return
     kind = rule["type"]
     if kind == "object":
-        require(type(value) is dict and value.keys() == rule["properties"].keys())
+        require(type(value) is dict and set(rule["required"]) <= value.keys() <= rule["properties"].keys())
         for key, sub in rule["properties"].items():
-            validate(sub, value[key])
+            if key in value:
+                validate(sub, value[key])
     elif kind == "array":
         require(type(value) is list and len(value) <= rule["maxItems"])
         for entry in value:
@@ -67,7 +68,7 @@ research = fields(format=one, commit=sha, date=date, sourceLines=number, testLin
                   definitions=number, verified=number, published=number, replays=number, contracts=array(version))
 source = fields(revision=version, commit=sha, dirty=boolean, fingerprint=digest)
 run = fields(format=one, source=source, channel=channel, time=timestamp, os=system, sdk=version,
-             runtime=version, build=optional(boolean), warnings=optional(number), errors=optional(number),
+             runtime=optional(version), build=optional(boolean), warnings=optional(number), errors=optional(number),
              tests=optional(boolean), validation=optional(boolean), suites=array(suite))
 content = fields(format=one, publicationId=digest, profile=string("(?:reference|external|pack|production|development)"),
                  selectionDigest=optional(digest), externalVersion=optional(version),
@@ -82,3 +83,35 @@ schema = fields(format=one, source=source, measured=timestamp, projects=array(pr
                 manifestVersion=number, historyVersion=optional(number), content=content, research=optional(research),
                 browser=optional(fields(time=timestamp, passed=boolean)), attempt=optional(run), previous=optional(run), history=array(verification, 32),
                 benchmarks=array(benchmark, 16), reports=array(version, 24))
+
+
+# Additive fields. A complete legacy response remains readable.
+counts = dict(lines=number, covered=number, branches=number, taken=number)
+coverage = fields(**counts, projects=array(fields(name=name, **counts)))
+environment = fields(target=optional(name), arch=name, processors=optional(number), buildRuntime=optional(version),
+                     testRuntimes=array(version, 8))
+run["properties"].update(environment=environment, coverage=optional(coverage))
+browser_checks = fields(engine=string("Chromium"), version=version, route=string("/engineering"),
+                        locales=array(string("(?:en-US|da-DK)"), 2), sizes=array(string("[0-9]{3,4}x[0-9]{3,4}"), 24),
+                        errors=number, assets=number)
+schema["properties"]["browser"]["anyOf"][0]["properties"].update(checks=browser_checks)
+archive = verification["properties"]
+archive.update(fingerprint=digest, validation=boolean, time=timestamp)
+point = fields(commit=sha, date=date, revision=version, production=number, tests=number, projects=number,
+               decisions=number, schemas=number)
+benchmark["properties"].update(arch=name, processors=number, fingerprint=digest)
+point["properties"].update(time=timestamp, mcp=array(number, 2), incidents=number, sources=number, profile=name,
+                           coverage=coverage, fingerprint=digest)
+deployment = fields(repository=string("Razorsixfive/World\\.GOV"), commit=sha, publicationId=digest,
+                    run=string("[1-9][0-9]{0,19}"), attempt=string("[1-9][0-9]{0,5}"),
+                    environment=string("github-pages"), time=timestamp, outcome=string("(?:success|failure|cancelled)"))
+schema["properties"].update(observations=array(point, 12), pinnedActions=number, actionReferences=number,
+                            deployment=optional(deployment), pagesRun=string("[1-9][0-9]{0,19}"),
+                            pagesAttempt=string("[1-9][0-9]{0,5}"))
+
+category = string("(?:Production|Tests|Automation|Projects|Contracts|Configuration|Documentation|Historical|Simulation|Assets|Examples|Generated|Dependencies|Other)")
+repository = fields(method=string("checkout-2"), shared=fields(production=number, tests=number),
+                    groups=array(fields(category=category, kind=name, files=number, lines=optional(number), bytes=number)))
+schema["properties"]["languages"]["items"]["properties"].update(files=number)
+schema["properties"].update(repository=repository)
+browser_checks["properties"].update(artifact=fields(files=number, bytes=number))

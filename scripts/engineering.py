@@ -19,7 +19,7 @@ DATA = Path("src/World.GOV.Web/wwwroot/data")
 PRIVATE = Path(".artifacts/engineering")
 REVIEW = Path("docs/engineering")
 TRACKER = "docs/specifications/implementation-tracker.md"
-LANGUAGES = {".cs": "CSharp", ".razor": "Razor", ".css": "CSS", ".js": "JavaScript",
+LEGACY_LANGUAGES = {".cs": "CSharp", ".razor": "Razor", ".css": "CSS", ".js": "JavaScript",
              ".mjs": "JavaScript", ".py": "Python", ".ps1": "PowerShell"}
 EXCLUDED = {"obj", "bin", "node_modules", "vendor", "packages", "generated", "dist", "checkpoints",
             "testresults", "__pycache__", "data", "coverage", "cache", "models", "publish", "_framework"}
@@ -62,9 +62,9 @@ def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def save(path, value):
+def save(path, value, limit=65536):
     data = encode(value)
-    require(len(data) <= 65536)
+    require(len(data) <= limit)
     plain(path).parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
         out.write(data)
@@ -86,36 +86,20 @@ def revision(text):
 
 
 def snapshot():
-    paths = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-                "src", "tests", "scripts", "docs", "schemas", ".github", "*.sln", "*.props",
-                "*.targets", "global.json", "NuGet.config").split("\0")
+    paths = git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     require(len(paths) <= 12000)
     files, total = {}, 0
     fingerprint = hashlib.sha256()
     for name in sorted(set(filter(None, paths))):
-        path = PurePosixPath(name)
-        if any(part.lower() in EXCLUDED for part in path.parts) or name.endswith((".g.cs", ".generated.cs", ".min.js", ".min.css")):
-            continue
-        if path.suffix not in (*LANGUAGES, ".csproj", ".md", ".sln", ".json", ".props", ".targets", ".yml", ".config", ".lock"):
-            continue
         if not plain(Path(name)).exists():
             continue
-        data = read(Path(name), 4 << 20)
+        data = read(Path(name), 8 << 20)
         total += len(data)
-        require(total <= 64 << 20)
+        require(total <= 96 << 20)
         files[name] = data
         fingerprint.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
     status = git("status", "--porcelain", "--untracked-files=all")
     fingerprint.update(status.encode())
-    # Include edited tracked inputs outside the inventory (e.g. authored records).
-    changed = git("diff", "--no-ext-diff", "HEAD", "--name-only", "-z", "--diff-filter=AMR").split("\0")
-    changed += git("ls-files", "-z", "--others", "--exclude-standard", "--", "countries", "locales", "government").split("\0")
-    for name in sorted(set(changed)):
-        if name and name not in files:
-            data = read(Path(name), 8 << 20)
-            total += len(data)
-            require(total <= 96 << 20)
-            fingerprint.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
     source = dict(commit=git("rev-parse", "HEAD"), dirty=bool(status),
                   revision=revision(files[TRACKER].decode("utf-8-sig")), fingerprint=fingerprint.hexdigest())
     validate(wire.source, source)
@@ -144,12 +128,138 @@ def projects(files):
     return sorted(rows, key=lambda row: row["path"])
 
 
-def inventory(files):
+LANGUAGES = LEGACY_LANGUAGES | {
+    ".csx": "CSharp", ".cshtml": "Razor", ".html": "HTML", ".htm": "HTML",
+    ".scss": "SCSS", ".cjs": "JavaScript", ".jsx": "JavaScript",
+    ".ts": "TypeScript", ".tsx": "TypeScript", ".mts": "TypeScript", ".cts": "TypeScript",
+    ".psm1": "PowerShell", ".sh": "Shell", ".bash": "Shell", ".cmd": "Batch", ".bat": "Batch",
+    ".fs": "FSharp", ".fsx": "FSharp", ".vb": "VisualBasic", ".sql": "SQL"}
+TYPES = {".md": "Markdown", ".txt": "Text", ".json": "JSON", ".geojson": "GeoJSON",
+         ".yml": "YAML", ".yaml": "YAML", ".svg": "SVG", ".jpg": "JPEG", ".png": "PNG",
+         ".csproj": "MSBuild", ".sln": "Solution", ".targets": "MSBuild", ".props": "MSBuild",
+         ".runsettings": "XML", ".lock": "Lock"}
+GENERATED = (EXCLUDED - {"data", "models", "vendor", "packages", "node_modules"}) | {".artifacts", "out", "build-output"}
+DEPENDENCIES = {"node_modules", "vendor", "packages", "third_party", "third-party", "thirdparty", ".venv", "venv"}
+
+
+def classify(path, data, owner):
+    name = path.lower()
+    parts = PurePosixPath(name)
+    directories = set(parts.parts[:-1])
+    root = parts.parts[0]
+    ext = parts.suffix
+    language = LANGUAGES.get(ext)
+    kind = language or TYPES.get(ext, "Other")
+    if directories & DEPENDENCIES or "/wwwroot/lib/" in name:
+        return "Dependencies", kind
+    if (directories & GENERATED or name.startswith("src/world.gov.web/wwwroot/data/")
+            or name.endswith((".g.cs", ".g.i.cs", ".generated.cs", ".designer.cs", ".min.js", ".min.css", ".map"))
+            or language and re.search(rb"(?im)^\s*(?://|/\*|#|<!--|\*)\s*(?:<auto-generated\b|@generated\b)",
+                                      data[:512].removeprefix(b"\xef\xbb\xbf"))):
+        return "Generated", kind
+    if ext in (".sln", ".slnx", ".csproj", ".fsproj", ".vbproj"):
+        return "Projects", kind
+    if name.endswith((".d.ts", ".d.mts", ".d.cts")):
+        return "Contracts", kind
+    if ".config." in parts.name and language in ("JavaScript", "TypeScript"):
+        return "Configuration", kind
+    if name.endswith(".schema.json") or root == "schemas" or name == "docs/engineering/schema-v1.json":
+        return "Contracts", kind
+    if ext in (".md", ".txt") or name == "license":
+        return "Documentation", "Text" if name == "license" else kind
+    if (root == "countries" and ext == ".json") or name in ("geography/registry.json", "civilizational-library.json"):
+        return "Historical", kind
+    if root == "government" and ext == ".json":
+        return "Simulation", kind
+    if root in ("examples", "samples", "templates"):
+        return "Examples", kind
+    if name.startswith(".github/workflows/") or ext in (".targets", ".props"):
+        return "Automation", kind
+    if language:
+        if (root == "tests" or (owner and owner["test"]) or
+                (root == "scripts" and ("tests" in directories or parts.name.startswith(("test_", "test-"))))):
+            return "Tests", kind
+        if root == "src":
+            return "Production", kind
+        if root == "docs":
+            return "Documentation", kind
+        return "Automation", kind
+    if ext in (".svg", ".jpg", ".jpeg", ".png", ".ico", ".geojson", ".woff", ".woff2", ".webp"):
+        return "Assets", kind
+    if root == "docs":
+        return "Documentation", kind
+    if ext in (".json", ".config", ".xml", ".yaml", ".yml", ".lock", ".runsettings", ".toml") or parts.name.startswith("."):
+        return "Configuration", kind
+    return "Other", kind
+
+
+def accounting(files):
+    rows = projects(files)
+    ledger = []
+    for path, data in sorted(files.items()):
+        owner = max((r for r in rows if path.startswith(r["path"].rsplit("/", 1)[0] + "/")),
+                    key=lambda r: len(r["path"]), default=None)
+        category, kind = classify(path, data, owner)
+        source = category in ("Tests", "Production")
+        lines = None
+        if kind not in ("JPEG", "PNG") and b"\0" not in data:
+            try:
+                lines = len(data.decode("utf-8-sig").splitlines())
+            except UnicodeDecodeError:
+                pass
+        if source:
+            require(lines is not None)
+            if owner:
+                owner["lines"] += lines
+        ledger.append(dict(path=path, category=category, kind=kind, lines=lines, bytes=len(data),
+                           project=owner["name"] if owner and source else None))
+    return rows, ledger
+
+
+def inventory(files, audit_source=None):
+    rows, ledger = accounting(files)
+    counts, groups = {}, {}
+    shared = dict(production=0, tests=0)
+    for entry in ledger:
+        category, kind, lines = entry["category"], entry["kind"], entry["lines"]
+        group = groups.setdefault((category, kind), dict(category=category, kind=kind, files=0, lines=0, bytes=0))
+        group["files"] += 1
+        group["bytes"] += entry["bytes"]
+        group["lines"] = None if group["lines"] is None or lines is None else group["lines"] + lines
+        if category in ("Production", "Tests"):
+            role = category.lower()
+            item = counts.setdefault(kind, dict(language=kind, production=0, tests=0, files=0))
+            item[role] += lines
+            item["files"] += 1
+            if entry["project"] is None:
+                shared[role] += lines
+    require(sum(g["files"] for g in groups.values()) == len(files))
+    require(sum(g["bytes"] for g in groups.values()) == sum(map(len, files.values())))
+    for role, test in (("production", False), ("tests", True)):
+        require(sum(row["lines"] for row in rows if row["test"] == test) + shared[role] ==
+                sum(item[role] for item in counts.values()))
+    repository = dict(method="checkout-2", groups=[groups[k] for k in sorted(groups)], shared=shared)
+    validate(wire.repository, repository)
+    if audit_source is not None:
+        save(PRIVATE / "inventory.json", dict(source=audit_source, method=repository["method"], files=ledger),
+             limit=8 << 20)
+    return dict(projects=rows, languages=[counts[k] for k in sorted(counts)], repository=repository, **documentation(files))
+
+
+def documentation(files):
+    docs = [p for p in files if p.startswith("docs/") and p.endswith(".md")]
+    reports = [m[1] for p in docs if (m := re.fullmatch(r"docs/specifications/revision-([0-9.]+)-implementation.md", p))]
+    return dict(documentation=sum(len(files[p]) for p in docs),
+                decisions=sum(p.startswith("docs/architecture/ADR-") for p in docs),
+                schemas=sum(p.startswith("schemas/") and p.endswith(".schema.json") for p in files),
+                reports=sorted(reports, key=lambda v: tuple(map(int, v.split("."))), reverse=True)[:24])
+
+
+def legacy_inventory(files):
     rows = projects(files)
     counts = {}
-    docs = [p for p in files if p.startswith("docs/") and p.endswith(".md")]
     for path, data in files.items():
-        language = LANGUAGES.get(PurePosixPath(path).suffix)
+        language = LEGACY_LANGUAGES.get(PurePosixPath(path).suffix)
         if not language or not path.startswith(("src/", "tests/", "scripts/")):
             continue
         if b"<auto-generated" in data[:512].lower():
@@ -161,27 +271,78 @@ def inventory(files):
         if owner:
             owner["lines"] += lines
         counts.setdefault(language, dict(language=language, tests=0, production=0))["tests" if test else "production"] += lines
-    reports = [m[1] for p in docs if (m := re.fullmatch(r"docs/specifications/revision-([0-9.]+)-implementation.md", p))]
-    return dict(projects=rows, languages=[counts[k] for k in sorted(counts)],
-                documentation=sum(len(files[p]) for p in docs),
-                decisions=sum(p.startswith("docs/architecture/ADR-") for p in docs),
-                schemas=sum(p.startswith("schemas/") and p.endswith(".schema.json") for p in files),
-                reports=sorted(reports, key=lambda v: tuple(map(int, v.split("."))), reverse=True)[:24])
+    return dict(projects=rows, languages=[counts[k] for k in sorted(counts)], **documentation(files))
+
+
+def reconstruct(commit):
+    """Read only bounded committed inventory blobs, without checkout or execution."""
+    validate(wire.sha, commit)
+    tree = git("ls-tree", "-rlz", commit, "--", "src", "tests", "scripts", "docs/architecture",
+               "schemas", TRACKER, "World.GOV.sln").split("\0")
+    require(len(tree) <= 12000)
+    blobs, total = {}, 0
+    for row in filter(None, tree):
+        info, path = row.split("\t", 1)
+        if PurePosixPath(path).suffix not in (*LEGACY_LANGUAGES, ".csproj", ".md", ".sln", ".json"):
+            continue
+        if any(part.lower() in EXCLUDED for part in PurePosixPath(path).parts) or path.endswith(
+                (".g.cs", ".generated.cs", ".min.js", ".min.css")):
+            continue
+        mode, kind, oid, size = info.split()
+        total += int(size)
+        require(mode in ("100644", "100755") and int(size) <= 4 << 20 and total <= 64 << 20)
+        blobs[path] = (oid, int(size))
+    raw = subprocess.check_output(["git", "--no-replace-objects", "cat-file", "--batch"],
+                                  input="".join(oid + "\n" for oid, _ in blobs.values()).encode(), timeout=60)
+    pos, files = 0, {}
+    for path, (oid, size) in blobs.items():
+        header = f"{oid} blob {size}\n".encode()
+        require(raw.startswith(header, pos))
+        pos += len(header)
+        files[path] = raw[pos:pos + size]
+        pos += size + 1
+    data = legacy_inventory(files)
+    stamp = dt.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", commit)), dt.timezone.utc)
+    result = dict(commit=commit, date=stamp.date().isoformat(), time=stamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  revision=revision(files[TRACKER].decode("utf-8-sig")),
+                  projects=len(data["projects"]), decisions=data["decisions"], schemas=data["schemas"],
+                  production=sum(r["production"] for r in data["languages"]), tests=sum(r["tests"] for r in data["languages"]))
+    validate(wire.point, result)
+    return result
 
 
 def reviewed(folder=REVIEW):
     index = load(folder / "admission.json")
     require(set(index) == {"format", "records"} and index["format"] == 1 and len(index["records"]) <= 49)
-    history, benchmarks, research = [], [], None
+    history, benchmarks, research, points, deployment = [], [], None, [], None
     for name, digest in sorted(index["records"].items()):
-        require(re.fullmatch(r"(verification|benchmark|research)-[0-9]+(?:\.[0-9]+)+\.json", name))
+        require(re.fullmatch(r"(verification|benchmark|research|inventory|deployment)-[0-9]+(?:\.[0-9]+)+\.json", name))
         record = load(folder / name)
         require(hashlib.sha256((json.dumps(record, indent=2) + "\n").encode()).hexdigest() == digest)
+        if name.startswith("deployment"):
+            require(deployment is None)
+            validate(wire.deployment, record)
+            dt.datetime.strptime(record["time"], "%Y-%m-%dT%H:%M:%SZ")
+            deployment = record
+            continue
         dt.date.fromisoformat(record["date"])
+        if name.startswith("inventory"):
+            validate(wire.point, record)
+            if "time" in record:
+                require(record["time"][:10] == record["date"])
+            require(len(record.get("mcp", [0, 0])) == 2)
+            if "coverage" in record:
+                check_coverage(record["coverage"])
+            points.append(record)
+            continue
         if name.startswith("verification"):
             validate(wire.verification, record)
             require(len({s["name"] for s in record["suites"]}) == len(record["suites"]))
             require(record["suites"] and not record["errors"] and not any(s["failed"] for s in record["suites"]))
+            if "time" in record:
+                require(record["time"][:10] == record["date"] and record["validation"])
+                dt.datetime.strptime(record["time"], "%Y-%m-%dT%H:%M:%SZ")
+            require(record.get("validation", True))
             history.append(record)
         elif name.startswith("benchmark"):
             validate(wire.benchmark, record)
@@ -191,7 +352,8 @@ def reviewed(folder=REVIEW):
             validate(wire.research, record)
             require(research is None)
             research = record
-    return dict(history=sorted(history, key=lambda r: r["date"], reverse=True),
+    return dict(observations=sorted(points, key=lambda r: (r.get("time", r["date"]), r["commit"]), reverse=True),
+                deployment=deployment, history=sorted(history, key=lambda r: r.get("time", r["date"]), reverse=True),
                 benchmarks=sorted(benchmarks, key=lambda r: r["date"], reverse=True), research=research)
 
 
@@ -223,6 +385,8 @@ def successful(run):
 def validate_run(run, files, source):
     validate(wire.run, run)
     dt.datetime.strptime(run["time"], "%Y-%m-%dT%H:%M:%SZ")
+    if run.get("coverage") is not None:
+        check_coverage(run["coverage"])
     names = [s["name"] for s in run["suites"]]
     require(names == sorted(set(names)))
     for row in run["suites"]:
@@ -234,23 +398,92 @@ def validate_run(run, files, source):
     require(not run["build"] or not run["errors"])
 
 
-def verify(ci):
+def build_runtime(log):
+    matches = set(re.findall(r"^\s*EngineeringRuntime=([0-9.]+) Target=([\w.]+)\s*$", log, re.M))
+    require(len(matches) <= 1)
+    return next(iter(matches), (None, None))
+
+
+def test_runtime(path):
+    root = xml(read(path, 8 << 20))
+    values = [node.text.split("=")[1] for node in root.findall("./{*}Results/{*}UnitTestResult/{*}Output/{*}StdOut")
+              if re.fullmatch(r"EngineeringTestRuntime=[0-9.]+", (node.text or "").strip())]
+    require(len(values) == 1)
+    return values[0].strip()
+
+
+def check_coverage(value):
+    validate(wire.coverage, value)
+    rows = value["projects"]
+    require(rows and len({r["name"] for r in rows}) == len(rows))
+    for row in rows:
+        require(0 < row["lines"] and row["covered"] <= row["lines"] and row["taken"] <= row["branches"])
+    for key in wire.counts:
+        require(value[key] == sum(row[key] for row in rows))
+
+
+def coverage(paths, allowed):
+    # The two test hosts own disjoint assemblies. Cobertura does not identify
+    # individual branch arms well enough to merge repeated assemblies safely.
+    rows = []
+    require(0 < len(paths) <= 8)
+    for path in paths:
+        root = xml(read(path, 32 << 20))
+        require(root.tag == "coverage")
+        for package in root.findall("./packages/package"):
+            name = package.attrib["name"]
+            require(name in allowed)
+            lines = {}
+            taken = branches = 0
+            for cls in package.findall("./classes/class"):
+                for line in cls.findall("./lines/line"):
+                    key = (cls.attrib["filename"], int(line.attrib["number"]))
+                    hits = int(line.attrib["hits"])
+                    require(hits >= 0 and key[1] > 0)
+                    lines[key] = hits > 0 or lines.get(key, False)
+                    if line.get("branch", "").lower() == "true":
+                        match = re.fullmatch(r"[0-9.]+% \(([0-9]+)/([0-9]+)\)", line.attrib["condition-coverage"])
+                        require(match and int(match[1]) <= int(match[2]))
+                        taken += int(match[1])
+                        branches += int(match[2])
+            if lines:
+                rows.append(dict(name=name, lines=len(lines), covered=sum(lines.values()), taken=taken, branches=branches))
+        del root
+    result = {key: sum(row[key] for row in rows) for key in wire.counts}
+    result["projects"] = sorted(rows, key=lambda row: row["name"])
+    check_coverage(result)
+    return result
+
+
+def coverage_settings(ci, omit):
+    require(not (ci and omit))
+    return [] if omit else ["--settings", "scripts/engineering.runsettings"]
+
+
+def verify(ci, omit_coverage=False):
+    settings = coverage_settings(ci, omit_coverage)
     source, files = snapshot()
     require(not ci or (os.getenv("GITHUB_ACTIONS") == "true" and not source["dirty"] and source["commit"] == os.getenv("GITHUB_SHA")))
     plain(PRIVATE).mkdir(exist_ok=True, parents=True)
     env = dict(os.environ, DOTNET_CLI_UI_LANGUAGE="en-US")
     run = dict(format=1, source=source, channel="ci" if ci else "local", os=platform.system(),
-               sdk=output("dotnet", "--version"), runtime=output("dotnet", "--info").split("Host:")[-1].split()[1],
+               sdk=output("dotnet", "--version"), runtime=None, coverage=None,
+               environment=dict(arch=platform.machine(), processors=os.cpu_count(), buildRuntime=None,
+                                target=None, testRuntimes=[]),
                time=now(), build=None, warnings=None, errors=None, suites=[], tests=None, validation=None)
     validate(wire.run, run)
     # Mark the attempt as incomplete before starting the build.
     record_receipt("attempt.json", run)
+    inventory(files, source)
     with tempfile.TemporaryDirectory(dir=PRIVATE) as directory:
         directory = Path(directory).absolute().relative_to(Path.cwd())
         try:
-            build = subprocess.run(["dotnet", "build", "World.GOV.sln", "-c", "Release", "-m:1", "--no-restore"],
+            build = subprocess.run(["dotnet", "build", "World.GOV.sln", "-c", "Release", "-m:1", "--no-restore",
+                                    "-p:CustomAfterMicrosoftCommonTargets=" + str(Path("scripts/Engineering.targets").absolute())],
                                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
             log = build.stdout.decode(errors="replace")
+            context = run["environment"]
+            context["buildRuntime"], context["target"] = build_runtime(log)
             print(log, flush=True)
             run["build"] = build.returncode == 0
             for key, label in [("warnings", "Warning"), ("errors", "Error")]:
@@ -260,7 +493,7 @@ def verify(ci):
             if run["build"]:
                 result = subprocess.run(["dotnet", "test", "World.GOV.sln", "-c", "Release", "--no-build",
                                          "-m:1", "--logger", "trx;LogFilePrefix=engineering",
-                                         "--results-directory", directory], env=env, timeout=2400)
+                                         *settings, "--results-directory", directory], env=env, timeout=2400)
                 run["tests"] = False if result.returncode else None
                 reports = sorted(directory.glob("*.trx"))
                 require(0 < len(reports) <= 128)
@@ -268,6 +501,13 @@ def verify(ci):
                 require([s["name"] for s in rows] == sorted(p["name"] for p in projects(files) if p["test"]))
                 run["suites"] = rows
                 run["tests"] = result.returncode == 0 and not any(s["failed"] for s in rows)
+                if run["tests"]:
+                    context["testRuntimes"] = sorted(set(map(test_runtime, reports)))
+                if run["tests"] and settings:
+                    attachments = sorted(directory.glob("*/*.cobertura.xml"))
+                    require(len(attachments) in (1, len(reports)))
+                    run["coverage"] = coverage(attachments, {p["name"] for p in projects(files) if not p["test"]})
+                    require({"World.GOV.Core", "World.GOV.Analyzers"} <= {r["name"] for r in run["coverage"]["projects"]})
                 run["validation"] = subprocess.run(["dotnet", "run", "--project", "src/World.GOV.Cli", "-c",
                                                     "Release", "--no-build", "--", "validate"], timeout=600).returncode == 0
             require(snapshot()[0] == source)
@@ -283,21 +523,109 @@ def verify(ci):
     record_receipt("verified.json", run)
 
 
-def check_browser(executable):
+def benchmark_candidate(profile, seed, report):
+    """Explicit local operation. Emit only a review candidate, never admit it."""
+    validate(wire.version, report)
+    require(profile in ("minimal", "large") and 0 <= seed < 2**31)
+    source, _ = snapshot()
+    cli = ["dotnet", "src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll", "content"]
+    fixture = plain(Path(".artifacts/content-lab") / f"{profile}-{seed}")
+    require(not fixture.exists())
+    subprocess.run(cli + ["generate", profile, "--seed", str(seed)], check=True, timeout=600, stdout=subprocess.DEVNULL)
+    raw = subprocess.check_output(cli + ["benchmark", "--fixture", fixture], timeout=1200)
+    require(len(raw) <= 1 << 20)
+    data = json.loads(raw, object_pairs_hook=unique)
+    require(data["profile"] == profile and data["seed"] == seed and
+            [r["pass"] for r in data["passes"]] == ["first", "warm"])
+    passes, counts = [], set()
+    for row in data["passes"]:
+        directory = plain(Path(row["output"]).absolute().relative_to(Path.cwd()))
+        require(directory.parent == fixture)
+        files = [plain(p) for p in directory.rglob("*") if p.is_file()]
+        require(0 < len(files) <= 50000 and sum(p.stat().st_size for p in files) == row["artifactBytes"])
+        counts.add((len(files), row["historicalGraph"]["edges"]))
+        passes.append(dict(loadMs=round(row["loadMs"]), exportMs=round(row["exportMs"]),
+                           bytes=row["artifactBytes"], peak=row["peakWorkingSetBytes"]))
+    require(len(counts) == 1 and snapshot()[0] == source)
+    files, relationships = counts.pop()
+    result = dict(format=1, revision=source["revision"], commit=source["commit"], report=report,
+                  profile=profile, date=now()[:10], seed=seed, countries=data["countries"], incidents=data["incidents"],
+                  relationships=relationships, files=files, passes=passes, os=platform.system(), sdk=output("dotnet", "--version"),
+                  runtime=data["runtime"].removeprefix(".NET "), arch=data["architecture"], processors=data["logicalProcessors"])
+    if source["dirty"]:
+        result["fingerprint"] = source["fingerprint"]
+    validate(wire.benchmark, result)
+    return result
+
+
+def measure_site(site):
+    # Exclude compression variants and the changing Engineering response.
+    files = size = visited = 0
+    for folder, dirs, names in os.walk(plain(site), onerror=lambda error: require(False)):
+        visited += len(dirs) + len(names)
+        require(visited <= 100000)
+        for directory in dirs:
+            plain(Path(folder) / directory)
+        for name in names:
+            path = plain(Path(folder) / name)
+            if path.suffix in (".br", ".gz") or path == site / "data/engineering-v1.json":
+                continue
+            info = path.stat()
+            require(stat.S_ISREG(info.st_mode))
+            files += 1
+            size += info.st_size
+    require(files > 0)
+    return dict(files=files, bytes=size)
+
+
+def check_browser(executable, site=Path(".artifacts/engineering-site/wwwroot"), finalize=False):
     # The operator supplies a trusted local browser, never a path from evidence.
-    site = Path(".artifacts/engineering-site/wwwroot")
+    plain(site)
     evidence = load(site / "data/engineering-v1.json")
     validate(wire.schema, evidence)
     require(evidence["source"] == snapshot()[0] and evidence["browser"] is None)
+    if os.getenv("GITHUB_ACTIONS") == "true" and finalize:
+        require(load(DATA / "engineering-v1.json") == evidence and successful(evidence["attempt"])
+                and evidence["attempt"]["channel"] == "ci" and evidence["attempt"]["source"] == evidence["source"]
+                and evidence["source"]["commit"] == os.environ["GITHUB_SHA"] and not evidence["source"]["dirty"])
     require(load(site / "data/manifest.json")["publicationId"] == evidence["content"]["publicationId"])
     require(executable.is_absolute() and executable.is_file())
     env = dict(os.environ, WORLDGOV_BROWSER_ENGINEERING="1", WORLDGOV_BROWSER_CANONICAL_PAGES="1")
     require(not env.get("WORLDGOV_BROWSER_SCALE_DATA"))
     digest = hashlib.sha256(encode(evidence)).hexdigest()
-    result = subprocess.run(["node", "scripts/Test-InstitutionalPortal.mjs", site, executable],
-                            env=env, timeout=600)
-    record_receipt("browser.json", dict(digest=digest, time=now(), passed=result.returncode == 0))
-    return result.returncode
+    def probe():
+        result = subprocess.run(["node", "scripts/Test-InstitutionalPortal.mjs", site, executable],
+                                env=env, timeout=300, stdout=subprocess.PIPE)
+        print(result.stdout.decode(errors="replace"), flush=True)
+        result.check_returncode()
+        checks = json.loads(result.stdout.splitlines()[-1], object_pairs_hook=unique)
+        validate(wire.browser_checks, checks)
+        require(checks["errors"] == 0 and checks["assets"] > 0 and checks["sizes"]
+                and checks["locales"] == ["en-US", "da-DK"])
+        return checks
+
+    # Invalidate prior success even on timeout or a failed final rehearsal.
+    record_receipt("browser.json", dict(digest=digest, time=now(), passed=False))
+    checks = probe()
+    if finalize:
+        checks["artifact"] = measure_site(site)
+    observation = dict(time=now(), passed=True, checks=checks)
+    if finalize:
+        evidence["browser"] = observation
+        validate(wire.schema, evidence)
+        target = site / "data/engineering-v1.json"
+        save(target, evidence)
+        for suffix in (".br", ".gz"):
+            plain(target.with_name(target.name + suffix)).unlink(missing_ok=True)
+        try:
+            require(probe()["version"] == checks["version"] and measure_site(site) == checks["artifact"])
+            require(load(target) == evidence and snapshot()[0] == evidence["source"])
+        except Exception:
+            evidence["browser"] = dict(time=now(), passed=False)
+            save(target, evidence)
+            raise
+    record_receipt("browser.json", dict(digest=digest, **observation))
+    return 0
 
 
 def receipt(file):
@@ -342,6 +670,13 @@ def generate(data, receipts=False, ci=False):
     result = dict(format=1, source=source, browser=None, measured=manifest["generatedAt"][:19] + "Z",
                   mcp=mcp, manifestVersion=manifest["schemaVersion"], historyVersion=history and history["schemaVersion"],
                   content=content, attempt=attempt, previous=previous, **inventory(files), **reviewed())
+    actions = [item for path, data in files.items() if path.startswith(".github/workflows/") and path.endswith(".yml")
+               for item in re.findall(rb"(?m)^\s*(?:-\s*)?uses:\s+([^\s#]+)", data)]
+    actions = [item for item in actions if not item.startswith(b"./")]
+    result.update(actionReferences=len(actions), pinnedActions=sum(bool(re.search(rb"@[0-9a-f]{40}$", a)) for a in actions))
+    if ci and os.getenv("ENGINEERING_PAGES") == "1":
+        require(os.getenv("GITHUB_REPOSITORY") == "Razorsixfive/World.GOV")
+        result.update(pagesRun=os.environ["GITHUB_RUN_ID"], pagesAttempt=os.environ["GITHUB_RUN_ATTEMPT"])
     if ci:
         require(receipts and attempt["channel"] == "ci" and successful(attempt) and attempt["source"] == source
                 and not source["dirty"] and source["commit"] == os.getenv("GITHUB_SHA")
@@ -357,16 +692,38 @@ def generate(data, receipts=False, ci=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--benchmark", choices=["minimal", "large"])
+    parser.add_argument("--seed", type=int, default=682)
+    parser.add_argument("--report")
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--inventory", help="print a review candidate for a trusted full commit SHA")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--without-coverage", action="store_true", help="local verification only")
     parser.add_argument("--ci", action="store_true")
     parser.add_argument("--receipts", action="store_true")
     parser.add_argument("--browser", type=Path)
+    parser.add_argument("--finalize-site", type=Path)
     parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args()
+    if args.without_coverage and (not args.verify or args.ci):
+        parser.error("--without-coverage requires local --verify")
+    if args.benchmark:
+        print(json.dumps(benchmark_candidate(args.benchmark, args.seed, args.report), indent=2))
+        raise SystemExit(0)
+    if args.audit:
+        source, files = snapshot()
+        print(json.dumps(inventory(files, source)["languages"], indent=2))
+        raise SystemExit(0)
+    if args.inventory:
+        print(json.dumps(reconstruct(args.inventory), indent=2))
+        raise SystemExit(0)
     if args.browser:
+        if args.finalize_site:
+            require(args.finalize_site in [Path(".artifacts/web/wwwroot"), Path(".artifacts/engineering-site/wwwroot")])
+            raise SystemExit(check_browser(args.browser, args.finalize_site, True))
         raise SystemExit(check_browser(args.browser))
     if args.verify:
-        verify(args.ci)
+        verify(args.ci, args.without_coverage)
     else:
         require(args.data == DATA or (args.data.parent == Path(".artifacts") and re.fullmatch("[A-Za-z0-9_-]+", args.data.name)))
         evidence = generate(args.data, args.receipts, args.ci)

@@ -1,5 +1,9 @@
 # Revision 6.10 intake · Community Submission and Editorial Workflow
 
+The [6.8.2 inventory audit](revision-6.8.2-implementation.md#inventory-refinement-within-682) reconciled 22,957 production and 10,669 test lines across 247 files. Release, 441 solution tests, 28 Python tests, authored validation, development smoke and bilingual Chromium preview passed locally. Preserve checkout-2 categories, the private file ledger, the legacy measurement boundary and separate staged-site totals. Use an empty target directory. No phase change.
+
+14 December 2026 · [Revision 6.8.2 dashboard](revision-6.8.2-implementation.md) · [ADR 041](../architecture/ADR-041-engineering-observations.md). Maintenance on the existing 6.9 line. Local Windows verification passed with 441 tests, scoped coverage and bilingual Chromium Pages rehearsal. Retain the 6.9 obligation register and phase numbering. No hosted result. Preserve Engineering and Studio sidecars, source identity checks, independent deployment evidence and the final two-pass browser gate. Repeat on the selected clean checkout. Keep private receipts out of proposals and production. Revision 6.10 remains planning only.
+
 Planning only. Await implementation authorization. Read [master §17](revision-6.0.md#17-revision-610--community-submission-and-editorial-workflow), [6.9 verification](revision-6.9-implementation.md), [obligations](revision-6-tracker.md#69-obligation-review--14-december-2026), [ADR 040](../architecture/ADR-040-content-studio.md) and the [proposal contract](../content-studio.md).
 
 Reconcile all three roots, actual remotes, authority, protected branches, workflow permissions, reviewers, rights, security contact and current selection first. Preserve fallback ownership. No Content destination was configured locally. Do not infer repository existence, issue availability or approval from a URL.

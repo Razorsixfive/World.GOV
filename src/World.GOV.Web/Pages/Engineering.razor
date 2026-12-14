@@ -16,8 +16,32 @@
         }
         else if (evidence is { } current)
         {
+            var latest = current.Attempt;
+            var fresh = latest?.Source == current.Source ? latest : null;
+            var production = current.Languages.Sum(l => l.Production);
+            var tests = current.Languages.Sum(l => l.Tests);
+            <div class="engineering-metrics">
+                @if (fresh is { Suites.Length: > 0 })
+                {
+                    <div>@E("Tests passed")<strong>@Number(fresh.Suites.Sum(s => s.Passed))</strong></div>
+                    <div>@E("Tests failed")<strong>@Number(fresh.Suites.Sum(s => s.Failed))</strong></div>
+                }
+                <div>@E("Production lines")<strong>@Number(production)</strong></div>
+                <div>@E("Test lines")<strong>@Number(tests)</strong></div>
+                <div>@E("Projects")<strong>@current.Projects.Length</strong></div>
+                @if (fresh?.Coverage is { } measurement)
+                {
+                    <div>@E("Line coverage")<strong>@Rate(measurement.Covered, measurement.Lines)</strong></div>
+                }
+            </div>
             <p class="eyebrow">World.GOV · @E("Development revision") @current.Source.Revision · @current.Measured</p>
             <dl>
+                <dt>@E("Verification context")</dt><dd>@ContextLabel(fresh)</dd>
+                <dt>@E("Source match")</dt><dd>@E(latest is null ? "Pending verification" : fresh is null ? "Outdated" : "Verified")</dd>
+                <dt>@T("Release build")</dt><dd>@Stage(fresh?.Build, fresh)</dd>
+                <dt>@T("Solution tests")</dt><dd>@Stage(fresh?.Tests, fresh)</dd>
+                <dt>@E("Authored catalog validation")</dt><dd>@Stage(fresh?.Validation, fresh)</dd>
+                <dt>@E("Coverage measurement")</dt><dd>@(fresh?.Coverage is null ? E("No coverage for this source") : E("Measured"))</dd>
                 <dt>@E("Build source")</dt><dd>@Identity(current.Source)</dd>
                 <dt>@E("Publication")</dt><dd><code>@current.Content.PublicationId</code></dd>
                 <dt>@E("Latest attempt")</dt><dd role="status">@Status(current)</dd>
@@ -39,8 +63,39 @@
                         else { @Unknown }
                     </dd>
                 }
-                <dt>@E("Browser verification")</dt><dd>@Outcome(current.Browser?.Passed) @current.Browser?.Time</dd>
-                <dt>@E("Deployment and coverage")</dt><dd>@Unknown</dd>
+                <dt>@E("Browser verification")</dt><dd>@(current.Browser is null ? E("No browser result for this publication") : Outcome(current.Browser?.Passed)) @current.Browser?.Time</dd>
+                @if (current.Browser?.Checks is { } browser)
+                {
+                    <dt>@E("Keyboard, navigation and accessibility tree")</dt>
+                    <dd>@browser.Engine @browser.Version · @browser.Route · @string.Join(", ", browser.Locales)
+                        <br />@string.Join(", ", browser.Sizes)
+                        <br />@E("Static URLs / JavaScript errors") @browser.Assets / @browser.Errors</dd>
+                }
+                @if (current.Browser?.Checks?.Artifact is { } artifact)
+                {
+                    <dt>@E("Staged static site")</dt>
+                    <dd>@Size(artifact.Bytes) · @Number(artifact.Files) @E("files")<br />@E("Excludes compression copies and this dashboard response.")</dd>
+                }
+                <dt>GitHub Pages</dt>
+                <dd>
+                    @if (current.PagesRun is { } id)
+                    {
+                        <a href="@Workflow(id, current.PagesAttempt!)">@E("Candidate generated · check upload and deployment outcome")</a>
+                    }
+                    else { @E(latest?.Channel == "local" ? "Not applicable" : "Deployment evidence unavailable") }
+                </dd>
+                @if (current.Deployment is { } observation)
+                {
+                    <dt>@E("Archived deployment")</dt>
+                    <dd><a href="@Workflow(observation.Run, observation.Attempt)">@E(observation.Outcome switch {
+                        "failure" => "Deployment failed", "success" => "Deployment succeeded", _ => "Deployment cancelled" })</a>
+                        · @observation.Time · @observation.Environment<br />
+                        <code>@observation.Commit · @observation.PublicationId</code></dd>
+                }
+                @if (current.PinnedActions is long pins)
+                {
+                    <dt>@E("Workflow references pinned by SHA")</dt><dd>@pins / @current.ActionReferences</dd>
+                }
             </dl>
         }
         else
@@ -59,43 +114,120 @@
             @if (data.Attempt is null) { <p>@E("Pending verification")</p> }
             @foreach (var run in new[] { data.Attempt, data.Previous }.OfType<RunEvidence>())
             {
-                <h3>@run.Source.Revision · @E(run.Channel) · @(run.Build is null ? Unknown : E(run.Passed ? "Verified" : "Failed"))</h3>
+                <h3>@run.Source.Revision · @E(run.Channel) · @RunStatus(run)</h3>
+                <details>
+                <summary>@E("Environment, suites and coverage")</summary>
                 <p>@Identity(run.Source)</p>
-                <p>@run.Time · @run.Os · SDK @run.Sdk · .NET @run.Runtime</p>
+                <p>@run.Time · @run.Os · SDK @run.Sdk</p>
+                @if (run.Environment is { } host)
+                {
+                    <p>@(host.Target ?? Unknown) · @host.Arch · @E("Logical processors") @Value(host.Processors)
+                        <br />@E("Build runtime") @(host.BuildRuntime ?? Unknown) · @E("Test runtimes")
+                        @(host.TestRuntimes.Length == 0 ? Unknown : string.Join(", ", host.TestRuntimes))</p>
+                }
+                else if (run.Runtime is not null) { <p>@E("Legacy CLI host") @run.Runtime</p> }
+                @if (run.Coverage is { } coverage)
+                {
+                    <h3>@E("Line and branch coverage")</h3>
+                    <p>@E("Loaded production assemblies in test hosts · child processes excluded")</p>
+                    <dl>
+                        <dt>@E("Total")</dt><dd>@Summary(coverage)</dd>
+                        @foreach (var row in coverage.Projects)
+                        {
+                            <dt>@row.Name</dt><dd>@Summary(row)</dd>
+                        }
+                    </dl>
+                }
                 <dl>
-                    <dt>@T("Release build")</dt><dd>@Outcome(run.Build) · @E("Warnings") @Value(run.Warnings) · @E("Errors") @Value(run.Errors)</dd>
-                    <dt>@T("Solution tests")</dt><dd>@Outcome(run.Tests)</dd>
+                    <dt>@T("Release build")</dt><dd>@Stage(run.Build, run) · @E("Warnings") @Value(run.Warnings) · @E("Errors") @Value(run.Errors)</dd>
+                    <dt>@T("Solution tests")</dt><dd>@Stage(run.Tests, run)</dd>
                     @foreach (var suite in run.Suites)
                     {
                         <dt>@suite.Name</dt><dd>@Results(suite)
                         @if (suite.Mcp is long count) { <br />@E("MCP process tests passed") @count }
                         </dd>
                     }
-                    <dt>@E("Authored catalog validation")</dt><dd>@Outcome(run.Validation)</dd>
+                    <dt>@E("Authored catalog validation")</dt><dd>@Stage(run.Validation, run)</dd>
                 </dl>
+                </details>
             }
             <p>@T("Tests cover schemas, deterministic replay, isolated drafts and analyzer behavior. Fictional GOV findings cannot turn a failed build into a pass.")</p>
         </section>
         <section class="panel">
             <h2>World.GOV · @data.Projects.Length @E("projects")</h2>
+            @{ var totalLines = data.Languages.Sum(l => l.Total); }
+            <h3>@E("Source by language") · @Number(totalLines) @E("Lines")</h3>
+            <p class="source-legend">
+                <span><i class="source-production"></i>@E("Production lines") @Number(data.Languages.Sum(l => l.Production))</span>
+                <span><i class="source-tests"></i>@E("Test lines") @Number(data.Languages.Sum(l => l.Tests))</span>
+            </p>
+            <p>@E("Each bar spans all production and test lines.")</p>
+            @if (data.Repository is null) { <p>@E("Legacy scope includes tooling. File counts were not recorded.")</p> }
+            <ul class="source-list">
+            @foreach (var lang in data.Languages.OrderByDescending(l => l.Total))
+            {
+                <li data-language="@lang.Language">
+                    <div class="source-heading">
+                        <strong>@Language(lang.Language)</strong>
+                        <span>@E("Total") @Number(lang.Total) · <b>@Rate(lang.Total, totalLines)</b></span>
+                    </div>
+                    <div class="source-bar" aria-hidden="true">
+                        <i class="source-production" style="@Width(lang.Production, totalLines)"></i>
+                        <i class="source-tests" style="@Width(lang.Tests, totalLines)"></i>
+                    </div>
+                    <div class="source-values">
+                        <span>@E("Production lines") @Number(lang.Production)</span>
+                        <span>@E("Test lines") @Number(lang.Tests)</span>
+                        @if (lang.Files is long files) { <span>@Number(files) @E("files")</span> }
+                    </div>
+                </li>
+            }
+            </ul>
+            @if (data.Repository is { } repo)
+            {
+                <h3>@E("Repository inventory") · @Number(repo.Groups.Sum(g => g.Files)) @E("files") · @Size(repo.Groups.Sum(g => g.Bytes))</h3>
+                <p>@E("World.GOV checkout only. Each file belongs to one category.")</p>
+                <details>
+                    <summary>@E("Categories and file types")</summary>
+                    <dl>
+                    @foreach (var group in repo.Groups.GroupBy(g => g.Category))
+                    {
+                        <dt>@Category(group.Key)</dt>
+                        <dd>
+                            <strong>@Number(group.Sum(g => g.Files)) @E("files") · @Size(group.Sum(g => g.Bytes))</strong>
+                            @foreach (var entry in group)
+                            {
+                                <div>@Language(entry.Kind) · @Number(entry.Files) @E("files") · @Size(entry.Bytes)
+                                    @if (entry.Lines is long lines) { <span> · @Number(lines) @E("Lines")</span> }
+                                </div>
+                            }
+                        </dd>
+                    }
+                    </dl>
+                </details>
+                <p>@E("Production lines / test lines")</p>
+                <dl>
+                    <dt>@E("Solution projects")</dt>
+                    <dd>@Number(data.Projects.Where(p => !p.Test).Sum(p => p.Lines)) / @Number(data.Projects.Where(p => p.Test).Sum(p => p.Lines))</dd>
+                    <dt>@E("Shared source outside projects")</dt>
+                    <dd>@Number(repo.Shared.Production) / @Number(repo.Shared.Tests)</dd>
+                </dl>
+            }
             <dl>
-                <dt>@E("Production lines / test lines")</dt><dd>@data.Languages.Sum(l => l.Production) / @data.Languages.Sum(l => l.Tests)</dd>
-                @foreach (var lang in data.Languages)
-                {
-                    <dt>@(lang.Language == "CSharp" ? "C#" : lang.Language)</dt><dd>@lang.Production / @lang.Tests</dd>
-                }
-                <dt>@T("Documentation")</dt><dd>@T("{0} Markdown bytes · {1} architecture decisions", data.Documentation, data.Decisions)</dd>
+                <dt>@T("Documentation")</dt><dd>Markdown · docs · @Size(data.Documentation) · ADR @Number(data.Decisions)</dd>
                 <dt>@E("Schemas")</dt><dd>@data.Schemas</dd>
                 <dt>@T("MCP tools")</dt><dd>@(data.Mcp is { } tools ? T("{0} by default · {1} more with draft staging", tools[0], tools[1]) : Unknown)</dd>
                 <dt>@T("Public contracts")</dt><dd>Manifest v@(data.ManifestVersion) · History API @Value(data.HistoryVersion) · editorial-v1 · @E("Incident schemas") @string.Join(", ", data.Content.Schemas)</dd>
             </dl>
+            <h3>World.GOV.Content</h3>
+            <p>@E("Independent editorial repository") · @(data.Content.ExternalVersion ?? E("Not selected"))</p>
             <h3>World.GOV.Experiments</h3>
             @if (data.Research is { } lab)
             {
                 <p>@lab.Date · <code>@lab.Commit</code> · @E("Production lines / test lines") @lab.SourceLines / @lab.TestLines</p>
                 <p>@E("Definitions / verified / published / replays") @lab.Definitions / @lab.Verified / @lab.Published / @lab.Replays · @E("Simulation contracts") @string.Join(", ", lab.Contracts)</p>
             }
-            else { <p>@Unknown</p> }
+            else { <p>@E("Laboratory planned · no research selected")</p> }
         </section>
         var content = data.Content;
         <section class="panel">
@@ -140,7 +272,7 @@
         @foreach (var project in evidence?.Projects ?? [])
         {
             <details>
-                <summary><code>@project.Name</code> · @T("{0} lines", project.Lines)</summary>
+                <summary><code>@project.Name</code> · @T("{0} lines", Number(project.Lines))</summary>
                 <p>@(Roles.TryGetValue(project.Name, out var role) ? T(role) : E("Responsibility awaiting review"))</p>
                 <p>@T("Direct references") · <code>@(project.References.Length == 0 ? T("None") : string.Join(", ", project.References))</code></p>
                 <a href="@Source(project.Path)">@T("Project file")</a>
@@ -159,9 +291,11 @@
                 <h3>@b.Profile · @E("Seed") @b.Seed · @b.Date</h3>
                 <p>@b.Revision · <code>@b.Commit</code> · @b.Os · SDK @b.Sdk · .NET @b.Runtime</p>
                 <p>@E("Countries / incidents") @b.Countries / @b.Incidents · @E("Relationships / files") @Value(b.Relationships) / @Value(b.Files)</p>
+                @if (b.Fingerprint is not null) { <p>@E("Modified worktree") <code>@b.Fingerprint</code></p> }
+                @if (b.Arch is not null) { <p>@b.Arch · @E("Logical processors") @b.Processors</p> }
                 @foreach (var pass in b.Passes)
                 {
-                    <p>@E("Load / export (ms)") @Value(pass.LoadMs) / @pass.ExportMs · @E("Publication / peak memory (bytes)") @pass.Bytes / @pass.Peak</p>
+                    <p>@E(ReferenceEquals(pass, b.Passes[0]) ? "First pass" : "Warm pass") · @E("Load / export (ms)") @Value(pass.LoadMs) / @pass.ExportMs · @E("Publication / peak memory") @Size(pass.Bytes) / @Size(pass.Peak)</p>
                 }
                 <a href="@Report(b.Report)">@T("Measurement method and results")</a>
             }
@@ -171,10 +305,29 @@
         </section>
         <section class="panel">
             <h2>@E("Verification history")</h2>
+            @if (archiveData.Observations is { Length: > 0 } points)
+            {
+                <h3>@E("Reconstructed Git inventories")</h3>
+                <p>@E("Legacy method includes tooling and omits HTML. Compare these snapshots only with each other.")</p>
+                @foreach (var point in points)
+                {
+                    <p>@(point.Time ?? point.Date) · <a href="@($"{Repository}/tree/{point.Commit}")">@point.Revision · @(point.Commit[..9])</a>
+                        <br />@E("Production lines / test lines") @Number(point.Production) / @Number(point.Tests) · @point.Projects @E("projects")
+                        · ADR @point.Decisions · @E("Schemas") @point.Schemas
+                        @if (point.Fingerprint is not null) { <br />@E("Modified worktree") @point.Fingerprint }
+                        @if (point.Mcp is { } pair) { <br />@T("MCP tools") @string.Join(" + ", pair) }
+                        @if (point.Profile is not null) { <span><br />@point.Profile · @E("Incidents / sources") @Value(point.Incidents) / @Value(point.Sources)</span> }
+                        @if (point.Coverage is { } observed) { <br />@Summary(observed) }
+                        <meter aria-hidden="true" min="0" max="@Math.Max(1, points.Max(x => x.Production + x.Tests))" value="@(point.Production + point.Tests)"></meter>
+                    </p>
+                }
+            }
             @foreach (var h in archiveData.History)
             {
                 <h3>@(h.Channel == "local" ? T("Archived local verification") : E("Archived CI verification")) · @h.Revision</h3>
-                <p>@h.Date · @h.Os · SDK @h.Sdk · .NET @h.Runtime</p>
+                @if (h.Fingerprint is not null) { <p>@E("Modified worktree") <code>@h.Fingerprint</code></p> }
+                @if (h.Validation.HasValue) { <p>@E("Authored catalog validation") · @Outcome(h.Validation)</p> }
+                <p>@(h.Time ?? h.Date) · @h.Os · SDK @h.Sdk · .NET @h.Runtime</p>
                 <a href="@($"{Repository}/tree/{h.Commit}")"><code>@h.Commit</code></a>
                 <p>@T("Release build") · @E("Warnings") @h.Warnings · @E("Errors") @h.Errors</p>
                 @foreach (var suite in h.Suites) { <p>@suite.Name · @Results(suite)</p> }
@@ -204,8 +357,51 @@
         evidence = result;
     }
 
-    private string Unknown => E("Unavailable");
-    private string Value(long? value) => value?.ToString() ?? Unknown;
+    private System.Globalization.CultureInfo Culture =>
+        System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale == "da-DK" ? "da-DK" : "en-US");
+    private string Number(long value) => value.ToString("N0", Culture);
+    private string Size(long bytes)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        decimal size = bytes;
+        var unit = 0;
+        while (size >= 1024 && unit < units.Length - 1) { size /= 1024; unit++; }
+        return size.ToString(unit == 0 ? "N0" : "N1", Culture) + " " + units[unit];
+    }
+    private static string Width(long count, long total) => total == 0 ? "width:0" :
+        FormattableString.Invariant($"width:{100m * count / total:0.######}%");
+    private string ContextLabel(RunEvidence? run) => run switch
+    {
+        { Passed: true, Channel: "ci" } => E("CI-verified source"),
+        { Passed: true } => E("Locally verified source"),
+        { Channel: "ci" } => E("CI candidate"),
+        _ => E("Local development preview")
+    };
+    private string Language(string kind) => kind switch
+    {
+        "CSharp" => "C#", "FSharp" => "F#", "Other" => E("Other"), "Text" => E("Text"), _ => kind
+    };
+    private string Category(string kind) => kind switch
+    {
+        "Production" => E("Production source"), "Tests" => E("Test source"),
+        "Automation" => E("Build and automation"), "Projects" => E("Project definitions"),
+        "Contracts" => E("Data contracts"), "Configuration" => E("Configuration"),
+        "Documentation" => T("Documentation"), "Historical" => E("Historical content"),
+        "Simulation" => E("Simulation data"), "Assets" => E("Static assets"),
+        "Examples" => E("Examples and templates"), "Generated" => E("Generated files"),
+        "Dependencies" => E("Dependencies"), _ => E("Other")
+    };
+    private string Unknown => E("Evidence unavailable");
+    private static string Workflow(string run, string attempt) => $"{Repository}/actions/runs/{run}/attempts/{attempt}";
+    private string Rate(long value, long total) => total == 0 ? E("Not applicable") :
+        (100m * value / total).ToString("0.0", Culture) + "%";
+    private string Summary(Counts row) =>
+        $"{E("Lines")} {Number(row.Covered)}/{Number(row.Lines)} ({Rate(row.Covered, row.Lines)}) · {E("Branches")} {Number(row.Taken)}/{Number(row.Branches)} ({Rate(row.Taken, row.Branches)})";
+    private string Stage(bool? value, RunEvidence? run) => value.HasValue ? Outcome(value) :
+        E(run?.Build == false ? "Not applicable" : "Pending verification");
+    private string RunStatus(RunEvidence run) => E(run.Passed ? "Verified" :
+        run.Build == false || run.Tests == false || run.Validation == false ? "Failed" : "Pending verification");
+    private string Value(long? value) => value is long count ? Number(count) : Unknown;
     private string Outcome(bool? value) => value is null ? Unknown : E(value.Value ? "Passed" : "Failed");
     private string Results(SuiteEvidence suite) => T("{0} passed · {1} failed · {2} skipped", suite.Passed, suite.Failed, suite.Skipped);
     private string Identity(SourceIdentity source) => source.Dirty
@@ -215,7 +411,7 @@
     {
         if (data.Browser is { Passed: false }) return E("Failed");
         if (data.Attempt is not { Build: not null } run) return E("Pending verification");
-        var status = E(run.Passed ? "Verified" : "Failed");
+        var status = RunStatus(run);
         return run.Source == data.Source ? status : status + " · " + E("Outdated") + " · " + E("Pending verification");
     }
     private string Source(string file) => $"{Repository}/blob/{evidence?.Source.Commit ?? "main"}/{file}";

@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      publication: ${{ steps.candidate.outputs.publication }}
     permissions:
       contents: read
       pages: read
@@ -74,7 +76,12 @@ jobs:
           dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded --engineering v1 "${STATE_ARGS[@]}"
 
       - name: Bind verification to the exported publication
-        run: python3 -B scripts/engineering.py --receipts --ci
+        id: candidate
+        env:
+          ENGINEERING_PAGES: '1'
+        run: |
+          python3 -B scripts/engineering.py --receipts --ci
+          echo "publication=$(jq -er .content.publicationId src/World.GOV.Web/wwwroot/data/engineering-v1.json)" >> "$GITHUB_OUTPUT"
 
       - name: Publish Blazor WebAssembly
         shell: bash
@@ -94,6 +101,11 @@ jobs:
           rm -f -- "$SITE_ROOT/index.html.br" "$SITE_ROOT/index.html.gz"
           cp "$SITE_ROOT/index.html" "$SITE_ROOT/404.html"
           echo "SITE_ROOT=$SITE_ROOT" >> "$GITHUB_ENV"
+
+
+      - name: Verify candidate and finalized Engineering dashboard
+        timeout-minutes: 13
+        run: bash scripts/verify-engineering-browser.sh .artifacts/web/wwwroot
 
       - name: Verify the complete canonical projection in the final Pages artifact
         shell: bash
@@ -123,3 +135,17 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Record completed Pages action independently of the artifact
+        if: always() && steps.deployment.outcome != 'skipped'
+        env:
+          PUBLICATION: ${{ needs.build.outputs.publication }}
+          OUTCOME: ${{ steps.deployment.outcome }}
+        run: |
+          [[ "$PUBLICATION" =~ ^[0-9a-f]{64}$ ]]
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" \
+            --arg publicationId "$PUBLICATION" --arg run "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg time "$(date -u +%FT%TZ)" \
+            --arg outcome "$OUTCOME" \
+            '{$repository,$commit,$publicationId,$run,$attempt,environment:"github-pages",$time,$outcome}' \
+            | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"

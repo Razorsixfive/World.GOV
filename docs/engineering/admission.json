@@ -2,6 +2,10 @@
   "format": 1,
   "records": {
     "verification-5.16.json": "6803ff22d559b9a09277340cc17cde2abd7c320691cdbc5907fd638f1c7ab063",
-    "benchmark-5.16.json": "e5efc34450925241e184afb152968b6c7a0eec01c86b7f6c16a0b1c243348301"
+    "benchmark-5.16.json": "e5efc34450925241e184afb152968b6c7a0eec01c86b7f6c16a0b1c243348301",
+    "inventory-6.8.json": "45a939ae05e0e2472dea266892b981eac5ad9aa10d018462a4c44f7cf2e8b437",
+    "inventory-6.8.1.json": "a334ea59c929dc6f120444eccbe3a470acb45c543f46c67cd2c76468a646396d",
+    "inventory-6.9.json": "dc161448281269d122cf2a3f9ff10b41c608fe269ac1723d1554bf36b8344f60",
+    "verification-6.8.1.json": "ab0543c0d8a69d5b6afd619041ca280740eab6af30d7e619ae631b282e4782b1"
   }
 }

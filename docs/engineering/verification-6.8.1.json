@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "revision": "6.8.1",
+  "commit": "29fa3331602e5ff836a03ead995ce3b237220f80",
+  "date": "2026-12-14",
+  "os": "Windows",
+  "runtime": "10.0.15",
+  "sdk": "10.0.404",
+  "report": "6.8.1",
+  "channel": "local",
+  "warnings": 0,
+  "errors": 0,
+  "suites": [
+    {
+      "name": "World.GOV.Analyzers.Tests",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "mcp": null
+    },
+    {
+      "name": "World.GOV.Tests",
+      "passed": 410,
+      "failed": 0,
+      "skipped": 0,
+      "mcp": 16
+    }
+  ],
+  "time": "2026-12-14T07:46:53Z",
+  "validation": true,
+  "fingerprint": "b8af1b46b9ec6088d989d6428a06d19831b3e5cb0e102dbdbd66b94dd36829e9"
+}

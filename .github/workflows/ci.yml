@@ -42,3 +42,14 @@ jobs:
 
       - name: Publish static web app
         run: dotnet publish src/World.GOV.Web/World.GOV.Web.csproj --configuration Release --no-restore --output .artifacts/web
+
+      - name: Rehearse Pages base and fallback
+        run: |
+          cd .artifacts/web/wwwroot
+          sed -i 's#<base href="/" />#<base href="/World.GOV/" />#' index.html
+          rm -f -- index.html.br index.html.gz
+          cp index.html 404.html
+
+      - name: Verify candidate and finalized Engineering dashboard
+        timeout-minutes: 13
+        run: bash scripts/verify-engineering-browser.sh .artifacts/web/wwwroot
