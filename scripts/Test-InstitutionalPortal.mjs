@@ -1493,6 +1493,12 @@ async function check() {
             if (route.startsWith("registry")) await waitFor(mapReady);
             if (route === "history/state?country=DK") await waitFor("document.querySelector('.historical-entry')");
             await checkWidths(route, locale);
+            if (route === "government/executive") {
+                const title = locale === "da-DK" ? "Øverste diktator" : "Supreme Dictator";
+                const privilege = title + ": ∞ GOV Credits · Razorsixfive";
+                audit(await evaluate(`document.querySelector("main").textContent.includes(${JSON.stringify(privilege)})`),
+                    "Missing constitutional credits in " + locale);
+            }
             if (route === historyRoutes[2]) {
                 const heading = locale === "da-DK" ? "Historiske oplysninger for 1849-06-05" : "Historical state at 1849-06-05";
                 const leader = locale === "da-DK" ? "Frederik 7." : "Frederik VII";

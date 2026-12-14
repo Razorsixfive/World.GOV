@@ -1,5 +1,7 @@
 # Community submissions
 
+Participation is voluntary. No identity claim or balance influences review. [GOV Credits](contributor-credits.md) are in private rehearsal only. Do not send account details, keys or reward claims with a submission.
+
 ## Send one proposal
 
 1. Check open and closed issues for the same ID, title or source. Use [Content Studio](content-studio.md) in English or Danish, or write plain text. Downloading, saving and MCP staging leave a **draft** on your device.

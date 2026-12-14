@@ -24,7 +24,19 @@ public sealed partial class DraftCatalog
 
     public SubmissionReview InspectSubmission(string publication, ReadOnlySpan<byte> proposal,
         string? trustedJournalPath = null, CancellationToken token = default)
+        => InspectSubmission(publication, proposal, trustedJournalPath, token, out _);
+
+    public CreditBasis InspectCreditBasis(string publication, ReadOnlySpan<byte> proposal,
+        string trustedJournalPath, CancellationToken token = default)
     {
+        InspectSubmission(publication, proposal, trustedJournalPath, token, out var basis);
+        return basis ?? throw new InvalidDataException("A current reviewed inclusion is required.");
+    }
+
+    private SubmissionReview InspectSubmission(string publication, ReadOnlySpan<byte> proposal,
+        string? trustedJournalPath, CancellationToken token, out CreditBasis? basis)
+    {
+        basis = null;
         token.ThrowIfCancellationRequested();
         if (publication.Length != 64 || publication.Any(c => !char.IsAsciiHexDigitLower(c)) ||
             proposal.Length is 0 or > StudioDraft.Limit || _authored.IsFixture ||
@@ -84,7 +96,7 @@ public sealed partial class DraftCatalog
             duplicate, findings, reviews, complete ? "validated" : "assembly-required", "");
         review = review with { Head = Digest(new { format = 1, review }) };
         if (trustedJournalPath != null)
-            review = Replay(review, ContentProfiles.Input(trustedJournalPath, token));
+            review = Replay(review, ContentProfiles.Input(trustedJournalPath, token), out basis);
         if (!IsCurrent(token)) throw new InvalidDataException("Restage against the current base.");
         token.ThrowIfCancellationRequested();
         return review;
@@ -93,8 +105,9 @@ public sealed partial class DraftCatalog
     private static string Digest<T>(T value) =>
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value, ReviewJson)));
 
-    private static SubmissionReview Replay(SubmissionReview review, byte[] journal)
+    private static SubmissionReview Replay(SubmissionReview review, byte[] journal, out CreditBasis? basis)
     {
+        basis = null;
         var rows = JsonSerializer.Deserialize<Decision[]>(journal, ReviewJson);
         if (rows is not { Length: > 0 and <= 12 }) throw new InvalidDataException("Invalid journal size.");
         var reviewers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -120,6 +133,10 @@ public sealed partial class DraftCatalog
                 ("included" or "published", "revert") when IsHash(row.Evidence, 40) => "reverted",
                 _ => throw new InvalidDataException("Unsupported review transition.")
             };
+            if (next == "included")
+                basis = new(review.Owner, review.Kind, review.Id, review.Sha256, review.DuplicateKey,
+                    review.Head, row.Evidence);
+            if (next == "reverted") basis = null;
             review = review with { Status = next, Head = Digest(row) };
         }
         return review;

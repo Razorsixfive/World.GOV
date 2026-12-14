@@ -102,6 +102,7 @@ public sealed partial class EditorialSelectionTests
         Step("history", "historian");
         Assert.Throws<InvalidDataException>(() => Step("approve", "HISTORIAN"));
         Assert.Equal(expected, Step(action).Status);
+        Assert.Throws<InvalidDataException>(() => catalog.InspectCreditBasis(Publication, input, path));
         var edited = input.Append((byte)' ').ToArray();
         Assert.Equal(current.DuplicateKey, catalog.InspectSubmission(Publication, edited).DuplicateKey);
         Assert.Throws<InvalidDataException>(() => catalog.InspectSubmission(Publication, edited, path));
@@ -109,9 +110,14 @@ public sealed partial class EditorialSelectionTests
         if (action == "approve")
         {
             Assert.Throws<InvalidDataException>(() => Step("publish"));
+            var basis = new CreditBasis(current.Owner, current.Kind, current.Id, current.Sha256,
+                current.DuplicateKey, current.Head, commit);
             Assert.Equal("included", Step("include", proof: commit).Status);
+            Assert.Equal(basis, catalog.InspectCreditBasis(Publication, input, path));
             Assert.Equal("published", Step("publish", proof: new string('b', 64)).Status);
+            Assert.Equal(basis, catalog.InspectCreditBasis(Publication, input, path));
             Assert.Equal("reverted", Step("revert", proof: new string('d', 40)).Status);
+            Assert.Throws<InvalidDataException>(() => catalog.InspectCreditBasis(Publication, input, path));
             Assert.Equal(current.Head, catalog.InspectSubmission(Publication, input, path).Head);
         }
         Assert.Throws<InvalidDataException>(() => Step("include", proof: commit));

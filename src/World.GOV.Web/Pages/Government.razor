@@ -98,7 +98,9 @@ else
     }
     else if (Section == "executive")
     {
-        <section class="panel"><p class="eyebrow">@T("Office of the Supreme Dictator")</p><h2>@government.Executive.Holder</h2><ul>@foreach (var title in government.Executive.Titles) { <li>@T(title)</li> }</ul><p>@T("Dictator approval: 100%. Independently verified by the Dictator. Fixed satirical value.")</p><h3>@T("Fictional constitution")</h3><ol>@foreach (var article in government.Executive.Articles) { <li>@T(article)</li> }</ol><p>@T("This fictional office has no authority over historical sovereignty, repository security, contributor rights or the MIT license.")</p><h3>@T("Agency appointments")</h3><ul>@foreach (var agency in Data.Agencies) { <li><a href="@($"government/agencies/{agency.Id}")">@agency.Id · @T(agency.Name)</a> · @agency.Parent</li> }</ul></section>
+        <section class="panel"><p class="eyebrow">@T("Office of the Supreme Dictator")</p><h2>@government.Executive.Holder</h2><ul>@foreach (var title in government.Executive.Titles) { <li>@T(title)</li> }</ul><p>@T("Dictator approval: 100%. Independently verified by the Dictator. Fixed satirical value.")</p><h3>@T("Fictional constitution")</h3>
+            <p><strong>@T("Supreme Dictator"): ∞ GOV Credits</strong> · @ConstitutionalCredits.DisplayName</p>
+            <ol>@foreach (var article in government.Executive.Articles) { <li>@T(article)</li> }</ol><p>@T("This fictional office has no authority over historical sovereignty, repository security, contributor rights or the MIT license.")</p><h3>@T("Agency appointments")</h3><ul>@foreach (var agency in Data.Agencies) { <li><a href="@($"government/agencies/{agency.Id}")">@agency.Id · @T(agency.Name)</a> · @agency.Parent</li> }</ul></section>
     }
     else if (Section == "agencies")
     {
