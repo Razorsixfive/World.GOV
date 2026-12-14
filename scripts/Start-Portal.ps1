@@ -2,6 +2,7 @@ param(
     [ValidateRange(1024, 65535)]
     [int]$Port = 5255,
     [switch]$NoBrowser,
+    [switch]$EngineeringReceipts,
     [switch]$GovernmentDemo,
     [string]$GovernmentState
 )
@@ -46,7 +47,7 @@ if ($portInUse) {
 
 dotnet build World.GOV.sln --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
-$exportArguments = @('export', '--output', 'src/World.GOV.Web/wwwroot/data', '--build-status', 'succeeded')
+$exportArguments = @('export', '--output', 'src/World.GOV.Web/wwwroot/data', '--build-status', 'succeeded', '--engineering', 'v1')
 if ($GovernmentDemo) {
     $GovernmentState = '.artifacts/government/demo-state.json'
     dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- government bootstrap --state $GovernmentState | Out-Null
@@ -60,6 +61,14 @@ if ($GovernmentState) {
 }
 dotnet run --project src/World.GOV.Cli --configuration Release --no-build -- @exportArguments
 if ($LASTEXITCODE -ne 0) { throw 'Content publication failed.' }
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    if ($EngineeringReceipts) {
+        python -B scripts/engineering.py --receipts
+    } else {
+        python -B scripts/engineering.py
+    }
+    if ($LASTEXITCODE -ne 0) { throw 'Engineering projection failed.' }
+}
 Write-Host "Open $portalUrl in your browser. Press Ctrl+C to stop."
 # Rebuild the web project so the static asset manifest includes files created by the export.
 dotnet run --project src/World.GOV.Web --configuration Release --no-restore --launch-profile http --urls $portalUrl

@@ -35,6 +35,10 @@ public static class ContentPacks
         if (independent != (manifest.RecordSchemas == PackManifest.Independent))
             throw new InvalidDataException("Independent DE incidents require the explicit incident 2 map and both interpretation kinds.");
         token.ThrowIfCancellationRequested();
+        catalog.Profile = "pack";
+        catalog.SelectionDigest = PackManifest.Hash(bytes);
+        catalog.ExternalVersion = manifest.Version;
+        catalog.SelectedPacks = [manifest.Id + "@" + manifest.Version];
         return new(bytes, manifest, files, catalog);
     }
 

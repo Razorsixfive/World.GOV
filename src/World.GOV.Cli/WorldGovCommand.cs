@@ -130,7 +130,7 @@ public static class WorldGovCommand
         if (ReadOption(args, "--format") is string format && !string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
             return Unknown("export format (supported: json)");
         var buildStatus = ReadOption(args, "--build-status");
-        var path = StaticSiteExporter.Export(catalog, output, buildStatus, ReadOption(args, "--government-state"));
+        var path = StaticSiteExporter.Export(catalog, output, buildStatus, ReadOption(args, "--government-state"), ReadOption(args, "--engineering") == "v1");
         Console.WriteLine($"Static site data exported to {Path.GetRelativePath(catalog.RepositoryRoot, path).Replace(Path.DirectorySeparatorChar, '/')}");
         Console.WriteLine("GOV diagnostics were exported separately; they did not affect build status.");
         return 0;

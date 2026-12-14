@@ -150,7 +150,7 @@ The deployment workflow runs on pushes to `main`. In the repository settings, se
 
 ## Engineering limits
 
-Open **Developer → Engineering** (`/engineering`) to explore project references, publication, fictional operations, MCP draft review and federation consent. The [measurement report](docs/specifications/revision-5.17-implementation.md) explains the archived local results, synthetic workload and limits. [Architecture decision](docs/architecture/ADR-029-engineering-portal.md)
+Open **Developer → Engineering** (`/engineering`) to explore project references, publication, fictional operations, MCP draft review and federation consent. The [engineering guide](docs/engineering/README.md) explains source measurements, verification, selected content and archived benchmarks. [Architecture decision](docs/architecture/ADR-039-engineering-evidence.md)
 
 Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, translations, and timeline ordering. The analyzer uses a separate local package, and MCP and federation run through separate local entry points.
 

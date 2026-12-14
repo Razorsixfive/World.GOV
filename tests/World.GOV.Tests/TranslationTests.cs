@@ -27,13 +27,13 @@ public sealed partial class ContentPipelineTests
     [Fact]
     public async Task EngineeringEscapesLabelsAndSeparatesArchivedMeasurements()
     {
-        Change("locales/da-DK.json", json => json["strings"]!["Direct references"] = "<script>bad()</script>");
+        Change("locales/da-DK.json", json => json["strings"]!["How records move"] = "<script>bad()</script>");
         var html = await RenderPortalPageAsync<Engineering>(await LoadPortalAsync(), locale: "da-DK");
         Assert.Contains("&lt;script&gt;bad()&lt;/script&gt;", html);
         Assert.DoesNotContain("<script>", html);
-        Assert.Contains("Arkiveret lokal kontrol", html);
-        Assert.Contains("Eksportm", html);
-        Assert.Equal(13, Regex.Matches(html, "<summary>").Count);
+        Assert.Contains("Teknisk dokumentation", html);
+        Assert.DoesNotContain("Arkiveret lokal kontrol", html);
+        Assert.Contains("<summary>", html);
     }
 
     [Fact]

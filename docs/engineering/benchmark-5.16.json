@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "revision": "5.16",
+  "commit": "81905037cb6b36b11a0b02d68c544bfe40bdd531",
+  "date": "2026-12-12",
+  "os": "Windows",
+  "runtime": "10.0.15",
+  "sdk": "10.0.404",
+  "report": "5.17",
+  "profile": "large",
+  "seed": 4202,
+  "countries": 200,
+  "incidents": 10000,
+  "relationships": 10950,
+  "files": 12006,
+  "passes": [
+    {
+      "loadMs": 13688,
+      "exportMs": 15354,
+      "bytes": 75639243,
+      "peak": 250933248
+    },
+    {
+      "loadMs": 8198,
+      "exportMs": 13545,
+      "bytes": 75639243,
+      "peak": 255746048
+    }
+  ]
+}

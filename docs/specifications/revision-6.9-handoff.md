@@ -2,6 +2,10 @@
 
 14 December 2026 · Planning only. Separate implementation authorization required. [Master §16](revision-6.0.md#16-revision-69--worldgov-content-studio) · [6.8 evidence](revision-6.8-implementation.md) · [ADR 038](../architecture/ADR-038-independent-incidents.md) · [Obligations](revision-6-tracker.md#68-obligation-review--14-december-2026)
 
+## Engineering boundary inherited from 6.8.1
+
+Start from [6.8.1 evidence](revision-6.8.1-implementation.md) and [ADR 039](../architecture/ADR-039-engineering-evidence.md). Treat the optional engineering sidecar as a display projection. Never use its aggregates to establish authority, approval, validation of a proposed change or permission to write. Studio proposals remain outside measurements. The exporter measures resolved owners, including external replacements, only after validation. Keep engineering locale supplements separate from pinned editorial inputs. Preserve missing-data fallback, static route isolation and the distinct evidence and publication identities. Repeat the [engineering checks](../engineering/README.md) on any future candidate. This update changes no 6.9 deliverable or later phase number.
+
 ## Establish the baseline
 
 Reconcile all three roots, worktrees, actual HEADs and raw digests with the verification report. Keep independent Content versions, prior snapshots, production safeguards, both platform chains, old profile locks, private stores and optional laboratory isolation. Repeat standalone and selected validation. Confirm the new schema is present for draft review. Recompute the review base, restart and restage on drift.

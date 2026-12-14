@@ -1,6 +1,5 @@
 @page "/engineering"
-@inject PortalDataService Data
-@using static World.GOV.Web.Services.EngineeringInventory
+@inherits PublicationPage
 
 <PageTitle>@T("Engineering") · World.GOV</PageTitle>
 <header class="page-intro">
@@ -10,22 +9,113 @@
 </header>
 <div class="engineering">
     <section class="panel">
-        <p class="eyebrow">5.16 · 2026-12-12 · Windows x64 · .NET SDK 10.0.404 · .NET 10.0.15 · 12 CPU</p>
-        <h2>@T("Archived local verification")</h2>
-        <p>@T("This snapshot predates the portal. Current build, deployment and code coverage are unknown.")</p>
-        <a href="@($"{Repository}/tree/{Commit}")"><code>@Commit</code></a>
-        <dl>
-            <dt>@T("Release build")</dt><dd>@T("Succeeded with no warnings")</dd>
-            <dt>@T("Solution tests")</dt><dd>@T("{0} passed · {1} failed · {2} skipped", Passed, Failed, Skipped)</dd>
-            <dt>@T("Reviewed incident files")</dt><dd>@T("{0} records · {1} bytes", EngineeringInventory.Incidents, IncidentBytes)</dd>
-            <dt>@T("Documentation")</dt><dd>@T("{0} Markdown bytes · {1} architecture decisions", DocumentationBytes, Decisions)</dd>
-            <dt>@T("MCP tools")</dt><dd>@T("{0} by default · {1} more with draft staging", ReadTools, DraftTools)</dd>
-        </dl>
-        <p>@T("Tests cover schemas, deterministic replay, isolated drafts and analyzer behavior. Fictional GOV findings cannot turn a failed build into a pass.")</p>
+        <h2>@E("Engineering status")</h2>
+        @if (Loading)
+        {
+            <p class="dataset-loading" role="status">@E("Loading evidence…")</p>
+        }
+        else if (evidence is { } current)
+        {
+            <p class="eyebrow">World.GOV · @E("Development revision") @current.Source.Revision · @current.Measured</p>
+            <dl>
+                <dt>@E("Build source")</dt><dd>@Identity(current.Source)</dd>
+                <dt>@E("Publication")</dt><dd><code>@current.Content.PublicationId</code></dd>
+                <dt>@E("Latest attempt")</dt><dd role="status">@Status(current)</dd>
+                @foreach (var channel in new[] { "local", "ci" })
+                {
+                    var verified = new[] { current.Attempt, current.Previous }.FirstOrDefault(r => r?.Passed == true && r.Channel == channel);
+                    var archive = current.History.FirstOrDefault(h => h.Channel == channel);
+                    <dt>@E(channel == "ci" ? "Latest verified in CI" : "Latest verified locally")</dt>
+                    <dd>
+                        @if (verified is not null)
+                        {
+                            @verified.Source.Revision @(" · ") @verified.Time
+                            @if (verified.Source != current.Source) { <strong>@E("Outdated")</strong> }
+                        }
+                        else if (archive is not null)
+                        {
+                            @archive.Revision @(" · ") @archive.Date @(" · ") @E("Archived")
+                        }
+                        else { @Unknown }
+                    </dd>
+                }
+                <dt>@E("Browser verification")</dt><dd>@Outcome(current.Browser?.Passed) @current.Browser?.Time</dd>
+                <dt>@E("Deployment and coverage")</dt><dd>@Unknown</dd>
+            </dl>
+        }
+        else
+        {
+            <p role="status">@E("Engineering evidence is unavailable for this publication.")</p>
+            @if (Failed) { <button type="button" @onclick="RetryAsync">@E("Retry evidence")</button> }
+        }
         <a href="build">@T("Build console")</a> ·
-        <a href="@Source("docs/specifications/revision-5.16-implementation.md")">@T("Previous verification report")</a> ·
-        <a href="@($"{Repository}/blob/main/docs/specifications/revision-5.17-implementation.md")">@T("Measurement method and results")</a>
+        <a href="@Source("docs/engineering/README.md")">@T("Measurement method and results")</a> ·
+        <a href="@Source("docs/engineering/original-inventory.cs.txt")">@E("Original project inventory")</a>
     </section>
+    @if (evidence is { } data && !Loading)
+    {
+        <section class="panel">
+            <h2>@E("Build and test verification")</h2>
+            @if (data.Attempt is null) { <p>@E("Pending verification")</p> }
+            @foreach (var run in new[] { data.Attempt, data.Previous }.OfType<RunEvidence>())
+            {
+                <h3>@run.Source.Revision · @E(run.Channel) · @(run.Build is null ? Unknown : E(run.Passed ? "Verified" : "Failed"))</h3>
+                <p>@Identity(run.Source)</p>
+                <p>@run.Time · @run.Os · SDK @run.Sdk · .NET @run.Runtime</p>
+                <dl>
+                    <dt>@T("Release build")</dt><dd>@Outcome(run.Build) · @E("Warnings") @Value(run.Warnings) · @E("Errors") @Value(run.Errors)</dd>
+                    <dt>@T("Solution tests")</dt><dd>@Outcome(run.Tests)</dd>
+                    @foreach (var suite in run.Suites)
+                    {
+                        <dt>@suite.Name</dt><dd>@Results(suite)
+                        @if (suite.Mcp is long count) { <br />@E("MCP process tests passed") @count }
+                        </dd>
+                    }
+                    <dt>@E("Authored catalog validation")</dt><dd>@Outcome(run.Validation)</dd>
+                </dl>
+            }
+            <p>@T("Tests cover schemas, deterministic replay, isolated drafts and analyzer behavior. Fictional GOV findings cannot turn a failed build into a pass.")</p>
+        </section>
+        <section class="panel">
+            <h2>World.GOV · @data.Projects.Length @E("projects")</h2>
+            <dl>
+                <dt>@E("Production lines / test lines")</dt><dd>@data.Languages.Sum(l => l.Production) / @data.Languages.Sum(l => l.Tests)</dd>
+                @foreach (var lang in data.Languages)
+                {
+                    <dt>@(lang.Language == "CSharp" ? "C#" : lang.Language)</dt><dd>@lang.Production / @lang.Tests</dd>
+                }
+                <dt>@T("Documentation")</dt><dd>@T("{0} Markdown bytes · {1} architecture decisions", data.Documentation, data.Decisions)</dd>
+                <dt>@E("Schemas")</dt><dd>@data.Schemas</dd>
+                <dt>@T("MCP tools")</dt><dd>@(data.Mcp is { } tools ? T("{0} by default · {1} more with draft staging", tools[0], tools[1]) : Unknown)</dd>
+                <dt>@T("Public contracts")</dt><dd>Manifest v@(data.ManifestVersion) · History API @Value(data.HistoryVersion) · editorial-v1 · @E("Incident schemas") @string.Join(", ", data.Content.Schemas)</dd>
+            </dl>
+            <h3>World.GOV.Experiments</h3>
+            @if (data.Research is { } lab)
+            {
+                <p>@lab.Date · <code>@lab.Commit</code> · @E("Production lines / test lines") @lab.SourceLines / @lab.TestLines</p>
+                <p>@E("Definitions / verified / published / replays") @lab.Definitions / @lab.Verified / @lab.Published / @lab.Replays · @E("Simulation contracts") @string.Join(", ", lab.Contracts)</p>
+            }
+            else { <p>@Unknown</p> }
+        </section>
+        var content = data.Content;
+        <section class="panel">
+            <h2>@E("Resolved content") · @content.Profile</h2>
+            <p>@(content.ExternalVersion is null ? E("Engine reference content") : "World.GOV.Content " + content.ExternalVersion) · @E("Export validation passed")</p>
+            <p>@E("Pending proposals and synthetic fixtures are excluded. Validation does not grant editorial approval.")</p>
+            <dl>
+                @if (content.ExternalVersion is not null)
+                {
+                    <dt>World.GOV.Content · @E("Incidents / sources")</dt><dd>@content.ExternalIncidents / @content.ExternalSources</dd>
+                }
+                <dt>@E("Selected packs")</dt><dd>@(content.Packs.Length == 0 ? T("None") : string.Join(", ", content.Packs))</dd>
+                @if (content.SelectionDigest is not null) { <dt>SHA-256</dt><dd><code>@content.SelectionDigest</code></dd> }
+                <dt>@E("Countries / incidents")</dt><dd>@content.Countries / @content.Incidents</dd>
+                <dt>@E("Sources / relationships")</dt><dd>@content.Sources / @content.Relationships</dd>
+                <dt>@E("Incident translations")</dt><dd>@content.Translations</dd>
+                <dt>@E("Incidents with satire / developer views")</dt><dd>@content.Satire / @content.Developer</dd>
+            </dl>
+        </section>
+    }
     <section class="panel">
         <h2>@T("How records move")</h2>
         @foreach (var flow in Flows)
@@ -46,35 +136,90 @@
     </section>
     <section class="panel">
         <h2>@T("Project dependencies")</h2>
-        <p>@T("Expand a project to see its direct references and physical C# and Razor line count, including comments and blank lines.")</p>
-        @foreach (var project in Projects)
+        <p>@E("Expand a project for direct references and physical source lines, including comments and blank lines.")</p>
+        @foreach (var project in evidence?.Projects ?? [])
         {
-            var folder = project.Name.EndsWith(".Tests", StringComparison.Ordinal) ? "tests" : "src";
             <details>
                 <summary><code>@project.Name</code> · @T("{0} lines", project.Lines)</summary>
-                <p>@T(Roles[project.Name])</p>
-                <p>@T("Direct references") · <code>@(project.References.Length == 0 ? T("None") : project.References)</code></p>
-                <a href="@Source($"{folder}/{project.Name}/{project.Name}.csproj")">@T("Project file")</a>
+                <p>@(Roles.TryGetValue(project.Name, out var role) ? T(role) : E("Responsibility awaiting review"))</p>
+                <p>@T("Direct references") · <code>@(project.References.Length == 0 ? T("None") : string.Join(", ", project.References))</code></p>
+                <a href="@Source(project.Path)">@T("Project file")</a>
             </details>
         }
         <a href="@Source("docs/architecture/ADR-013-revision-5-data-authority.md")">@T("Data ownership")</a>
     </section>
-    <section class="panel">
-        <h2>@T("Synthetic export benchmark")</h2>
-        <p>@T("Seed 4202 generated 200 fictional countries and 10,000 synthetic incidents. These fixtures measure export cost only.")</p>
-        <p>@T("Two exports took {0} and {1} ms. Each produced {2} bytes of static data. Timings depend on load and caching.", FirstMs, SecondMs, PublicationBytes)</p>
-        <p>@T("History API v1 limits the reader to 500 pages, 50,000 rows and 32 MiB for the index and pages combined. The local .NET client checks hashes within a generation. Publisher trust is separate.")</p>
-        <p>@T("World.GOV.Analyzers 0.1.0 was packaged locally. The API and SDK are repository contracts. No package release is implied.")</p>
-        <a href="@Source("docs/public-api.md")">@T("Public contracts")</a> ·
-        <a href="@Source("docs/development.md")">@T("Reproduce the workload")</a>
-    </section>
+    @if (evidence is { } archiveData && !Loading)
+    {
+        <section class="panel">
+            <h2>@T("Synthetic export benchmark")</h2>
+            <p>@E("Archived workloads are independent observations. Timings depend on load and caching.")</p>
+            @if (archiveData.Benchmarks.Length == 0) { <p>@Unknown</p> }
+            @foreach (var b in archiveData.Benchmarks)
+            {
+                <h3>@b.Profile · @E("Seed") @b.Seed · @b.Date</h3>
+                <p>@b.Revision · <code>@b.Commit</code> · @b.Os · SDK @b.Sdk · .NET @b.Runtime</p>
+                <p>@E("Countries / incidents") @b.Countries / @b.Incidents · @E("Relationships / files") @Value(b.Relationships) / @Value(b.Files)</p>
+                @foreach (var pass in b.Passes)
+                {
+                    <p>@E("Load / export (ms)") @Value(pass.LoadMs) / @pass.ExportMs · @E("Publication / peak memory (bytes)") @pass.Bytes / @pass.Peak</p>
+                }
+                <a href="@Report(b.Report)">@T("Measurement method and results")</a>
+            }
+            <p>@T("History API v1 limits the reader to 500 pages, 50,000 rows and 32 MiB for the index and pages combined. The local .NET client checks hashes within a generation. Publisher trust is separate.")</p>
+            <a href="@Source("docs/public-api.md")">@T("Public contracts")</a> ·
+            <a href="@Source("docs/development.md")">@T("Reproduce the workload")</a>
+        </section>
+        <section class="panel">
+            <h2>@E("Verification history")</h2>
+            @foreach (var h in archiveData.History)
+            {
+                <h3>@(h.Channel == "local" ? T("Archived local verification") : E("Archived CI verification")) · @h.Revision</h3>
+                <p>@h.Date · @h.Os · SDK @h.Sdk · .NET @h.Runtime</p>
+                <a href="@($"{Repository}/tree/{h.Commit}")"><code>@h.Commit</code></a>
+                <p>@T("Release build") · @E("Warnings") @h.Warnings · @E("Errors") @h.Errors</p>
+                @foreach (var suite in h.Suites) { <p>@suite.Name · @Results(suite)</p> }
+                <a href="@Report(h.Report)">@T("Previous verification report")</a>
+            }
+            <h3>@E("Implementation reports")</h3>
+            <ul>
+                @foreach (var report in archiveData.Reports)
+                {
+                    <li><a href="@Report(report)">@report</a></li>
+                }
+            </ul>
+        </section>
+    }
 </div>
 
 @code {
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     private const string Repository = "https://github.com/Razorsixfive/World.GOV";
-    private static string Source(string file) => $"{Repository}/blob/{Commit}/{file}";
+    private EngineeringEvidence? evidence;
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        evidence = null;
+        var result = await Data.EngineeringAsync(token);
+        token.ThrowIfCancellationRequested();
+        evidence = result;
+    }
+
+    private string Unknown => E("Unavailable");
+    private string Value(long? value) => value?.ToString() ?? Unknown;
+    private string Outcome(bool? value) => value is null ? Unknown : E(value.Value ? "Passed" : "Failed");
+    private string Results(SuiteEvidence suite) => T("{0} passed · {1} failed · {2} skipped", suite.Passed, suite.Failed, suite.Skipped);
+    private string Identity(SourceIdentity source) => source.Dirty
+        ? $"{source.Commit} · {E("Modified worktree")} · {source.Fingerprint}" : source.Commit;
+    private string E(string key) => SelectedLocale == "da-DK" && EngineeringEvidence.Danish.TryGetValue(key, out var value) ? value : key;
+    private string Status(EngineeringEvidence data)
+    {
+        if (data.Browser is { Passed: false }) return E("Failed");
+        if (data.Attempt is not { Build: not null } run) return E("Pending verification");
+        var status = E(run.Passed ? "Verified" : "Failed");
+        return run.Source == data.Source ? status : status + " · " + E("Outdated") + " · " + E("Pending verification");
+    }
+    private string Source(string file) => $"{Repository}/blob/{evidence?.Source.Commit ?? "main"}/{file}";
+    private string Report(string version) => Source($"docs/specifications/revision-{version}-implementation.md");
 
     private static readonly (string Title, string Document, string[] Steps)[] Flows =
     [

@@ -70,6 +70,11 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             .ToDictionary(group => group.Key, group => (IReadOnlyList<GovernmentIncident>)group.Select(item => item.Incident).DistinctBy(item => item.Id).ToArray(), StringComparer.OrdinalIgnoreCase);
     }
 
+    internal string Profile { get; set; } = "reference";
+    internal string? SelectionDigest { get; set; }
+    internal string? ExternalVersion { get; set; }
+    internal string[] SelectedPacks { get; set; } = [];
+
     public string RepositoryRoot { get; }
     public IReadOnlyList<CountryDefinition> Countries { get; }
     public IReadOnlyList<GovernmentIncident> Incidents { get; }
@@ -117,7 +122,13 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     public static ContentCatalog LoadSelection(string repositoryRoot, string contentRoot, string sha256,
         CancellationToken token = default)
     {
-        return ValidateSelection(EditorialSelection.Open(repositoryRoot, contentRoot, sha256, token));
+        string? version = null;
+        var catalog = ValidateSelection(EditorialSelection.Open(repositoryRoot, contentRoot, sha256, token,
+            selectedVersion: value => version = value));
+        catalog.Profile = "external";
+        catalog.SelectionDigest = sha256.ToLowerInvariant();
+        catalog.ExternalVersion = version;
+        return catalog;
     }
 
     internal static ContentCatalog ValidateSelection(CatalogReadScope scope)
@@ -151,7 +162,8 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         var historicalDatasets = new List<HistoricalDataset>();
         var relationshipDatasets = new List<HistoricalRelationshipDataset>();
         var postmortemDatasets = new List<HistoricalPostmortemDataset>();
-        var incidentManifestOwners = scope?.Snapshot is not null ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
+        var incidentManifestOwners = scope?.Snapshot is not null || scope?.SelectedFiles is not null
+            ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
         var errors = new List<ValidationIssue>();
         bool FileExists(string path) => scope?.FileExists(path) ?? File.Exists(path);
         void Report(string check, string path, string message, string? id = null, string? field = null) =>

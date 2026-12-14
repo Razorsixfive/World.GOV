@@ -12,7 +12,7 @@ internal static class EditorialSelection
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     internal static CatalogReadScope Open(string engineRoot, string contentRoot, string digest, CancellationToken token,
-        Dictionary<string, byte[]>? snapshot = null, bool installed = false, CatalogReadSnapshot? reads = null)
+        Dictionary<string, byte[]>? snapshot = null, bool installed = false, CatalogReadSnapshot? reads = null, Action<string>? selectedVersion = null)
     {
         var engine = new CatalogReadScope(engineRoot, token);
         var source = new CatalogReadScope(contentRoot, token);
@@ -87,6 +87,7 @@ internal static class EditorialSelection
                 {
                     if (!Version.TryParse(text.Trim(), out var version) || version.Build < 0 || version.Revision >= 0)
                         throw new InvalidDataException("Expected a three-part editorial version.");
+                    selectedVersion?.Invoke(version.ToString());
                     continue;
                 }
                 if (name.EndsWith(".json", StringComparison.Ordinal))

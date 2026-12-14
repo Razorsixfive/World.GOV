@@ -104,7 +104,7 @@ public static class ContentProfiles
     }
 
     public static string ExportPreview(ContentCatalog catalog, string output, string? status, string? state,
-        CancellationToken token = default)
+        CancellationToken token = default, bool engineering = false)
     {
         var parent = Path.GetFullPath(Path.Combine(catalog.RepositoryRoot, ".artifacts"));
         output = Path.GetFullPath(output, catalog.RepositoryRoot);
@@ -117,7 +117,7 @@ public static class ContentProfiles
         Directory.CreateDirectory(stage);
         try
         {
-            StaticSiteExporter.Export(catalog, stage, status, state);
+            StaticSiteExporter.Export(catalog, stage, status, state, engineering);
             token.ThrowIfCancellationRequested();
             Directory.Move(stage, output);
             return output;
@@ -157,6 +157,9 @@ public static class ContentProfiles
         if (result.Pack is { } pack)
             foreach (var (name, bytes) in pack.Files)
                 rows.Add(name + " " + PackManifest.Hash(bytes));
+        result.Catalog.Profile = result.Plan.Profile;
+        result.Catalog.SelectionDigest = hash;
+        result.Catalog.SelectedPacks = result.Plan.Packs.Select(p => p.Id + "@" + p.Version).Order(StringComparer.Ordinal).ToArray();
         return new(result.Catalog, result.Plan, CatalogReadSnapshot.EntryDigest(rows), hash, result.Pack?.Manifest);
     }
 

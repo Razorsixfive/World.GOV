@@ -26,6 +26,52 @@ public sealed partial class EditorialSelectionTests
     }
 
     [Fact]
+    public void DirectSelectionCountsExternalFilesOnce()
+    {
+        var selected = ContentCatalog.LoadSelection(_engine, _root, Pin());
+        var path = Path.Combine(_engine, ".artifacts", "direct-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            StaticSiteExporter.Export(selected, path, engineering: true);
+            var evidence = JsonNode.Parse(File.ReadAllText(Path.Combine(path, "engineering-content.json")))!;
+            var owner = JsonNode.Parse(File.ReadAllText(FileAt(Country + "country.json")))!;
+            Assert.Equal(owner["incidentFiles"]!.AsArray().Count, evidence["externalIncidents"]!.GetValue<int>());
+            Assert.Equal(ContentCatalog.Load(_engine).Incidents.Count, evidence["incidents"]!.GetValue<int>());
+            Assert.Equal(Pin(), evidence["selectionDigest"]!.GetValue<string>());
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Fact]
+    public void EngineeringCountsOnlyResolvedOwnersAndDisclosesNoPrivateMetadata()
+    {
+        File.WriteAllBytes(LockPath, Resolve(Plan()));
+        var catalog = ContentProfiles.Load(_engine, "development", PlanPath, LockPath, _root, Descriptor);
+        var path = Path.Combine(_engine, ".artifacts", "engineering-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ContentProfiles.ExportPreview(catalog, path, null, null, engineering: true);
+            var text = File.ReadAllText(Path.Combine(path, "engineering-content.json"));
+            var evidence = JsonNode.Parse(text)!;
+            Assert.Equal("development", evidence["profile"]!.GetValue<string>());
+            Assert.Equal("1.0.0", evidence["externalVersion"]!.GetValue<string>());
+            Assert.Equal(catalog.Incidents.Select(i => i.Id).Distinct().Count(), evidence["incidents"]!.GetValue<int>());
+            Assert.Equal(Plan()["packs"]!.AsArray().Count, evidence["packs"]!.AsArray().Count);
+            Assert.DoesNotContain(_root, text);
+            Assert.DoesNotContain("provenance", text);
+            Assert.Equal(JsonNode.Parse(File.ReadAllText(Path.Combine(path, "manifest.json")))!["publicationId"]!.ToString(),
+                evidence["publicationId"]!.ToString());
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    }
+
+    [Fact]
     public void GraphOrderIsPortableAndStaleInputsCannotRefreshTheLock()
     {
         var plan = Plan();

@@ -79,6 +79,7 @@ internal static class ContentCommand
         var locked = operation == "resolve" ? null : take("--lock");
         var output = operation == "export" ? take("--output") : null;
         string? state = null, status = null;
+        var engineering = output is not null && options.Remove("--engineering", out var value) && value == "v1";
         if (output is not null)
         {
             options.Remove("--government-state", out state);
@@ -104,7 +105,7 @@ internal static class ContentCommand
             if (output is not null)
             {
                 cancellation.Token.ThrowIfCancellationRequested();
-                Console.WriteLine(ContentProfiles.ExportPreview(catalog, output, status, state, cancellation.Token));
+                Console.WriteLine(ContentProfiles.ExportPreview(catalog, output, status, state, cancellation.Token, engineering));
             }
             Console.WriteLine($"Verified {profile} lock, {catalog.Countries.Count} countries, {catalog.Incidents.Count} incidents.");
             return 0;

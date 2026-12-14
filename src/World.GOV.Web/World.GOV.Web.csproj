@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+    <EmbeddedResource Include="../../docs/engineering/schema-v1.json" LogicalName="engineering.schema" />
+    <EmbeddedResource Include="Services/Engineering.da-DK.json" LogicalName="engineering.da" WithCulture="false" />
     <ProjectReference Include="..\World.GOV.Core\World.GOV.Core.csproj" />
   </ItemGroup>
 

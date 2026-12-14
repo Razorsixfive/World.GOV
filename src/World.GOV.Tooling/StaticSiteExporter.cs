@@ -20,7 +20,7 @@ public static class StaticSiteExporter
         ContentCatalog catalog,
         string? outputPath = null,
         string? buildStatus = null,
-        string? governmentStatePath = null)
+        string? governmentStatePath = null, bool engineering = false)
     {
         if (catalog.IsFixture)
             throw new InvalidOperationException("The standard export refuses synthetic fixture catalogs. Use the isolated content benchmark.");
@@ -40,7 +40,8 @@ public static class StaticSiteExporter
             throw new FileNotFoundException("Requested government state does not exist.", governmentStatePath);
         var state = governmentStatePath is null ? new GovernmentState() :
             new GovernmentStateStore(governmentStatePath, Path.Combine(catalog.RepositoryRoot, "schemas", "government-state-v1.schema.json"), government).Load();
-        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus);
+        if (engineering) ContentFixture.RequirePlainDirectories(outputRoot);
+        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus, engineering: engineering);
     }
 
     internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
@@ -53,7 +54,7 @@ public static class StaticSiteExporter
     }
 
     private static string WriteExport(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
-        string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null)
+        string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null, bool engineering = false)
     {
         var fixture = catalog.IsFixture;
         var registry = TerritorialRegistry.Load(catalog);
@@ -211,6 +212,28 @@ public static class StaticSiteExporter
         foreach (var directory in Directory.EnumerateDirectories(graphDirectory))
             if (!string.Equals(Path.GetFullPath(directory), activeGraph, StringComparison.Ordinal))
                 Directory.Delete(directory, recursive: true);
+        if (engineering)
+        {
+            // Use the validated, resolved catalog once. Never scan siblings, proposals or state.
+            var incidents = catalog.Incidents.DistinctBy(i => i.Id).ToArray();
+            var summary = new
+            {
+                format = 1, publicationId, catalog.Profile, catalog.SelectionDigest, catalog.ExternalVersion,
+                externalIncidents = catalog.ExternalVersion is null ? 0 : incidents.Count(i => catalog.IncidentManifestOwner(i) == "DE"),
+                externalSources = catalog.ExternalVersion is null ? 0 : catalog.Sources.Count(s => s.CountryId == "DE"),
+                packs = catalog.SelectedPacks, countries = catalog.Countries.Count, incidents = incidents.Length,
+                sources = catalog.Sources.DistinctBy(s => s.Id).Count(),
+                relationships = graph.EdgeCount,
+                translations = incidents.Sum(i => i.Translations.Count),
+                satire = incidents.Count(i => i.HasSatire), developer = incidents.Count(i => i.HasDeveloperView),
+                schemas = incidents.Select(i => i.SchemaVersion).Distinct().Order().ToArray()
+            };
+            var target = Path.Combine(outputRoot, "engineering-content.json");
+            var temporary = target + "." + Guid.NewGuid().ToString("N");
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                JsonSerializer.Serialize(stream, summary, CompactJsonOptions);
+            File.Move(temporary, target, true);
+        }
         return outputRoot;
     }
 

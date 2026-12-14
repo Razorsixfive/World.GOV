@@ -73,6 +73,19 @@ const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/engineering-v1.json" && fixtureMode.startsWith("evidence-")) {
+        if (fixtureMode === "evidence-missing") { response.writeHead(404).end(); return; }
+        const data = json("engineering-v1.json");
+        if (fixtureMode === "evidence-invalid") data.content.publicationId = "x";
+        else {
+            data.attempt = { format: 1, source: { ...data.source, revision: "0.1" }, channel: "local",
+                time: "2000-01-01T00:00:00Z", os: "Linux", sdk: "1.0", runtime: "1.0", build: false,
+                warnings: null, errors: 1, tests: null, validation: null, suites: [] };
+        }
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(data));
+        return;
+    }
     if (asset === "data/manifest.json" && fixtureMode === "missing-engineering-manifest") {
         response.writeHead(503).end();
         return;
@@ -455,10 +468,18 @@ async function check() {
             await waitFor(`document.querySelector("main h1").textContent === "${title}"`);
             assert.equal(await evaluate('document.querySelector("#nav-developer [href=engineering]").textContent'), title);
             const reads = citizenRequests.slice(start).filter(url => url.includes("/data/"));
-            assert.ok(reads.length <= 2 && reads.every(url => /\/data\/(manifest|locales\/index)\.json/.test(url)), reads);
+            assert.ok(reads.length <= 3 && reads.every(url => /\/data\/(manifest|locales\/index|engineering-v1)\.json/.test(url)), reads);
             await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             const count = await evaluate('document.querySelectorAll("main details").length');
-            assert.equal(count, 13);
+            const evidence = json("engineering-v1.json");
+            assert.equal(count, evidence.projects.length + 4);
+            assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(evidence.source.revision) + ')'));
+            for (const suite of evidence.attempt?.suites ?? []) {
+                const expected = suite.passed + (locale === "da-DK" ? " best" : " passed");
+                assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(expected) + ')'));
+            }
+            assert.ok(await evaluate('document.querySelector("main").textContent.includes(' + JSON.stringify(evidence.source.commit) + ')'));
+            assert.ok(await evaluate('document.querySelector("main").textContent.includes("5.16")'));
             for (let i = 0; i < count; i++) {
                 await evaluate(`document.querySelectorAll("main summary")[${i}].focus()`);
                 await enter();
@@ -477,6 +498,13 @@ async function check() {
             await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             console.log({ locale, requests: reads.length, disclosures: count, viewports: widths.length + 2 });
         }
+        for (const mode of ["missing", "invalid", "failed"]) {
+            fixtureMode = "evidence-" + mode;
+            await go("engineering");
+            await field("#site-language", "en-US");
+            const status = mode === "failed" ? "Failed · Outdated" : "Engineering evidence is unavailable";
+            await waitFor('document.querySelector("main").textContent.includes(' + JSON.stringify(status) + ')');
+        }
         fixtureMode = "partial-citizen";
         await go("engineering");
         await field("#site-language", "da-DK");
@@ -490,7 +518,7 @@ async function check() {
         }
         fixtureMode = "missing-engineering-manifest";
         await command("Page.navigate", { url: origin + prefix + "engineering?missing" });
-        await waitFor('document.querySelector("main [role=alert]") && document.querySelectorAll("main details").length === 13');
+        await waitFor('document.querySelector("main [role=alert]") && document.querySelectorAll("main details").length === 4');
         fixtureMode = "";
         await go("engineering");
         assert.equal(await evaluate('document.querySelectorAll("main [role=alert]").length'), 0);

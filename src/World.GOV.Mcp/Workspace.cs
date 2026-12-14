@@ -29,6 +29,8 @@ internal sealed partial class Workspace
     private List<ValidationIssue>? _patternIssues;
     private IReadOnlyList<ValidationIssue>? _validation;
 
+    internal (int Default, int Draft) ReferenceCounts() => (_tools.Count, DescribeDraftTools().Count());
+
     public Workspace(string root, string? draftStaging, IEnumerable<string> protectedRoots, ContentProfiles.Selection? selection)
     {
         var scope = new CatalogReadScope(root);

@@ -3,6 +3,13 @@ using ModelContextProtocol.Server;
 using World.GOV.Mcp;
 using World.GOV.Tooling;
 
+if (args is ["--engineering-counts"])
+{
+    var counts = new Workspace(Directory.GetCurrentDirectory(), null, [], null).ReferenceCounts();
+    Console.WriteLine($"{counts.Default} {counts.Draft}");
+    return 0;
+}
+
 var index = 0;
 string? Take(string option)
 {

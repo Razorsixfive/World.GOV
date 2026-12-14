@@ -44,14 +44,10 @@ jobs:
       - name: Restore
         run: dotnet restore World.GOV.sln
 
-      - name: Build
-        run: dotnet build World.GOV.sln --configuration Release --no-restore
-
-      - name: Run regression tests
-        run: dotnet test World.GOV.sln --configuration Release --no-build
-
-      - name: Validate country records
-        run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- validate
+      - name: Verify Release, TRX suites and authored catalog
+        run: |
+          python3 -B scripts/test_engineering.py
+          python3 -B scripts/engineering.py --verify --ci
 
       - name: Preserve canonical government records on every website build
         env:
@@ -75,7 +71,10 @@ jobs:
           if [[ -f .artifacts/government-state.json ]]; then
             STATE_ARGS=(--government-state .artifacts/government-state.json)
           fi
-          dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded "${STATE_ARGS[@]}"
+          dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded --engineering v1 "${STATE_ARGS[@]}"
+
+      - name: Bind verification to the exported publication
+        run: python3 -B scripts/engineering.py --receipts --ci
 
       - name: Publish Blazor WebAssembly
         shell: bash

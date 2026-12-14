@@ -2,6 +2,8 @@
 
 14 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [6.5 intake](revision-6.5-handoff.md) · [6.5 evidence](revision-6.5-implementation.md) · [ADR 035](../architecture/ADR-035-content-migration.md) · [6.6 intake](revision-6.6-handoff.md)
 
+**14 December 2026 · Revision 6.8.1** · [Engineering evidence report](revision-6.8.1-implementation.md) · [ADR 039](../architecture/ADR-039-engineering-evidence.md) · [6.9 planning](revision-6.9-handoff.md). Local candidate on 29fa333. All 6.8 obligation statuses carry forward. Production pins and phase numbering are unchanged.
+
 **14 December 2026 · Revision 6.8 verified locally.** R6.8-local is uncommitted on 3f89341. Content 47db485 remains local and Experiments empty. [Report](revision-6.8-implementation.md) · [ADR 038](../architecture/ADR-038-independent-incidents.md) · [Obligation review](#68-obligation-review--14-december-2026) · [6.9 planning only](revision-6.9-handoff.md). No hosted CI or release.
 
 **Historical 6.7 closeout, 14 December 2026 · Revision 6.7 verified locally.** R6.7-local is uncommitted on 7daa405. Content 47db485 remains local and Experiments empty. [Report](revision-6.7-implementation.md) · [ADR 037](../architecture/ADR-037-mcp-content-profiles.md) · [Obligation review](#67-obligation-review--14-december-2026) · [6.8 planning only](revision-6.8-handoff.md). No hosted CI or release.
@@ -31,6 +33,7 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.6 | Cross-Repository CI/CD and Release Governance | Verified locally on Windows and Debian WSL, 406 .NET tests each, full validation, repeat candidates and previous-engine recovery at four pins. [Report](revision-6.6-implementation.md) |
 | 6.7 | MCP Content Ecosystem Integration | Verified locally on Windows and Debian WSL, 409 .NET tests each, full validation, pack-aware research and draft review, stale profile and storage isolation checks. [Report](revision-6.7-implementation.md) |
 | 6.8 | Historical, Satirical and Developer Content Separation | Verified locally on Windows and Debian WSL, 424 .NET tests each, full validation and 16 pinned previews each. Separate draft review, v2 pack recovery and bilingual publication verified. [Report](revision-6.8-implementation.md) |
+| 6.8.1 | Dynamic Engineering Portal | Verified locally on Windows. Release passed, 410 application tests including 16 MCP process tests, 16 analyzer tests, full validation, ten Python checks, deterministic external and demonstration projections and 14 Chromium sizes per language. [Report](revision-6.8.1-implementation.md) |
 | 6.9 | World.GOV Content Studio | Planned only. [Handoff](revision-6.9-handoff.md) |
 | 6.10 | Community Submission and Editorial Workflow | Planned |
 | 6.11 | Contributor Identity and GOV Credits | Planned |
