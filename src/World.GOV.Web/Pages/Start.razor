@@ -21,7 +21,10 @@ else if (Current is not null)
         <p class="eyebrow">@T("CHAPTER") @(Index + 1) @T("OF") @Entries.Count · @Current.Date</p>
         <h2>@IncidentLocalization.Title(Current, SelectedLocale)</h2>
         <p class="fact-summary">@IncidentLocalization.Summary(Current, SelectedLocale)</p>
-        <div class="notice notice-info"><strong>@T("Fictional administrative memo")</strong><span>@IncidentLocalization.PublicSummary(Current, SelectedLocale)</span></div>
+        @if (IncidentLocalization.PublicSummary(Current, SelectedLocale) is { } memo)
+        {
+            <div class="notice notice-info"><strong>@T("Fictional administrative memo")</strong><span>@memo</span></div>
+        }
         <a class="button-primary" href="@($"incident/{Current.Id}")">@T("Read the evidence & code joke →")</a>
         <details class="reflection"><summary>@T("Pause for a moment")</summary><p>@T("What changed in this event? Which part of this page is supported by the source, and which part was invented for the joke?")</p><p>@T("The historical account is the paragraph above the memo. The memo is fictional. Follow the incident link to check the original source.")</p></details>
     </article>

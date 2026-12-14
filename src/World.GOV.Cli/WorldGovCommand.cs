@@ -203,7 +203,7 @@ public static class WorldGovCommand
             var tracedIncident = catalog.FindById(commit.IncidentId)!;
             Console.WriteLine($"{commit.Date} {commit.Hash} {tracedIncident.Title}");
             Console.WriteLine($"  Source file: {commit.SourcePath ?? "not recorded"}");
-            Console.WriteLine($"  GOV standards: {(tracedIncident.Satire.Standards.Count == 0 ? "none" : string.Join(", ", tracedIncident.Satire.Standards))}");
+            Console.WriteLine($"  GOV standards: {(tracedIncident.Satire!.Standards.Count == 0 ? "none" : string.Join(", ", tracedIncident.Satire.Standards))}");
         }
         return 0;
     }
@@ -215,6 +215,7 @@ public static class WorldGovCommand
         Console.WriteLine("GOV DOMAIN DIAGNOSTICS — satirical records; not compiler errors.");
         foreach (var incident in incidents.OrderBy(item => item.Date))
         {
+            if (incident.Satire is null) continue;
             var standard = incident.Satire.Standards.FirstOrDefault() ?? "unmapped";
             Console.WriteLine($"{incident.Satire.DiagnosticId} {incident.Satire.Severity} (ignored by technical build policy) [{incident.Id}/{standard}]");
             Console.WriteLine($"  {incident.Satire.DiagnosticMessage}");
@@ -332,6 +333,9 @@ public static class WorldGovCommand
 
     private static void PrintSatire(GovernmentIncident incident)
     {
+        foreach (var item in incident.Interpretations ?? [])
+            Console.WriteLine($"FICTION {item.Id} ({item.Kind}, {item.Form}): {item.Text}");
+        if (incident.Satire is null) return;
         Console.WriteLine("SATIRICAL IMPLEMENTATION (FICTION)");
         Console.WriteLine($"Simulated commit: {incident.Satire.CommitMessage}");
         Console.WriteLine($"{incident.Satire.DiagnosticId} {incident.Satire.Severity}: {incident.Satire.DiagnosticMessage}");

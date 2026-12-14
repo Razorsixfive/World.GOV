@@ -60,6 +60,12 @@ public sealed partial class DraftCatalog
         };
         _schemas = schemaFiles.ToDictionary(pair => pair.Key,
             pair => new ContentSchema(Path.Combine(root, "schemas", $"{pair.Value}-v1.schema.json"), scope: scope), StringComparer.Ordinal);
+        var independent = Path.Combine(root, "schemas", "incident-v2.schema.json");
+        if (scope.FileExists(independent))
+        {
+            _schemas["history"] = new ContentSchema(independent, scope: scope);
+            _schemas["interpretation"] = new ContentSchema(independent, scope: scope, arrayProperty: "interpretations");
+        }
         AddItemSchema("relationship", "historical-relationships", "relationships");
         AddItemSchema("postmortem", "historical-postmortems", "reports");
         AddItemSchema("achievement", "civilizational-library", "achievements");
@@ -122,7 +128,7 @@ public sealed partial class DraftCatalog
         }
 
         var catalog = _authored.WithDrafts(
-            Overlay(_authored.Incidents, row => row.Id, selected),
+            ApplyIncidents(selected, findings),
             Overlay(_authored.Standards, row => (row.Country, row.Id), selected),
             Overlay(_authored.Sources, row => row.Id, selected),
             ApplyTranslationEdits(selected),
@@ -193,15 +199,34 @@ public sealed partial class DraftCatalog
             }
             case "incident":
             {
-                var record = _schemas[target.Kind].ReadJson<GovernmentIncident>(raw, Json);
+                if (id.StartsWith("SAT-", StringComparison.Ordinal) || id.StartsWith("DEV-", StringComparison.Ordinal))
+                {
+                    if (!_schemas.TryGetValue("interpretation", out var itemSchema))
+                        throw RecordError("GOVDRAFT001", "Independent schema unavailable.", "structure");
+                    var item = itemSchema.ReadElement<IncidentInterpretation>(draft.Record, Json);
+                    if (!item.IncidentId.StartsWith(country + "-", StringComparison.Ordinal))
+                        throw RecordError("GOVDRAFT004", "Use the historical record owner.", "reference", "incidentId");
+                    var prior = _authored.Incidents.SelectMany(i => i.Interpretations ?? []).FirstOrDefault(i => i.Id == id);
+                    if (prior is not null && prior.IncidentId != item.IncidentId)
+                        throw RecordError("GOVDRAFT004", "An interpretation cannot change its target.", "reference", "incidentId");
+                    return Select(item, item.Id, prior, prior?.Id, _authored.FindById(item.IncidentId)?.SourcePath);
+                }
+                var key = ContentCatalog.IsIndependent(draft.Record) ? "history" : "incident";
+                if (!_schemas.TryGetValue(key, out var schema))
+                    throw RecordError("GOVDRAFT001", "Independent schema unavailable.", "structure");
+                var record = schema.ReadJson<GovernmentIncident>(raw, Json);
+                if (record.Interpretations is not null)
+                    throw RecordError("GOVDRAFT001", "Stage interpretations separately.", "structure", "interpretations");
                 if (record.SourcePath is not null || record.IntroducedInGitCommit is not null)
                     throw RecordError("GOVDRAFT001", "Remove repository provenance fields from the incident draft.", "structure");
                 var previous = _authored.FindById(id);
+                if (previous is not null && record.SchemaVersion != previous.SchemaVersion)
+                    throw RecordError("GOVDRAFT004", "Changing incident formats requires separate migration review.", "semantic");
                 var matchingOwner = previous is null ? id.StartsWith(country + "-", StringComparison.Ordinal) :
                     _authored.IncidentManifestOwner(previous) == country;
                 if (!matchingOwner || !record.CountryIds.Contains(country!, StringComparer.Ordinal))
                     throw RecordError("GOVDRAFT004", "Use the incident's owning manifest country and include it in countryIds.", "reference", "countryIds");
-                return Select(record with { SourcePath = path }, record.Id, previous, previous?.Id, previous?.SourcePath);
+                return Select(record with { SourcePath = path, Interpretations = previous?.Interpretations }, record.Id, previous, previous?.Id, previous?.SourcePath);
             }
             case "source":
             {
@@ -268,6 +293,28 @@ public sealed partial class DraftCatalog
                 throw RecordError("GOVDRAFT004", "Replacing a record requires its exact authored ID.", "reference", "id");
             return new(draft, record, previous, authoredPath);
         }
+    }
+
+    private GovernmentIncident[] ApplyIncidents(List<Selection> selected, List<ValidationIssue> findings)
+    {
+        var incidents = Overlay(_authored.Incidents, row => row.Id, selected);
+        foreach (var group in selected.Where(s => s.Value is IncidentInterpretation)
+                     .GroupBy(s => ((IncidentInterpretation)s.Value).IncidentId))
+        {
+            var index = Array.FindIndex(incidents, i => i.Id == group.Key && i.SchemaVersion == 2);
+            if (index < 0)
+            {
+                foreach (var edit in group)
+                    findings.Add(Issue(edit.Draft, "GOVDRAFT004", "Expected an exact independent incident.", "reference", "incidentId"));
+                continue;
+            }
+            var row = incidents[index];
+            var items = Overlay(row.Interpretations ?? [], i => i.Id, group);
+            if (items.Length > 16)
+                findings.Add(Issue(group.First().Draft, "GOVDRAFT004", "At most 16 interpretations per incident.", "structure"));
+            incidents[index] = row with { Interpretations = items.OrderBy(i => i.Id, StringComparer.Ordinal).ToArray() };
+        }
+        return incidents;
     }
 
     private HistoricalRelationshipDataset[] ApplyRelationships(List<Selection> selected, List<ValidationIssue> findings)

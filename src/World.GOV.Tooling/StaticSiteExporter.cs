@@ -85,7 +85,7 @@ public static class StaticSiteExporter
         var countries = catalog.Countries.OrderBy(country => country.Id, StringComparer.Ordinal).ToArray();
         var histories = catalog.HistoricalDatasets.OrderBy(dataset => dataset.CountryId, StringComparer.Ordinal).ToArray();
         static string HistoryPath(HistoricalDataset dataset) => $"history/{dataset.CountryId}.json";
-        var diagnostics = catalog.Incidents
+        var diagnostics = catalog.Incidents.Where(i => i.Satire is not null)
             .SelectMany(incident => incident.CountryIds.Select(countryId => ToDiagnostic(incident, countryId)))
             .ToLookup(diagnostic => diagnostic.Country, StringComparer.OrdinalIgnoreCase);
         var buildReport = new BuildReport
@@ -153,7 +153,7 @@ public static class StaticSiteExporter
         WriteCompact("catalog/incidents.json", searchIndex);
         indexStart = measureIndexes is null ? 0 : Stopwatch.GetTimestamp();
         var timelineIndex = orderedIncidents.Select(incident =>
-            PublishedTimelineEntry.From(incident, VirtualHistoryBuilder.Create(incident))).ToArray();
+            PublishedTimelineEntry.From(incident, incident.Satire is null ? null : VirtualHistoryBuilder.Create(incident))).ToArray();
         measureIndexes?.Invoke(searchMs, Stopwatch.GetElapsedTime(indexStart).TotalMilliseconds);
         WriteCompact("catalog/timeline.json", timelineIndex);
         WriteCompact("catalog/diagnostics.json", PublishedDiagnostics.Create(countries.SelectMany(country => diagnostics[country.Id]), catalog.FindById));
@@ -301,7 +301,7 @@ public static class StaticSiteExporter
 
     private static GovernmentDiagnostic ToDiagnostic(GovernmentIncident incident, string countryId) => new()
     {
-        Id = incident.Satire.DiagnosticId,
+        Id = incident.Satire!.DiagnosticId,
         Country = countryId,
         Severity = incident.Satire.Severity,
         Message = incident.Satire.DiagnosticMessage,

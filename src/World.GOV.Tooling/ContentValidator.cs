@@ -104,16 +104,25 @@ public static partial class ContentValidator
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA034", $"Invalid source id: {source.Id}", $"countries/{source.CountryId}/sources.json"));
             if (string.IsNullOrWhiteSpace(source.Title) || !Uri.TryCreate(source.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA024", $"Source {source.Id} needs a title and valid HTTPS URL: {source.Url}", $"countries/{source.CountryId}/sources.json"));
+            else if (!catalog.IsFixture && uri.IdnHost.TrimEnd('.').Equals("worldgov-fixture.invalid", StringComparison.OrdinalIgnoreCase))
+                issues.Add(new("ERROR", "GOVDATA042", "Fixture sources cannot supply historical evidence."));
             SetRecordId(firstIssue, source.Id);
         }
 
         IEnumerable<GovernmentIncident> incidents = countryId is null ? catalog.Incidents : catalog.GetByCountry(countryId);
+        var duplicates = catalog.Incidents.SelectMany(i => i.Interpretations ?? [])
+            .GroupBy(i => i.Id, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var incident in incidents)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var firstIssue = issues.Count;
-            if (incident.SchemaVersion != 1)
-                issues.Add(new ValidationIssue("ERROR", "GOVDATA030", $"Incident {incident.Id} uses unsupported schemaVersion {incident.SchemaVersion}; version 1 is supported.", incident.SourcePath));
+            if (incident.SchemaVersion switch
+            {
+                1 => incident.Satire is null || incident.Interpretations is not null,
+                2 => incident.Satire is not null || string.IsNullOrWhiteSpace(incident.Provenance),
+                _ => true
+            })
+                issues.Add(new ValidationIssue("ERROR", "GOVDATA030", $"Incident {incident.Id} has incompatible fields for schemaVersion {incident.SchemaVersion}.", incident.SourcePath));
             if (!IncidentIdPattern().IsMatch(incident.Id))
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA014", $"Incident id must use COUNTRY-YEAR-NNN format: {incident.Id}", incident.SourcePath));
             if (incident.CountryIds.Count == 0 || incident.CountryIds.Count != incident.CountryIds.Distinct(StringComparer.OrdinalIgnoreCase).Count())
@@ -129,7 +138,12 @@ public static partial class ContentValidator
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA015", $"Incident {incident.Id} refers to unknown country {referencedCountry}.", incident.SourcePath));
             }
 
-            foreach (var standardId in incident.Satire.Standards)
+            foreach (var item in incident.Interpretations ?? [])
+                if (duplicates.Contains(item.Id) || item.IncidentId != incident.Id ||
+                    !item.Id.StartsWith((item.Kind == "satire" ? "SAT-" : "DEV-") + idCountry + "-", StringComparison.Ordinal))
+                    issues.Add(new("ERROR", "GOVDATA064", $"Duplicate, misowned or unresolved interpretation {item.Id} for {incident.Id}.", incident.SourcePath));
+
+            foreach (var standardId in incident.Satire?.Standards ?? [])
                 if (!incident.CountryIds.Any(id => catalog.FindCountry(id) is not null && catalog.HasStandard(id, standardId)))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA017", $"Incident {incident.Id} references missing standard {standardId} for its countryIds.", incident.SourcePath));
 
@@ -160,16 +174,16 @@ public static partial class ContentValidator
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA038", $"Source {sourceId} belongs to {source.CountryId}, which is not listed in {incident.Id} countryIds.", incident.SourcePath));
             }
 
-            if (string.IsNullOrWhiteSpace(incident.Satire.CommitMessage) || string.IsNullOrWhiteSpace(incident.Satire.DiagnosticMessage) ||
-                !DiagnosticIdPattern().IsMatch(incident.Satire.DiagnosticId))
+            if (incident.Satire is not null && (string.IsNullOrWhiteSpace(incident.Satire.CommitMessage) || string.IsNullOrWhiteSpace(incident.Satire.DiagnosticMessage) ||
+                !DiagnosticIdPattern().IsMatch(incident.Satire.DiagnosticId)))
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA025", $"Incident {incident.Id} needs a simulated commit message and GOV diagnostic id/message.", incident.SourcePath));
-            if (!DiagnosticSeverities.Contains(incident.Satire.Severity))
+            if (incident.Satire is not null && !DiagnosticSeverities.Contains(incident.Satire.Severity))
                 issues.Add(new ValidationIssue("ERROR", "GOVDATA026", $"Incident {incident.Id} has unsupported diagnostic severity '{incident.Satire.Severity}'.", incident.SourcePath));
 
             foreach (var (locale, translation) in incident.Translations)
             {
                 if (translation.Archive is not { } translated) continue;
-                var canonical = incident.Satire.Archive;
+                var canonical = incident.Satire?.Archive;
                 if (canonical is null || translated.Id != canonical.Id ||
                     !translated.Lines.Select(line => line.Redacted).SequenceEqual(canonical.Lines.Select(line => line.Redacted)))
                     issues.Add(new ValidationIssue("ERROR", "GOVDATA041", $"Archive translation {locale} for {incident.Id} must preserve the canonical archive id, line count, and redaction flags at each position.", incident.SourcePath));
@@ -222,7 +236,7 @@ public static partial class ContentValidator
                     cancellationToken.ThrowIfCancellationRequested();
                     var report = reports[example.ReportId].FirstOrDefault();
                     if (report is null || report.ShapeError() is not null || !example.Matches(report) ||
-                        catalog.FindById(example.IncidentId)?.Satire.DiagnosticId != example.DiagnosticId ||
+                        catalog.FindById(example.IncidentId)?.Satire?.DiagnosticId != example.DiagnosticId ||
                         example.SourceIds.Any(id => catalog.FindSource(id)?.Id != id))
                         issues.Add(new("ERROR", "GOVDATA062", $"{bug.Id}: stale report, evidence or diagnostic for {example.ReportId}.", path)
                             { RecordId = bug.Id });

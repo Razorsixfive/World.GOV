@@ -41,7 +41,11 @@ public sealed partial class PortalDataService
         if (country is null) return [];
         return await ReadAsync<GovernmentIncident[]>($"incidents/{country}.json", token, items =>
             items.All(item => item is not null && item.Date is not null && item.Historical?.Sources is not null &&
-                item.Satire is not null && item.Translations is not null && item.Relations?.All(relation => relation is not null) == true &&
+                (item.SchemaVersion == 1 && item.Satire is not null && item.Interpretations is null ||
+                 item.SchemaVersion == 2 && item.Satire is null && item.Provenance is not null &&
+                 (item.Interpretations is null || item.Interpretations.Count <= 16 &&
+                  item.Interpretations.All(i => i is { Kind: "satire" or "developer", Text: not null } && i.IncidentId == item.Id))) &&
+                item.Translations is not null && item.Relations?.All(relation => relation is not null) == true &&
                 item.Tags is not null && item.CountryIds?.Contains(country, StringComparer.OrdinalIgnoreCase) == true) &&
             items.Select(item => item.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == items.Length);
     }

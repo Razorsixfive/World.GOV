@@ -13,7 +13,17 @@ public sealed record GovernmentIncident
     public required string Category { get; init; }
     public required string Title { get; init; }
     public required HistoricalContext Historical { get; init; }
-    public required SatiricalContext Satire { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SatiricalContext? Satire { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Provenance { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<IncidentInterpretation>? Interpretations { get; init; }
+
+    [JsonIgnore]
+    public bool HasDeveloperView => Satire is not null || Interpretations?.Any(i => i.Kind == "developer") == true;
+    [JsonIgnore]
+    public bool HasSatire => Satire is not null || Interpretations?.Any(i => i.Kind == "satire") == true;
     public IReadOnlyDictionary<string, IncidentTranslation> Translations { get; init; } = new Dictionary<string, IncidentTranslation>();
     public IReadOnlyList<IncidentRelation> Relations { get; init; } = [];
     public IReadOnlyList<string> Tags { get; init; } = [];
@@ -22,6 +32,13 @@ public sealed record GovernmentIncident
 
     [JsonIgnore]
     public string Country => CountryIds.FirstOrDefault() ?? string.Empty;
+}
+
+// Independently reviewed text. No evidence, executable behavior or operational diagnostics.
+public sealed record IncidentInterpretation(string Id, string IncidentId, string Kind, string Form, string Text, string Provenance)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? Translations { get; init; }
 }
 
 public sealed record IncidentTranslation

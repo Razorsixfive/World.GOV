@@ -24,6 +24,7 @@ internal static class WorkspaceResources
         Guide("research", "docs/historical-research.md"),
         Schema("country", "country-v1"),
         Schema("incident", "incident-v1"),
+        Schema("incident-v2", "incident-v2"),
         Schema("source-registry", "source-registry-v1"),
         Schema("historical-periods", "historical-periods-v1"),
         Schema("website-locale", "website-locale-v1"),

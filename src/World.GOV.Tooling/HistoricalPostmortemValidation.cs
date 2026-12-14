@@ -51,7 +51,7 @@ public static partial class ContentValidator
                     if (edges[id].Count() != 1)
                         Error($"Relationship {id} must resolve to one explicitly authored edge.");
                 if (report.Fiction is { } fiction &&
-                    fiction.PatternIds.Any(id => incident?.Satire.AdministrativePatterns.Contains(id, StringComparer.Ordinal) != true))
+                    fiction.PatternIds.Any(id => incident?.Satire?.AdministrativePatterns.Contains(id, StringComparer.Ordinal) != true))
                     Error("Fictional pattern links must use the patterns already linked from the primary incident.");
             }
         }

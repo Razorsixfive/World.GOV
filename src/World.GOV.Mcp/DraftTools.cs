@@ -31,7 +31,7 @@ internal sealed partial class Workspace
             yield return Stage("draft_administrative_pattern", "administrative-pattern", "a fictional administrative pattern v1 JSON object",
                 "^[A-Z][A-Z0-9-]{1,79}$");
         }
-        yield return Stage("draft_incident", "incident", "an incident v1 JSON object", "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$", country: true);
+        yield return Stage("draft_incident", "incident", "one combined v1 incident, independent v2 history or separate SAT/DEV interpretation", "^(?:[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}|(?:SAT|DEV)-[A-Z]{2,3}-[A-Z0-9-]{1,60})$", country: true);
         yield return Stage("draft_standard", "standard", "a Markdown standard as {markdown}", "^GOV-[A-Za-z0-9-]+$", country: true);
         yield return Stage("draft_source", "source", "one source registry entry", "^SRC-[A-Z]{2,3}-[A-Za-z0-9-]+$", country: true);
         yield return Stage("draft_constitutional_period", "constitutional-period", "one historical period sidecar entry",

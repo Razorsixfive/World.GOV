@@ -59,7 +59,7 @@ public sealed partial class GovernmentEngineTests
         var content = ContentCatalog.Load(_root);
         Assert.Empty(ContentValidator.Validate(content)); Assert.Empty(Catalog().Errors);
         var incident = content.Incidents.Single(x => x.Id == "DK-2025-001");
-        Assert.Contains("ADP-017", incident.Satire.AdministrativePatterns);
+        Assert.Contains("ADP-017", incident.Satire!.AdministrativePatterns);
         Assert.Contains("DK-2025-001", Catalog().Patterns.Single(x => x.Id == "ADP-017").HistoricalIncidents);
         Assert.Equal("range", incident.Date.Precision); Assert.Equal(12, incident.Date.Day);
         Assert.Contains("750,000", incident.Historical.Summary);

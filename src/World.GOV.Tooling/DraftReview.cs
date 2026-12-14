@@ -21,7 +21,7 @@ public sealed partial class DraftCatalog
         var newReferences = References(value).ToHashSet(StringComparer.Ordinal);
         var added = PrioritizeEvidence(newReferences.Except(oldReferences));
         var removed = PrioritizeEvidence(oldReferences.Except(newReferences));
-        var manifestChange = draft.Target.Intent == "add" ? draft.Target.Kind switch
+        var manifestChange = value is not IncidentInterpretation && draft.Target.Intent == "add" ? draft.Target.Kind switch
         {
             "incident" => "Add the incident file to incidentFiles in its country manifest.",
             "standard" => "Add the standard file to standardFiles in its country manifest.",
@@ -38,7 +38,7 @@ public sealed partial class DraftCatalog
     private static object Comparable(object value) => value switch
     {
         StandardDocument standard => new { markdown = standard.Content },
-        GovernmentIncident incident => incident with { SourcePath = null, IntroducedInGitCommit = null },
+        GovernmentIncident incident => incident with { Interpretations = null, SourcePath = null, IntroducedInGitCommit = null },
         _ => value
     };
 
@@ -48,6 +48,7 @@ public sealed partial class DraftCatalog
         HistoricalPostmortem row => row.Title,
         ConstructivePattern row => row.Title,
         Achievement row => row.ReportId,
+        IncidentInterpretation row => row.Form,
         GovernmentIncident row => row.Title,
         SourceReference row => row.Title,
         StandardDocument row => row.Title,
@@ -68,11 +69,12 @@ public sealed partial class DraftCatalog
             ConstructivePattern row => WithPrefix("achievement", row.AchievementIds).Concat(row.Dependencies.Select(n => n.ToString()))
                 .Concat(WithPrefix("pattern", row.AntiPatternIds)),
             Achievement row => [$"report:{row.ReportId}"],
+            IncidentInterpretation row => [$"incident:{row.IncidentId}"],
             GovernmentIncident row => WithPrefix("country", row.CountryIds)
                 .Concat(WithPrefix("source", row.Historical.Sources))
                 .Concat(WithPrefix("incident", row.Relations.Select(link => link.IncidentId)))
-                .Concat(WithPrefix("standard", row.Satire.Standards))
-                .Concat(WithPrefix("pattern", row.Satire.AdministrativePatterns))
+                .Concat(WithPrefix("standard", row.Satire?.Standards ?? []))
+                .Concat(WithPrefix("pattern", row.Satire?.AdministrativePatterns ?? []))
                 .Concat(row.GlobalEventId is null ? [] : [$"event:{row.GlobalEventId}"]),
             HistoricalPeriod row => WithPrefix("source", row.Evidence.Sources.Concat(
                     row.Institutions.Concat(row.Leadership).SelectMany(claim => claim.Evidence.Sources)))

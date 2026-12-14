@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV independent incident v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "countryIds",
+    "date",
+    "category",
+    "title",
+    "historical",
+    "provenance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+    },
+    "countryIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,3}$"
+      }
+    },
+    "globalEventId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "Africa",
+          "Antarctica",
+          "Asia",
+          "Europe",
+          "North America",
+          "Oceania",
+          "South America"
+        ]
+      }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startYear",
+        "month",
+        "day",
+        "endYear",
+        "precision",
+        "calendar",
+        "circa",
+        "displayText"
+      ],
+      "properties": {
+        "startYear": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -9999,
+          "maximum": 9999,
+          "not": {
+            "const": 0
+          }
+        },
+        "month": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 12
+        },
+        "day": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 31
+        },
+        "endYear": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -9999,
+          "maximum": 9999,
+          "not": {
+            "const": 0
+          }
+        },
+        "precision": {
+          "enum": [
+            "day",
+            "month",
+            "year",
+            "range",
+            "approximate",
+            "unknown"
+          ]
+        },
+        "calendar": {
+          "type": "string",
+          "minLength": 1
+        },
+        "circa": {
+          "type": "boolean"
+        },
+        "displayText": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "category": {
+      "enum": [
+        "Political",
+        "Economic",
+        "NaturalDisaster",
+        "War",
+        "PublicAdministration",
+        "Technology",
+        "Infrastructure",
+        "Social",
+        "International",
+        "Other"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "historical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "evidenceStatus",
+        "sources"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceStatus": {
+          "enum": [
+            "Documented",
+            "Interpretive",
+            "Uncertain",
+            "Disputed"
+          ]
+        },
+        "uncertainty": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^SRC-[A-Z]{2,3}-[A-Za-z0-9-]+$"
+          }
+        }
+      }
+    },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "historicalSummary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "historicalUncertainty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relationLabels": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "minProperties": 1
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incidentId",
+          "type",
+          "label"
+        ],
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 256
+    },
+    "interpretations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "incidentId",
+              "kind",
+              "form",
+              "text",
+              "provenance"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^SAT-[A-Z]{2,3}-[A-Z0-9-]{1,60}$"
+              },
+              "incidentId": {
+                "type": "string",
+                "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+              },
+              "kind": {
+                "const": "satire"
+              },
+              "form": {
+                "enum": [
+                  "response",
+                  "interpretation",
+                  "report",
+                  "policy",
+                  "memo",
+                  "joke",
+                  "anti-pattern"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "provenance": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 256
+              },
+              "translations": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "da-DK": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 2048
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "incidentId",
+              "kind",
+              "form",
+              "text",
+              "provenance"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^DEV-[A-Z]{2,3}-[A-Z0-9-]{1,60}$"
+              },
+              "incidentId": {
+                "type": "string",
+                "pattern": "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$"
+              },
+              "kind": {
+                "const": "developer"
+              },
+              "form": {
+                "enum": [
+                  "commit",
+                  "metaphor",
+                  "diagnostic",
+                  "analogy",
+                  "constructive-pattern",
+                  "technical-satire",
+                  "legacy"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "provenance": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 256
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

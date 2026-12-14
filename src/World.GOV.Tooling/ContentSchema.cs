@@ -53,27 +53,27 @@ internal sealed class ContentSchema
         return ReadJson<T>(text, options);
     }
 
-    public T? ReadOptional<T>(string path, JsonSerializerOptions options) where T : class
+    public T? ReadOptional<T>(string path, JsonSerializerOptions options, Func<JsonElement, ContentSchema>? select = null) where T : class
     {
-        if (_scope is null) return File.Exists(path) ? Read<T>(path, options) : null;
+        if (_scope is null && !File.Exists(path)) return null;
         var start = _measure ? Stopwatch.GetTimestamp() : 0;
-        var text = _scope.ReadTextIfFile(path);
+        var text = _scope is null ? ReadText(path) : _scope.ReadTextIfFile(path);
         if (_measure) FileReadTime += Stopwatch.GetElapsedTime(start);
-        return text is null ? null : ReadJson<T>(text, options);
+        return text is null ? null : ReadJson<T>(text, options, select);
     }
 
     private string ReadText(string path) => _scope?.ReadText(path) ?? File.ReadAllText(path);
 
-    public T ReadJson<T>(string json, JsonSerializerOptions options)
+    public T ReadJson<T>(string json, JsonSerializerOptions options, Func<JsonElement, ContentSchema>? select = null)
     {
         var start = _measure ? Stopwatch.GetTimestamp() : 0;
-        using var document = JsonDocument.Parse(json);
+        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
         if (_measure)
         {
             ParseTime += Stopwatch.GetElapsedTime(start);
             start = Stopwatch.GetTimestamp();
         }
-        return ReadElement<T>(document.RootElement, options, start);
+        return (select?.Invoke(document.RootElement) ?? this).ReadElement<T>(document.RootElement, options, start);
     }
 
     public T ReadElement<T>(JsonElement element, JsonSerializerOptions options) =>

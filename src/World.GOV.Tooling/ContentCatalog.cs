@@ -163,8 +163,13 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
             Report(error is JsonException ? "structure" : "workspace", path,
                 $"Could not read {ToRepoPath(root, path)}: {detail}", id, (error as JsonException)?.Path);
         }
-        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure, scope);
+        // Old snapshots need neither the new file nor a different lock.
         var incidentSchema = new ContentSchema(Path.Combine(root, "schemas", "incident-v1.schema.json"), measure, scope);
+        ContentSchema? independent = null;
+        ContentSchema SelectIncident(JsonElement row) => IsIndependent(row)
+            ? independent ??= new ContentSchema(Path.Combine(root, "schemas", "incident-v2.schema.json"), measure, scope)
+            : incidentSchema;
+        var countrySchema = new ContentSchema(Path.Combine(root, "schemas", "country-v1.schema.json"), measure, scope);
         var sourceSchema = new ContentSchema(Path.Combine(root, "schemas", "source-registry-v1.schema.json"), measure, scope);
         ContentSchema? historySchema = null;
         ContentSchema? relationshipSchema = null;
@@ -283,7 +288,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 }
                 try
                 {
-                    var incident = incidentSchema.ReadOptional<GovernmentIncident>(incidentPath, JsonOptions);
+                    var incident = incidentSchema.ReadOptional<GovernmentIncident>(incidentPath, JsonOptions, SelectIncident);
                     if (incident is null)
                     {
                         Report("reference", manifestPath, $"Incident file listed in {ToRepoPath(root, manifestPath)} does not exist: {relativePath}", country.Id, "incidentFiles");
@@ -293,7 +298,13 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                         throw new JsonException($"Incident countryIds do not include its manifest country {country.Id}.");
                     var sourcePath = ToRepoPath(root, incidentPath);
                     incidentManifestOwners?.TryAdd(sourcePath, country.Id);
-                    incidents.Add(incident with { SourcePath = sourcePath });
+                    if (incident.SchemaVersion == 2 && !incident.Id.StartsWith(country.Id + "-", StringComparison.Ordinal))
+                        throw new JsonException("Independent history must belong to its ID country.");
+                    incidents.Add(incident with
+                    {
+                        SourcePath = sourcePath,
+                        Interpretations = incident.Interpretations?.OrderBy(i => i.Id, StringComparer.Ordinal).ToArray()
+                    });
                 }
                 catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
                 {
@@ -386,7 +397,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         timings = default;
         if (measure)
         {
-            var schemas = new[] { countrySchema, incidentSchema, sourceSchema, historySchema, relationshipSchema, postmortemSchema, registerSchema, librarySchema }.OfType<ContentSchema>();
+            var schemas = new[] { countrySchema, incidentSchema, independent, sourceSchema, historySchema, relationshipSchema, postmortemSchema, registerSchema, librarySchema }.OfType<ContentSchema>();
             timings = new(schemas.Sum(schema => schema.FileReadTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.ParseTime.TotalMilliseconds), schemas.Sum(schema => schema.ValidationTime.TotalMilliseconds),
                 schemas.Sum(schema => schema.DeserializeTime.TotalMilliseconds),
@@ -394,6 +405,10 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
         }
         return catalog;
     }
+
+    internal static bool IsIndependent(JsonElement row) =>
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty("schemaVersion", out var version) &&
+        version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out var number) && number == 2;
 
     internal static StandardDocument? ParseStandard(string country, string path, string content)
     {
@@ -440,6 +455,7 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
                 .SelectMany(item => new[] { item }.Concat(_incomingRelations[item.Id]))
                 .DistinctBy(item => item.Id)
                 .OrderBy(item => item.Date)
+                .Where(item => item.Satire is not null)
                 .Select(VirtualHistoryBuilder.Create)
                 .ToArray();
         }
@@ -517,6 +533,7 @@ internal readonly record struct ContentLoadTimings(double FileReadMs, double Par
 public static class VirtualHistoryBuilder
 {
     public static IReadOnlyList<VirtualCommit> Create(IEnumerable<GovernmentIncident> incidents) => incidents
+        .Where(item => item.Satire is not null)
         .OrderBy(incident => incident.Date)
         .ThenBy(incident => incident.Id, StringComparer.Ordinal)
         .Select(Create)
@@ -531,7 +548,7 @@ public static class VirtualHistoryBuilder
             IncidentId = incident.Id,
             Date = incident.Date.DisplayText,
             HistoricalDate = incident.Date,
-            Message = incident.Satire.CommitMessage,
+            Message = incident.Satire?.CommitMessage ?? throw new InvalidOperationException("No combined virtual commit."),
             Label = VirtualCommit.SimulationLabel,
             SourcePath = incident.SourcePath,
             IntroducedInGitCommit = incident.IntroducedInGitCommit

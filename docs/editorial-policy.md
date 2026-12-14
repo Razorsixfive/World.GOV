@@ -34,3 +34,27 @@ Humor targets institutions and decisions. Quotes, legal status, casualty informa
 ## A small release check with readers
 
 Ask a first-time visitor to find an event, identify the fictional portion, open its source, and explain one thing they learned. Ask a developer to locate the matching JSON and add an event using the template. Record observed confusion in issues. These are release review activities, not claims of completed user research or requirements for tracking analytics.
+
+## Independent incidents
+
+For a factual contribution use [incident v2](../schemas/incident-v2.schema.json). Start with an event ID, countries, date, category, title and historical account. Cite registered sources in the account. Include an explanation for disputed, uncertain or interpretive claims. Supply `schemaVersion` 2 and a short `provenance` reference to the contribution or review record. Omit interpretations. List the file once in the owning country's incidentFiles. Preserve the country prefix and historical year conventions. Use the existing sourced period claims for institutions and the reviewed historical graph for typed relationships. A shared event ID alone cannot establish cause.
+
+Translate factual text and relation labels under the history record. The evidence label comes from the canonical account and the website locale. Preserve uncertainty across languages. Use the corrections process above, retaining source titles, dated reasoning, earlier versions and unaffected interpretations. If an ID must change, check every inbound link, hold unresolved contributions and review their targets before readmission. A separately submitted correction must omit the interpretations array. The preview retains existing entries by identity.
+
+A contributor may separately propose **one** interpretation for an exact v2 incident. Use the interpretation item schema under `properties.interpretations.items`. For example, given a hypothetical DE incident in a private exercise, the entire fictional proposal could be
+
+```json
+{
+  "id": "SAT-DE-QUEUE",
+  "incidentId": "DE-1900-999",
+  "kind": "satire",
+  "form": "memo",
+  "text": "The queue has been referred to the committee on waiting.",
+  "provenance": "Local exercise A",
+  "translations": { "da-DK": "Køen er henvist til udvalget for ventetid." }
+}
+```
+
+Replace the example target with the actual reviewed ID. Use `DEV-DE-QUEUE`, kind `developer` and e.g. form `metaphor` for a separate English engineering analogy. Omit translations there. A developer commit or diagnostic is interpretive prose only. No interpretation can declare evidence, change the source registry or activate government behavior.
+
+The historical editor reviews the evidence and the locale reviewer checks translated passages. A satire editor or technical reviewer evaluates each interpretation separately for accuracy of the reference, tone, attribution and rights. Record the decision, reasons, exact draft version, reviewed base and ID in review history. A provenance label is untrusted. Only the maintainer assembles accepted records into the target file's optional `interpretations` array. Preserve every other accepted entry. Recheck the assembled file against the same base and compare by ID before admission. Do not copy proposals into a live catalog or silently split a combined record. See [pack guidance](development.md#independent-incident-packs).

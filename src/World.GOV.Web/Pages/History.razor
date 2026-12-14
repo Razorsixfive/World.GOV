@@ -37,9 +37,9 @@
                 <div class="timeline-marker" aria-hidden="true"></div>
                 <div class="timeline-date">@commit.Date</div>
                 <div class="timeline-body">
-                    <span class="simulation-label" lang="en" dir="ltr">@(isSharedEvent ? "SHARED HISTORICAL EVENT" : VirtualCommit.SimulationLabel)</span>
+                    <span class="simulation-label" lang="en" dir="ltr">@(isSharedEvent ? "SHARED HISTORICAL EVENT" : commit.Hash is null ? "" : VirtualCommit.SimulationLabel)</span>
                     <h3>@commit.TitleFor(SelectedLocale)</h3>
-                    <p class="timeline-message" lang="en" dir="ltr">@commit.Message</p>
+                    @if (commit.Message is not null) { <p class="timeline-message" lang="en" dir="ltr">@commit.Message</p> }
                     <div class="timeline-meta"><code lang="en" dir="ltr">@commit.Hash</code>@foreach (var perspective in perspectives){var perspectiveCountry = perspective.Countries[0];<a href="@($"incident/{perspective.IncidentId}")">@(isSharedEvent ? T("{0} perspective", CountryNames.GetValueOrDefault(perspectiveCountry, perspectiveCountry)) : T("Open incident"))</a>}</div>
                 </div>
             </article>

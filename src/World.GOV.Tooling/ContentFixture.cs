@@ -47,7 +47,7 @@ public static class ContentFixture
         var root = Path.Combine(lab, $".pending-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
         Directory.CreateDirectory(Path.Combine(root, "schemas"));
-        foreach (var schema in new[] { "country-v1", "incident-v1", "source-registry-v1", "website-locale-v1",
+        foreach (var schema in new[] { "country-v1", "incident-v1", "incident-v2", "source-registry-v1", "website-locale-v1",
             "government-v1", "agency-v1", "administrative-pattern-v1", "government-scenario-v1",
             "government-state-v1", "government-archive-v2", "constitutional-runtime-v1", "historical-periods-v1",
             "territorial-registry-v1", "historical-relationships-v1", "historical-postmortems-v1", "civilizational-library-v1" })

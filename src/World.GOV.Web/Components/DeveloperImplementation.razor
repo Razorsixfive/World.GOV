@@ -2,6 +2,15 @@
 
 <section class="panel developer-panel" lang="en" dir="ltr">
     <p class="eyebrow">SATIRICAL IMPLEMENTATION · FICTION</p><h2>Developer view</h2>
+    @foreach (var entry in Incident.Interpretations ?? [])
+    {
+        @if (entry.Kind == "developer")
+        {
+            <article><code>@entry.Id · @entry.Form</code><p>@entry.Text</p></article>
+        }
+    }
+    @if (Incident.Satire is not null)
+    {
     <div class="code-line"><span>simulated commit</span><code>@Incident.Satire.CommitMessage</code></div>
     @if (!string.IsNullOrWhiteSpace(Incident.Satire.CodeExample))
     {
@@ -12,6 +21,7 @@
         @if (Incident.Satire.Standards.Count == 0){<span class="muted">No standard linked.</span>}
         @foreach (var standard in Incident.Satire.Standards){<a href="@($"standards?id={standard}&country={Incident.Country}")">@standard</a>}
     </div>
+    }
     @if (Data.GetSourceCodeUrl(Incident.SourcePath) is string sourceCodeUrl)
     {
         <a class="text-link source-code-link" href="@sourceCodeUrl" target="_blank" rel="noopener noreferrer">Open source file on GitHub <span aria-hidden="true">↗</span></a>

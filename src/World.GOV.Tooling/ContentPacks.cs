@@ -30,6 +30,10 @@ public static class ContentPacks
         if (installed && manifest.Commit is null && files.Count != manifest.Files.Count)
             throw new InvalidDataException("Unexpected cached metadata.");
         var catalog = ContentCatalog.ValidateSelection(selection);
+        var independent = catalog.Incidents.Any(i => i.SchemaVersion == 2 &&
+            i.SourcePath?.StartsWith("countries/germany/", StringComparison.Ordinal) == true);
+        if (independent != (manifest.RecordSchemas == PackManifest.Independent))
+            throw new InvalidDataException("Independent DE incidents require the explicit incident 2 map and both interpretation kinds.");
         token.ThrowIfCancellationRequested();
         return new(bytes, manifest, files, catalog);
     }

@@ -25,14 +25,18 @@ public static class IncidentLocalization
     public static string Summary(GovernmentIncident incident, string? locale) =>
         ForLocale(incident, locale)?.HistoricalSummary ?? incident.Historical.Summary;
 
-    public static string PublicSummary(GovernmentIncident incident, string? locale) =>
-        ForLocale(incident, locale)?.PublicSummary ?? incident.Satire.PublicSummary ?? incident.Satire.DiagnosticMessage;
+    public static string? PublicSummary(GovernmentIncident incident, string? locale) =>
+        ForLocale(incident, locale)?.PublicSummary ?? incident.Interpretations?.FirstOrDefault(i => i.Kind == "satire")?.LocalizedText(locale) ??
+        incident.Satire?.PublicSummary ?? incident.Satire?.DiagnosticMessage;
 
-    public static string CommitMessage(GovernmentIncident incident, string? locale) =>
-        incident.Satire.CommitMessage;
+    public static string LocalizedText(this IncidentInterpretation item, string? locale) =>
+        item.Kind == "satire" && locale is not null ? item.Translations?.GetValueOrDefault(locale) ?? item.Text : item.Text;
 
-    public static string DiagnosticMessage(GovernmentIncident incident, string? locale) =>
-        incident.Satire.DiagnosticMessage;
+    public static string? CommitMessage(GovernmentIncident incident, string? locale) =>
+        incident.Satire?.CommitMessage;
+
+    public static string? DiagnosticMessage(GovernmentIncident incident, string? locale) =>
+        incident.Satire?.DiagnosticMessage;
 
     public static string RelationLabel(GovernmentIncident incident, IncidentRelation relation, string? locale)
     {

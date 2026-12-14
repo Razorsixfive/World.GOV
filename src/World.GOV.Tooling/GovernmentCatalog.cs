@@ -83,7 +83,7 @@ public sealed class GovernmentCatalog
         {
             token.ThrowIfCancellationRequested();
             foreach (var incident in pattern.HistoricalIncidents)
-                if (content.FindById(incident) is not { } entry || entry.Id != incident || !entry.Satire.AdministrativePatterns.Contains(pattern.Id))
+                if (content.FindById(incident) is not { } entry || entry.Id != incident || entry.Satire?.AdministrativePatterns.Contains(pattern.Id) != true)
                     yield return Issue(pattern.Id, $"historical inspiration must resolve and link back: {incident}.", "historicalIncidents");
             foreach (var scenario in pattern.Scenarios)
                 if (!scenarios.Any(x => x.Id == scenario && x.Cases.Any(c => c.Patterns.Contains(pattern.Id))) &&
@@ -99,7 +99,7 @@ public sealed class GovernmentCatalog
         foreach (var incident in content.Incidents)
         {
             token.ThrowIfCancellationRequested();
-            foreach (var pattern in incident.Satire.AdministrativePatterns)
+            foreach (var pattern in incident.Satire?.AdministrativePatterns ?? [])
                 if (!byId[pattern].Any(x => x.HistoricalIncidents.Contains(incident.Id)))
                     yield return Issue(incident.Id, $"pattern inspiration must resolve and link back: {pattern}.", "satire.administrativePatterns", incident.SourcePath);
         }

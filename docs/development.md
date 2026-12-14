@@ -287,3 +287,21 @@ python -B -m unittest discover -s scripts
 Require exit zero, a complete preview.json with releaseAuthorized false and identical repeat results. Each job builds the CLI from the exact source copy. Inspect engine/.artifacts under the job root for complete data trees. Compare the retained working shell plus candidate73 or original73 data to the full retained site, including every asset. Build examples/HistoryClient separately and read each data directory. Keep both platform chains. Retain the logs, previous inputs, deployment and recovery evidence separately. A failure leaves scratch for inspection. Discard every partial result and start again in a new directory. Remove only your own disposable trees and logged temporary migration stores after preserving the backup.
 
 No job authorizes publication. See [release and recovery](government-release.md) for the separate production decisions.
+
+## Independent incident packs
+
+Use the [v2 authoring guide](editorial-policy.md#independent-incidents) and [ADR 038](architecture/ADR-038-independent-incidents.md). Keep the engine's exact manifest paths. For an isolated German replacement containing at least one independent incident, use descriptor format 2 with engine editorial-v1 and aggregate schema 1. Declare the following fields in the detached descriptor, keeping the other reviewed fields and recomputing every affected file pin.
+
+```json
+{
+  "recordSchemas": {
+    "country": 1, "sourceRegistry": 1, "historicalPeriods": 1,
+    "historicalPostmortems": 1, "incident": 2
+  },
+  "kinds": ["country", "sources", "history", "postmortems", "incidents", "standards", "satire", "developer"]
+}
+```
+
+Here incident 2 selects the mixed reader. Both capabilities are declared even for history alone. A v1-only inventory keeps its existing map. The original descriptor migration only makes v1 schemas explicit. There is no automatic conversion of editorial records. Retain the old pack, descriptor, plan, exact lock and independent backup. Select a separately versioned replacement, update VERSION, the descriptor and plan pins and dependency ranges, inspect the lock diff and validate in development. Restore the complete previous selection for rollback. Never promote an override to production.
+
+Use `draft_incident` for each separately versioned record. Pass the exact recordId, owning country, intent and record, with the selected packId, packFingerprint and baseRevision for profile launches. Validate and preview the history alone, then each interpretation against its exact target or together with the proposed history. A combined v1 draft cannot switch formats. Preview confers no authority to alter a pack. Restart and restage on drift, even for an unrelated schema edit. Retain human decisions separately for each ID. See [MCP](mcp.md).

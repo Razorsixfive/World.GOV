@@ -85,16 +85,16 @@ public sealed record PublishedIncidentText(string? Title, string? Category, stri
 
 public sealed record PublishedTimelineEntry(string IncidentId, IReadOnlyList<string> Countries, string Date,
     string Title, IReadOnlyDictionary<string, string> Titles, IReadOnlyList<string> Regions, string? EventId,
-    string Hash, string Message)
+    string? Hash, string? Message)
 {
     public string TitleFor(string? locale) =>
         string.Equals(locale, "en-US", StringComparison.OrdinalIgnoreCase) ? Title :
             Titles.FirstOrDefault(item => string.Equals(item.Key, locale, StringComparison.OrdinalIgnoreCase)).Value ?? Title;
 
-    public static PublishedTimelineEntry From(GovernmentIncident incident, VirtualCommit commit) =>
-        new(incident.Id, incident.CountryIds.Order(StringComparer.Ordinal).ToArray(), commit.Date, incident.Title,
+    public static PublishedTimelineEntry From(GovernmentIncident incident, VirtualCommit? commit) =>
+        new(incident.Id, incident.CountryIds.Order(StringComparer.Ordinal).ToArray(), commit?.Date ?? incident.Date.DisplayText, incident.Title,
             incident.Translations.Where(item => item.Value.Title is not null).ToDictionary(item => item.Key, item => item.Value.Title!),
-            incident.Regions, incident.GlobalEventId, commit.Hash, incident.Satire.CommitMessage);
+            incident.Regions, incident.GlobalEventId, commit?.Hash, commit?.Message);
 }
 
 public sealed record PublishedDiagnosticGroup(int Count, int Ignored, IReadOnlyList<GovernmentDiagnostic> Preview);
@@ -109,7 +109,7 @@ public sealed record PublishedDiagnostics(PublishedDiagnosticGroup Overall,
         return new(Group(ordered, 6), ordered.GroupBy(item => item.Country)
             .ToDictionary(group => group.Key, group => Group(group.ToArray(), 4)),
             ordered.Take(6).Select(item => item.IncidentId).Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(id => id, id => findIncident(id)?.Satire.Standards ?? []));
+                .ToDictionary(id => id, id => findIncident(id)?.Satire?.Standards ?? []));
     }
 
     private static PublishedDiagnosticGroup Group(GovernmentDiagnostic[] records, int limit) =>

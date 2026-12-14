@@ -30,7 +30,7 @@ public sealed partial class ContentPipelineTests
     public async Task ArchiveStartsRedactedAndCanDisplayTheFullMemo()
     {
         var portal = await LoadPortalAsync();
-        var archive = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident.Satire.Archive!;
+        var archive = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident.Satire!.Archive!;
         var parameters = new Dictionary<string, object?> { [nameof(ArchiveDossier.Document)] = archive };
         var redacted = WebUtility.HtmlDecode(await RenderPortalPageAsync<ArchiveDossier>(portal, parameters));
         Assert.Contains("ARCHIVE COPY · FICTION", redacted);
@@ -71,8 +71,8 @@ public sealed partial class ContentPipelineTests
 
         var developer = WebUtility.HtmlDecode(await RenderPortalPageAsync<DeveloperImplementation>(portal,
             new Dictionary<string, object?> { [nameof(DeveloperImplementation.Incident)] = incident }, "da-DK"));
-        Assert.Contains(incident.Satire.CodeExample!, developer);
-        Assert.Contains(incident.Satire.DiagnosticMessage, developer);
+        Assert.Contains(incident.Satire!.CodeExample!, developer);
+        Assert.Contains(incident.Satire!.DiagnosticMessage, developer);
         Assert.Contains("SATIRICAL IMPLEMENTATION · FICTION", developer);
     }
 
@@ -89,7 +89,7 @@ public sealed partial class ContentPipelineTests
         Assert.Contains("class=\"archive-lines\" lang=\"en-US\"", html);
         Assert.Contains(incident.Translations["da-DK"].HistoricalSummary!, html);
         Assert.Contains(details.Sources["SRC-DK-023"].Url, html);
-        Assert.Contains(incident.Satire.Archive!.Title, html);
+        Assert.Contains(incident.Satire!.Archive!.Title, html);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed partial class ContentPipelineTests
         Change(ArchiveIncidentFile, json => json["translations"]!["da-DK"]!["archive"]!.AsObject().Remove(field));
         var portal = await LoadPortalAsync();
         var incident = (await portal.GetIncidentAsync("DK-1963-001", default))!.Incident;
-        var canonical = incident.Satire.Archive!;
+        var canonical = incident.Satire!.Archive!;
         var translated = incident.Translations["da-DK"].Archive!;
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<ArchiveDossier>(portal,
             new Dictionary<string, object?>

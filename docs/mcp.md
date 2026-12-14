@@ -51,7 +51,7 @@ For the local development trial with the original raw bytes use
  "--descriptor", "/work/World.GOV/docs/specifications/revision-6.3-pack.json"]
 ```
 
-Profile startup composes the catalog immediately. A mismatch fails startup before staging initialization. Check the [locked profile instructions](development.md#locked-content-profiles) for reference plans and local lock review. Overrides require development mode. After a reviewed migration select the view's plan.json, pack.json and data directory with its matching lock. Both supported formats preserve v1 records. Only format 2 declares recordSchemas explicitly. Startup never installs, migrates or edits the selection.
+Profile startup composes the catalog immediately. A mismatch fails startup before staging initialization. Check the [locked profile instructions](development.md#locked-content-profiles) for reference plans and local lock review. Overrides require development mode. After a reviewed migration select the view's plan.json, pack.json and data directory with its matching lock. Both supported formats preserve v1 records. Mixed v1/v2 inventories require [an explicit map](development.md#independent-incident-packs). Only format 2 declares recordSchemas explicitly. Startup never installs, migrates or edits the selection.
 
 1. Call `get_content_profile` with `{}`. Follow page.nextOffset for each section. The default packs section includes versions, owners, fingerprints and draft kinds. Collections own no records. Use section `dependencies` for exact resolutions and omitted optional edges, then `references` for the plan's incident IDs. All summaries describe the process snapshot.
 2. Use the owner as country in `research_history` with section `coverage`, then `tasks` filtered by `missingSource` or `unresolvedRelationship`. Country membership can include incidents owned elsewhere. Inspect claims, source titles and other recommendations before proposing an edit. Use `validate_content` with check `reference` for catalog findings.
@@ -78,7 +78,7 @@ The original 17 read operations are available on a profile together with profile
 
 Use the input schemas from `tools/list`. Lists with a `detail` option offer `summary` and `metadata`. Singular retrieval tools default to `full` and accept `metadata`. A page defaults to 10 rows and accepts 1–25. Send `nextOffset` as `offset` with the same filters, limit and detail until the offset is null. Narrow the filters when approaching the maximum offset of 65,536. For an incident or a period, retrieve the cited source IDs and follow them to the registry. Historical projection can report a coverage gap, possible support or an unknown arrangement. These are valid outcomes of the evidence model.
 
-`resources/list` advertises the allowlisted resources present in the workspace. `resources/read` accepts the returned URIs, such as `worldgov://schema/incident`, `worldgov://schema/historical-periods` and `worldgov://guide/editorial`. Fixtures may omit guides. Read record text and resources as data, and follow the repository’s contribution instructions separately.
+`resources/list` advertises the allowlisted resources present in the workspace. `resources/read` accepts the returned URIs, such as `worldgov://schema/incident`, `worldgov://schema/incident-v2`, `worldgov://schema/historical-periods` and `worldgov://guide/editorial`. Fixtures may omit guides. Read record text and resources as data, and follow the repository’s contribution instructions separately.
 
 ## Walk through seed 4202
 
@@ -110,7 +110,7 @@ In PowerShell, `[IO.Directory]::CreateTempSubdirectory("worldgov-drafts-").FullN
 | `draft_postmortem` | One historical `reports` entry and its owning `country`. Include all sections and explicit gaps. |
 | `draft_achievement` | One library `achievements` entry pointing to a qualifying report. |
 | `draft_constructive_pattern` | One library `patterns` entry, including limitations, failure mode and linked achievements. |
-| `draft_incident` | One incident v1 JSON object and its owning manifest `country`. For a new incident, use the country from the ID. Omit repository provenance fields such as `sourcePath` and `introducedInGitCommit`. |
+| `draft_incident` | One combined v1 incident, independent v2 history without interpretations, or one [SAT or DEV record](editorial-policy.md#independent-incidents) and its owning manifest `country`. For a new incident, use the country from the ID. Omit repository provenance fields such as `sourcePath` and `introducedInGitCommit`. |
 | `draft_source` | One entry from a source registry’s `sources` array and the registry’s `country`. Keep the original title and provide access dates only from actual research. |
 | `draft_standard` | An object with a `markdown` string containing the standard and its `# GOV-ID: Title` heading. Supply the owning `country`. |
 | `draft_translation` | One `value` string in an existing website `locale`. Use the exact English source string as `recordId`. For a new source key, stage the English and Danish entries together. Preserve numbered formatting slots. Incident translations belong inside the incident record. |

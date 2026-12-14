@@ -13,6 +13,8 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
     public sealed record Schemas(int Country, int SourceRegistry, int HistoricalPeriods, int HistoricalPostmortems, int Incident);
     internal static readonly Schemas Supported = new(1, 1, 1, 1, 1);
 
+    internal static readonly Schemas Independent = Supported with { Incident = 2 };
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Schemas? RecordSchemas { get; init => field = value ?? throw new JsonException("Omit recordSchemas in format 1."); }
 
@@ -33,10 +35,12 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
         var pack = JsonSerializer.Deserialize<PackManifest>(bytes, Options)
             ?? throw new InvalidDataException("Missing pack descriptor.");
         if (pack.Engine != "editorial-v1" || pack.Schema != 1 ||
-            !(pack.Format == 1 && pack.RecordSchemas is null || pack.Format == 2 && pack.RecordSchemas == Supported))
-            throw new InvalidDataException("Expected editorial-v1 and schema 1 with format 1 or format 2 with explicit v1 record schemas. Restore a compatible pack.");
+            !(pack.Format == 1 && pack.RecordSchemas is null || pack.Format == 2 && (pack.RecordSchemas == Supported || pack.RecordSchemas == Independent)))
+            throw new InvalidDataException("Expected editorial-v1 and schema 1 with format 1 or format 2 with explicit compatible record schemas. Restore a compatible pack.");
+        string[] kinds = ["country", "sources", "history", "postmortems", "incidents", "standards"];
+        if (pack.RecordSchemas == Independent) kinds = [.. kinds, "satire", "developer"];
         if (pack.Id != "worldgov.de" || pack.Owner != "DE" ||
-            !pack.Kinds.SequenceEqual(["country", "sources", "history", "postmortems", "incidents", "standards"]) ||
+            !pack.Kinds.SequenceEqual(kinds) ||
             !pack.Languages.SequenceEqual(["en-US", "da-DK"]))
             throw new InvalidDataException("Only the complete worldgov.de editorial slot is supported.");
         if (pack.Dependencies.Length != 0)

@@ -2,7 +2,9 @@
 
 14 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [6.5 intake](revision-6.5-handoff.md) · [6.5 evidence](revision-6.5-implementation.md) · [ADR 035](../architecture/ADR-035-content-migration.md) · [6.6 intake](revision-6.6-handoff.md)
 
-**14 December 2026 · Revision 6.7 verified locally.** R6.7-local is uncommitted on 7daa405. Content 47db485 remains local and Experiments empty. [Report](revision-6.7-implementation.md) · [ADR 037](../architecture/ADR-037-mcp-content-profiles.md) · [Obligation review](#67-obligation-review--14-december-2026) · [6.8 planning only](revision-6.8-handoff.md). No hosted CI or release.
+**14 December 2026 · Revision 6.8 verified locally.** R6.8-local is uncommitted on 3f89341. Content 47db485 remains local and Experiments empty. [Report](revision-6.8-implementation.md) · [ADR 038](../architecture/ADR-038-independent-incidents.md) · [Obligation review](#68-obligation-review--14-december-2026) · [6.9 planning only](revision-6.9-handoff.md). No hosted CI or release.
+
+**Historical 6.7 closeout, 14 December 2026 · Revision 6.7 verified locally.** R6.7-local is uncommitted on 7daa405. Content 47db485 remains local and Experiments empty. [Report](revision-6.7-implementation.md) · [ADR 037](../architecture/ADR-037-mcp-content-profiles.md) · [Obligation review](#67-obligation-review--14-december-2026) · [6.8 planning only](revision-6.8-handoff.md). No hosted CI or release.
 
 **Historical 6.6 closeout, 14 December 2026 · Revision 6.6 verified locally.** R6.6-local is uncommitted on fc953b4. Content 47db485 remains local and Experiments empty. [Report](revision-6.6-implementation.md) · [ADR 036](../architecture/ADR-036-release-governance.md) · [Obligation review](#66-obligation-review--14-december-2026) · [6.7 planning only](revision-6.7-handoff.md). No hosted CI or release.
 
@@ -28,8 +30,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.5 | Schema Migration, Backup and Recovery | Implemented · Verified locally on Windows and Debian WSL · 406 tests each, complete validation, seven matched modes at four pins and tested interrupted recovery · [Report](revision-6.5-implementation.md) |
 | 6.6 | Cross-Repository CI/CD and Release Governance | Verified locally on Windows and Debian WSL, 406 .NET tests each, full validation, repeat candidates and previous-engine recovery at four pins. [Report](revision-6.6-implementation.md) |
 | 6.7 | MCP Content Ecosystem Integration | Verified locally on Windows and Debian WSL, 409 .NET tests each, full validation, pack-aware research and draft review, stale profile and storage isolation checks. [Report](revision-6.7-implementation.md) |
-| 6.8 | Historical, Satirical and Developer Content Separation | Planned only. [Handoff](revision-6.8-handoff.md) |
-| 6.9 | World.GOV Content Studio | Planned |
+| 6.8 | Historical, Satirical and Developer Content Separation | Verified locally on Windows and Debian WSL, 424 .NET tests each, full validation and 16 pinned previews each. Separate draft review, v2 pack recovery and bilingual publication verified. [Report](revision-6.8-implementation.md) |
+| 6.9 | World.GOV Content Studio | Planned only. [Handoff](revision-6.9-handoff.md) |
 | 6.10 | Community Submission and Editorial Workflow | Planned |
 | 6.11 | Contributor Identity and GOV Credits | Planned |
 | 6.12 | Community Profiles, Achievements and Rewards | Planned |
@@ -201,3 +203,21 @@ New action C3 · Starting in 6.6 the engine release owner and Content owner must
 | R3 | Open. Concurrent calls returned workspace_busy. Cancellation freed the slot. A controlled suspension exceeded the original deadline and returned work_limit. Keep 45 seconds, full hashing and quiet retries on fresh bases. A paused process cannot establish worst-case filesystem latency. |
 | R4, R5 | Ongoing. Both SDK reads and 16 complete preview trees per OS passed at four state pins. Preserve SDK reader limits, raw platform identities, newline handling, exact locks and full previous-snapshot recovery. Renew stale review bases after byte changes. |
 | R6, R7, R9 | R6 deferred until a named clean verified commit. R7 ongoing with peak, limit and cleanup checks. Retain outer quotas. R9 ongoing. Reserve every protected root, restart, inspect and restage affected profile drafts after drift, then revalidate exact versions before human review. Keep legacy stores separate. |
+
+## 6.8 obligation review · 14 December 2026
+
+[Candidate evidence](revision-6.8-implementation.md) supplements the [original register](#inherited-obligations). Retain prior owners, dates, protocols, risks, decisions and approval gates. No hosted reinspection or maintainer decision. Historical evidence remains scoped to its original candidate.
+
+| IDs | Current disposition and action |
+|---|---|
+| B1, B2 | B1 retained locally. Main 3f89341 matches the 6.7 non-docs digest. B2 awaits maintainer source selection and clean CI. Cached origin/main remains c31385d. |
+| H1–H6, H8–H11 | Keep H4 partial, H10 pending reviewer decision, H11 locally verified on unchanged definitions. Others open. Confirm effective protections and bypass, action origins, event permissions and token principal, bot fast-forward and stale writer rejection, collaborator and app recovery, Pages reviewer gates and scheduled recovery. |
+| H7, H12, H13 | No cross-repository grants. Independent credentials, private disclosure and triage arrangements remain open. Decide ownership, permissions, reviewers, workflows and environment controls before hosting Content. Defer Experiments onboarding. |
+| W1–W4, D1–D2 | W1 verified locally with Chromium including mixed and history-only views. Repeat legacy geography fallback after one transient failure. W2 and W3 blocked pending Firefox and WebKit. W4 blocked pending independent spoken review. Both physical device protocols remain blocked pending hardware. |
+| E1–E5 | E1 awaits editorial approval, E2 and E3 pending E1, E4 pending E1 and E3. Preserve chronology, treaty evidence and causality checks. No proposed DE edge admitted. E5 open for remaining passage and translation checks. Review history, satire and developer records individually, including provenance and correction impacts. |
+| C1–C3 | Retain pending rights, attribution, independent versions, selection pins and review of explicit maps, backups, lock diffs and rollback. Mixed DE exercises remain local. Acquisition proof, proposal custody, revocation and prior bundle retention still require owner decisions. |
+| P1–P6 | P1 remains historical for c31385d only. P2 partial after local recovery. Live deep links, receipts, disclosures, complete asset inventory and rollback authorization remain outstanding. P3 and P5 await authorization and applicable CI, servicing, dependency, packaging and release checks. P4 and P6 deferred. No live rollback, release or federation. |
+| R1, R2, R8 | Open. Unchanged index byte counts. Desktop timeline and search 887 and 1,125 ms. Constrained 4,869 and 6,367 ms then 4,578 and 6,330 ms. Repeat matched samples before changing partitions or attributing variation. Retain lazy loading. |
+| R3 | Open. Busy responses, cancellation, deadline at 46.452 s under deliberate suspension and slot recovery verified. Keep 45 seconds, full hashing and quiet retries with a fresh base. |
+| R4, R5 | Ongoing. Both platform SDK reads and 32 complete previews passed. Two independent v2 selections restored byte-for-byte on Windows. Retain reader limits, raw identities, newline handling, exact locks and full previous-snapshot recovery. |
+| R6, R7, R9 | R6 deferred until a named clean verified commit. R7 ongoing with peak, limit and cleanup checks. Keep outer quotas. R9 ongoing. Draft review now includes the v2 schema when present. Reserve protected roots, keep legacy stores separate, restart, inspect and restage affected drafts on drift, then validate exact versions before human review. |

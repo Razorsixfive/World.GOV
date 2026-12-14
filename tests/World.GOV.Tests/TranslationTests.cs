@@ -156,14 +156,14 @@ public sealed partial class ContentPipelineTests
         };
         incident = incident with { Translations = new Dictionary<string, IncidentTranslation> { ["da-DK"] = translated, ["en-US"] = translated } };
         Assert.Equal(incident.Title, IncidentLocalization.Title(incident, "en-US"));
-        Assert.Equal(incident.Satire.CommitMessage, IncidentLocalization.CommitMessage(incident, "da-DK"));
-        Assert.Equal(incident.Satire.DiagnosticMessage, IncidentLocalization.DiagnosticMessage(incident, "da-DK"));
+        Assert.Equal(incident.Satire!.CommitMessage, IncidentLocalization.CommitMessage(incident, "da-DK"));
+        Assert.Equal(incident.Satire!.DiagnosticMessage, IncidentLocalization.DiagnosticMessage(incident, "da-DK"));
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<DeveloperImplementation>(await LoadPortalAsync(),
             new Dictionary<string, object?> { [nameof(DeveloperImplementation.Incident)] = incident }, locale: "da-DK"));
         Assert.Contains("SATIRICAL IMPLEMENTATION · FICTION", html);
         Assert.Contains("Developer view", html);
-        Assert.Contains(incident.Satire.CommitMessage, html);
-        Assert.Contains(incident.Satire.DiagnosticMessage, html);
+        Assert.Contains(incident.Satire!.CommitMessage, html);
+        Assert.Contains(incident.Satire!.DiagnosticMessage, html);
         Assert.Contains("lang=\"en\" dir=\"ltr\"", html);
         Assert.DoesNotContain("LOCALIZED", html);
     }
