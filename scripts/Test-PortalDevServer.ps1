@@ -52,7 +52,7 @@ try {
         throw 'The home page did not return the Blazor application shell and boot script reference.'
     }
     $boot = Get-PortalResponse "/$($Matches.script)"
-    if ($shellResponse.Content -cnotmatch '<link\b[^>]*\bhref="(?<style>css/app\.css\?v=[0-9]+)"') {
+    if ($shellResponse.Content -cnotmatch '<link\b[^>]*\bhref="(?<style>css/app\.css\?v=[0-9]+(?:\.[0-9]+)*)"') {
         throw 'The home page did not reference the versioned stylesheet.'
     }
     $css = Get-PortalResponse "/$($Matches.style)"
