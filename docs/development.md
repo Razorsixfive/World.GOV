@@ -255,3 +255,35 @@ dotnet $cli content profiles validate --profile development --source "$r/data" -
 ```
 
 If any check fails, retain all evidence, return to the original reviewed inputs or omit selection entirely for the engine pair. Never repair a mismatch by regenerating the old lock. Never pass a migration directory as an installation slot.
+
+## Cross-repository rehearsal
+
+Use [ADR 036](architecture/ADR-036-release-governance.md) and the [pinned example](../scripts/rehearsal/proposal.json). Run Python 3.11+ in isolated mode from a trusted copy of this engine's tooling on Windows or Linux with SDK 10.0.404. Use an offline local NuGet feed containing the pinned CLI dependencies. Keep the runner and feed outside all contributed trees. Use a disposable account without secrets, trusted working directory and PATH, no network and private local scratch. This is a local procedure. There is no workflow dispatch.
+
+1. Recover independently retained source snapshots as plain files, without .git, ignored files or build outputs. Verify immutable Git revisions at acquisition and retain those attestations. Preserve checkout bytes including mixed line endings. A fresh clone or Git archive may differ. The exact candidate engine snapshot predates this runner. Keep its docs, plan and descriptor. The earlier engine uses its own snapshot. Keep the previous Content snapshot even though both versions here use the same Content commit.
+2. Obtain the active proposal digest separately from the review owner. The example below is frozen for local reproduction only. Never read a current approval or a ref from submitted data. Check revocations before every run. When changing a pin, preserve the old bundle, inspect the complete data and rights diff, resolve into a fresh lock with the commands above, then independently review the proposal, expected output hashes and trusted runner pin. Never update hashes to bypass a failing comparison.
+3. Use a fresh direct child of a private scratch directory for each job. The archive parent contains 25, 26, 72 and 73, each with its own archive directory copied from the retained recovery fixtures. Validation needs neither archives nor a sibling repository after materialization.
+
+```powershell
+# Replace the example paths with the retained private copies.
+$base = 'C:/review'
+$engine = 'fc953b43d9c913e06b32c27cfaca3b26dcb6b084'
+$previous = '12882d3cfc8ee2e09454e08c2cd71460606a8f50'
+$common = @('--active','0e29806eff6ca9c4a9bcbf490c8d3aec7fd674fef13546d9f54f40f6981039a1',
+    '--content','47db485413cd8be3376a1e21401e7f2906f680c2',
+    '--data',"$base/content",'--feed',"$base/feed")
+$current = @('--engine',$engine,'--source',"$base/source")
+$runner = 'scripts/rehearse_content.py'
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true  # PowerShell 7.4+
+python -I $runner validate @common @current --work "$base/check"
+foreach ($job in 'first','second') {
+    python -I $runner candidate @common @current --archives "$base/pins" --work "$base/$job"
+}
+python -I $runner rollback @common --engine $previous --source "$base/previous" --archives "$base/pins" --work "$base/recovery"
+python -B -m unittest discover -s scripts
+```
+
+Require exit zero, a complete preview.json with releaseAuthorized false and identical repeat results. Each job builds the CLI from the exact source copy. Inspect engine/.artifacts under the job root for complete data trees. Compare the retained working shell plus candidate73 or original73 data to the full retained site, including every asset. Build examples/HistoryClient separately and read each data directory. Keep both platform chains. Retain the logs, previous inputs, deployment and recovery evidence separately. A failure leaves scratch for inspection. Discard every partial result and start again in a new directory. Remove only your own disposable trees and logged temporary migration stores after preserving the backup.
+
+No job authorizes publication. See [release and recovery](government-release.md) for the separate production decisions.

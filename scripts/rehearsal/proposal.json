@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "engine": "fc953b43d9c913e06b32c27cfaca3b26dcb6b084",
+  "engineTree": "ebd6738ea0cb73a45354db82f54b3d22ee19b31ee1c29f06aad0cee40b16af54",
+  "previous": "12882d3cfc8ee2e09454e08c2cd71460606a8f50",
+  "previousTree": "65c93f627efebf6d52396abb17d7d3f30d5255ff6a6880cc4a247aade78239d9",
+  "content": "47db485413cd8be3376a1e21401e7f2906f680c2",
+  "contentTree": "bfcb3ef1b8feb0a3b8d336162f9a3f7b558a6ddb6ded4b7299d1f0f216dc01b6",
+  "version": "1.0.0",
+  "rights": "withheld",
+  "releaseAuthorized": false,
+  "backup": "dff649c72708e62a422c31d4a10636804c4f2bcece0d9abeaaf764c33b38c115",
+  "locks": {
+    "old": "3dbf177b2918e1e878ddfc87d45138e8d1904ffa2da281881bd272225b9f629b",
+    "final": "18980ebd34e0d5f9d79f25ddc0bfe582ae774397c11761f593549a1ecaf5c715",
+    "production": "dd930dee3b336255c1ed319f7ac182555afa49ccaddff22a4207e4c3ebbdc912"
+  },
+  "states": {
+    "25": {
+      "archive": "29f4e590ed5697ab0813d6bd04fa137b6d3f8ab5e23c4d0a91f0b286193b0b54",
+      "state": {
+        "win32": "fd49dae11a460c757c650ae00fd762dcae785d63de000d2a3e2954c08219218d",
+        "linux": "6921b68ee79c03213a3a76f37ce9f4e9fa1dc8aaa1b6023b0aec6651351f7dce"
+      },
+      "win32": "1b9933caf0884d766f2a5a39c19e080f6a2436a0754702258fcce95998a91c08",
+      "linux": "72fb10ae0d17b59dd3b55702dc56c8ac5fb65790394be772ece6d96f4ede6e6b"
+    },
+    "26": {
+      "archive": "d8672f3f62420712b4e10cd27b2b12f11d23bb63163aa371f13aaa0c5252171b",
+      "state": {
+        "win32": "b1a72850856ebbd3ccacdf0834bac09a81e89cdc52cd0919db7fb351a7cfb888",
+        "linux": "5cf3c09e8ed111f10bd6e4e9e8317fe73119e525598f011a02bf282f770e4a8d"
+      },
+      "win32": "2fff7cd84c844987c3f7a2bf78edc46e62c9a70e4a77e52f60e155914273a994",
+      "linux": "51853a60dcf32f56a821d3fa7795cb89730b1c139216fdbc5f1de0bf2cdc69b9"
+    },
+    "72": {
+      "archive": "cdb05a6265564dbeff8a2aefd996a35e487fb6aff50e82240320ec461992e1d9",
+      "state": {
+        "win32": "985e04f92206c54acf3d93c439e4271c8eef3b3e77fbd186649d70566fae00d3",
+        "linux": "9f21da8784b8c9875b7e638c8805434cfa81fd83cd3dfa99be4814976036dee1"
+      },
+      "win32": "b739858743a9716cec811e67a3eefa47bba34c18c2687b699fcae43d0a002dc0",
+      "linux": "9d30d77ec5644015359fcc310c326fec0901fa25509441d9ae905cf3f9815c61"
+    },
+    "73": {
+      "archive": "9eed79db7903b894f4a0654c10031d958b214ea2604cab3be802f6d318455593",
+      "state": {
+        "win32": "f3e1e41618e13cf3bd333fb17d83f6b693945258a241f9c496506a04f95f054b",
+        "linux": "106fd331b169e6e183215ed556092642bc5c7b7bf2b8a7314c92162f94c3a88e"
+      },
+      "win32": "13957210097107ce4d1ac2b721ade7d67cf723bfe57c95d9b189a93ed6a20a88",
+      "linux": "871e29214ee464713ac69f44c7244df2f1e4cd42156cbe23843a09628ef504cf"
+    }
+  }
+}
