@@ -24,6 +24,11 @@ public sealed class CatalogReadScope
     }
 
     public string Root { get; }
+    public void RequirePrivateFile(string path)
+    {
+        if (!FileExists(path)) throw new CatalogReadException("Expected a private regular file.");
+        EditorialSelection.RequireSingleFile(path);
+    }
     public CancellationToken CancellationToken { get; }
     internal CatalogReadSnapshot? Snapshot { get; init; }
 

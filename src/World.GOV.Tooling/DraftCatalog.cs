@@ -4,7 +4,12 @@ using World.GOV.Core.Government;
 
 namespace World.GOV.Tooling;
 
-public sealed record DraftTarget(string Kind, string RecordId, string? Country, string? Locale, string Intent);
+public sealed record DraftBinding(string PackId, string Owner, string PackFingerprint, string BaseRevision);
+public sealed record DraftTarget(string Kind, string RecordId, string? Country, string? Locale, string Intent)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DraftBinding? Binding { get; init; }
+}
 public sealed record DraftContent(string DraftId, int Version, DraftTarget Target, JsonElement Record);
 public sealed record DraftChange(string DraftId, int Version, DraftTarget Target, string Status, string? Title,
     string? AuthoredPath, string? ManifestChange, string[] ChangedFields, int AddedReferenceCount, string[] AddedReferences,
@@ -24,11 +29,22 @@ public sealed partial class DraftCatalog
     private readonly Dictionary<string, ContentSchema> _schemas;
     public string BaseRevision { get; }
 
-    public DraftCatalog(string root, CancellationToken token)
+    private readonly string _root;
+    private readonly ContentProfiles.Selection? _selection;
+    public ContentProfiles.Resolution? Profile { get; }
+
+    public DraftCatalog(string root, CancellationToken token) : this(root, token, null) { }
+
+    public DraftCatalog(string root, CancellationToken token, ContentProfiles.Selection? selection)
     {
+        _root = root;
+        _selection = selection;
+        Profile = selection is null ? null : ContentProfiles.ResolveSelection(root, selection, token);
         _snapshot = new(root);
         var scope = new CatalogReadScope(root, token) { Snapshot = _snapshot };
-        _authored = ContentCatalog.Load(scope);
+        // The override is pinned separately. Retain the trusted manifest bytes used to constrain it too.
+        if (Profile?.Manifest is not null) scope.ReadText(Path.Combine(root, "countries/germany/country.json"));
+        _authored = Profile?.Catalog ?? ContentCatalog.Load(scope);
         var issues = new List<ValidationIssue>();
         _patterns = GovernmentCatalog.LoadPatterns(scope, issues);
         _agencyIds = GovernmentCatalog.ReadScopedRecords<AgencyManifest>(scope, issues, "agencies", "agency.json", "agency-v1.schema.json")
@@ -48,7 +64,8 @@ public sealed partial class DraftCatalog
         AddItemSchema("postmortem", "historical-postmortems", "reports");
         AddItemSchema("achievement", "civilizational-library", "achievements");
         AddItemSchema("constructive-pattern", "civilizational-library", "patterns");
-        BaseRevision = _snapshot.Revision;
+        BaseRevision = Profile is null ? _snapshot.Revision :
+            CatalogReadSnapshot.EntryDigest(["profile " + Profile.Revision, "review " + _snapshot.Revision]);
 
         void AddItemSchema(string kind, string file, string property)
         {
@@ -58,7 +75,17 @@ public sealed partial class DraftCatalog
         }
     }
 
-    public bool IsCurrent(CancellationToken token) => _snapshot.IsCurrent(token);
+    public bool IsCurrent(CancellationToken token)
+    {
+        if (!_snapshot.IsCurrent(token)) return false;
+        if (_selection is null) return true;
+        try { return ContentProfiles.ResolveSelection(_root, _selection, token).Revision == Profile!.Revision; }
+        catch (Exception error) when (error is JsonException or InvalidDataException or IOException or
+            UnauthorizedAccessException or CatalogReadException or ArgumentException)
+        {
+            return false;
+        }
+    }
 
     public DraftEvaluation Evaluate(IReadOnlyList<DraftContent> drafts, CancellationToken token)
     {

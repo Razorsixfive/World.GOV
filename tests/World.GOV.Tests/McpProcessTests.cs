@@ -307,14 +307,14 @@ public sealed partial class McpProcessTests : IDisposable
 
     public void Dispose() => _temp.Delete(recursive: true);
 
-    private sealed class Session : IAsyncDisposable
+    internal sealed class Session : IAsyncDisposable
     {
         private int _id;
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
         public Process Process { get; }
         public Task<string> Diagnostics { get; }
 
-        public Session(string root, string? staging = null, string? protectedRoot = null)
+        public Session(string root, string? staging = null, string? protectedRoot = null, string[]? profile = null)
         {
             var launch = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
             {
@@ -324,6 +324,7 @@ public sealed partial class McpProcessTests : IDisposable
             };
             foreach (var argument in new[] { Path.Combine(AppContext.BaseDirectory, "World.GOV.Mcp.dll"), "--root", root })
                 launch.ArgumentList.Add(argument);
+            foreach (var argument in profile ?? []) launch.ArgumentList.Add(argument);
             if (staging is not null)
             {
                 launch.ArgumentList.Add("--draft-staging");
@@ -338,9 +339,9 @@ public sealed partial class McpProcessTests : IDisposable
             Diagnostics = Process.StandardError.ReadToEndAsync();
         }
 
-        public static async Task<Session> StartAsync(string root, string? staging = null)
+        public static async Task<Session> StartAsync(string root, string? staging = null, string[]? profile = null)
         {
-            var session = new Session(root, staging);
+            var session = new Session(root, staging, profile: profile);
             try
             {
                 var result = await session.Request("initialize", new { protocolVersion = "2025-11-25",

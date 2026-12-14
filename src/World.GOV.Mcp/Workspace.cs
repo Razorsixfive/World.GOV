@@ -29,14 +29,22 @@ internal sealed partial class Workspace
     private List<ValidationIssue>? _patternIssues;
     private IReadOnlyList<ValidationIssue>? _validation;
 
-    public Workspace(string root, string? draftStaging, IEnumerable<string> protectedRoots)
+    public Workspace(string root, string? draftStaging, IEnumerable<string> protectedRoots, ContentProfiles.Selection? selection)
     {
         var scope = new CatalogReadScope(root);
         _root = scope.Root;
         if (!scope.DirectoryExists(Path.Combine(_root, "countries")))
             throw new DirectoryNotFoundException();
-        _draftStorage = draftStaging is null ? null : new DraftStorage(_root, draftStaging, protectedRoots);
+        if (selection is not null)
+        {
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            _draftCatalog = new DraftCatalog(_root, timeout.Token, selection);
+            _catalog = _draftCatalog.Profile!.Catalog;
+            timeout.Token.ThrowIfCancellationRequested();
+        }
+        _draftStorage = draftStaging is null ? null : new DraftStorage(_root, draftStaging, protectedRoots, selection is not null);
         var tools = DescribeTools();
+        if (selection is not null) tools = tools.Append(ProfileTool());
         if (_draftStorage is not null) tools = tools.Concat(DescribeDraftTools());
         _tools = tools.ToDictionary(tool => tool.Tool.Name, StringComparer.Ordinal);
         Handlers = new McpServerHandlers

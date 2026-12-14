@@ -5,10 +5,10 @@ namespace World.GOV.Tooling;
 /// <summary>Closed offline graph. Each supplied identity has exactly one candidate.</summary>
 public static class ContentProfiles
 {
-    private sealed record Plan(int Format, string Profile, string Engine, int Schema, string Origin,
+    public sealed record Plan(int Format, string Profile, string Engine, int Schema, string Origin,
         string? DescriptorSha256, string Root, Node[] Packs);
-    private sealed record Node(string Id, string Version, string? Owner, string[] Incidents, Edge[] Dependencies);
-    private sealed record Edge(string Id, string Range, bool Optional);
+    public sealed record Node(string Id, string Version, string? Owner, string[] Incidents, Edge[] Dependencies);
+    public sealed record Edge(string Id, string Range, bool Optional);
 
     private static Version Parse(string value) =>
         Version.TryParse(value, out var version) && version.Build >= 0 && version.Revision < 0 && version.ToString() == value
@@ -135,14 +135,32 @@ public static class ContentProfiles
     public static ContentCatalog Load(string engine, string profile, string plan, string lockFile,
         string? source = null, string? descriptor = null, CancellationToken token = default)
     {
-        var expected = Input(lockFile, token);
-        var result = Build(engine, profile, Input(plan, token), source, descriptor, token);
-        if (!expected.AsSpan().SequenceEqual(result.Bytes))
-            throw new InvalidDataException("Content lock mismatch. Restore the selected inputs or review a new lock.");
-        return result.Catalog;
+        return ResolveSelection(engine, new(profile, plan, lockFile, source, descriptor), token).Catalog;
     }
 
-    internal static (byte[] Bytes, ContentCatalog Catalog, ContentPacks.Candidate? Pack) Build(string engine, string profile, byte[] input,
+    public sealed record Selection(string Profile, string Plan, string LockFile, string? Source, string? Descriptor);
+
+    public sealed record Resolution(ContentCatalog Catalog, Plan Plan, string Revision, string LockSha256, PackManifest? Manifest)
+    {
+        public string Fingerprint(Node pack) => CatalogReadSnapshot.EntryDigest([pack.Id, Revision]);
+    }
+
+    internal static Resolution ResolveSelection(string engine, Selection selection, CancellationToken token)
+    {
+        var expected = Input(selection.LockFile, token);
+        var input = Input(selection.Plan, token);
+        var result = Build(engine, selection.Profile, input, selection.Source, selection.Descriptor, token);
+        if (!expected.AsSpan().SequenceEqual(result.Bytes))
+            throw new InvalidDataException("Content lock mismatch. Restore the selected inputs or review a new lock.");
+        var hash = PackManifest.Hash(expected);
+        var rows = new List<string> { "plan " + PackManifest.Hash(input), "lock " + hash };
+        if (result.Pack is { } pack)
+            foreach (var (name, bytes) in pack.Files)
+                rows.Add(name + " " + PackManifest.Hash(bytes));
+        return new(result.Catalog, result.Plan, CatalogReadSnapshot.EntryDigest(rows), hash, result.Pack?.Manifest);
+    }
+
+    internal static (byte[] Bytes, ContentCatalog Catalog, ContentPacks.Candidate? Pack, Plan Plan) Build(string engine, string profile, byte[] input,
         string? source, string? descriptor, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -195,9 +213,10 @@ public static class ContentProfiles
             }
             closure.Add(node.Id, owners);
         }
+        var resolved = plan with { Packs = ordered };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            format = 1, selection = plan with { Packs = ordered }, catalogSha256 = digest,
+            format = 1, selection = resolved, catalogSha256 = digest,
             languages = new[] { "en-US", "da-DK" },
             provenance = profile == "production" ? "engine-baseline" : "local-worktree-unreviewed",
             revision = pack?.Manifest.Revision, inventorySha256 = pack?.Manifest.SelectionPin(),
@@ -206,6 +225,6 @@ public static class ContentProfiles
         }, PackManifest.Options);
         token.ThrowIfCancellationRequested();
         if (bytes.Length >= 32768) throw new InvalidDataException("Resolved lock exceeds 32 KiB.");
-        return ([.. bytes, (byte)10], catalog, pack);
+        return ([.. bytes, (byte)10], catalog, pack, resolved);
     }
 }

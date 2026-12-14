@@ -23,14 +23,17 @@ internal sealed partial class Workspace
     {
         yield return Stage("draft_relationship", "relationship", "one historical relationship", "^[A-Z]{2,3}-REL-[A-Z0-9-]+$", country: true);
         yield return Stage("draft_postmortem", "postmortem", "one historical report", "^[A-Z]{2,3}-PM-[A-Z0-9-]+$", country: true);
-        yield return Stage("draft_achievement", "achievement", "one historical achievement", "^ACH-[A-Z0-9-]+$");
-        yield return Stage("draft_constructive_pattern", "constructive-pattern", "one constructive pattern", "^CDP-[A-Z0-9-]+$");
+        if (Profile is null)
+        {
+            yield return Stage("draft_achievement", "achievement", "one historical achievement", "^ACH-[A-Z0-9-]+$");
+            yield return Stage("draft_constructive_pattern", "constructive-pattern", "one constructive pattern", "^CDP-[A-Z0-9-]+$");
+            yield return Stage("draft_translation", "translation", "one website translation as {value}", locale: true);
+            yield return Stage("draft_administrative_pattern", "administrative-pattern", "a fictional administrative pattern v1 JSON object",
+                "^[A-Z][A-Z0-9-]{1,79}$");
+        }
         yield return Stage("draft_incident", "incident", "an incident v1 JSON object", "^[A-Z]{2,3}-[0-9]{4}-[0-9]{3,}$", country: true);
         yield return Stage("draft_standard", "standard", "a Markdown standard as {markdown}", "^GOV-[A-Za-z0-9-]+$", country: true);
         yield return Stage("draft_source", "source", "one source registry entry", "^SRC-[A-Z]{2,3}-[A-Za-z0-9-]+$", country: true);
-        yield return Stage("draft_translation", "translation", "one website translation as {value}", locale: true);
-        yield return Stage("draft_administrative_pattern", "administrative-pattern", "a fictional administrative pattern v1 JSON object",
-            "^[A-Z][A-Z0-9-]{1,79}$");
         yield return Stage("draft_constitutional_period", "constitutional-period", "one historical period sidecar entry",
             "^[A-Z]{2,3}-HIST-[A-Z0-9]+(?:-[A-Z0-9]+)*$", country: true);
         yield return Define("get_draft", "Read the current unreviewed staged record, edit version and provenance.", (args, token) =>
@@ -48,7 +51,10 @@ internal sealed partial class Workspace
             };
         }, paged: true);
         yield return Define("update_draft", "Replace a staged payload and increment its version. The identity and intent stay fixed.", (args, token) =>
-            Staging.Update(Version(args), args.Value("record"), token).Summary, [DraftId, DraftVersion, DraftRecord], writes: true, destructive: true);
+        {
+            CheckProfile(token);
+            return Staging.Update(Version(args), args.Value("record"), CheckBinding, token).Summary;
+        }, [DraftId, DraftVersion, DraftRecord], writes: true, destructive: true);
         yield return Define("discard_draft", "Delete the selected version of one staged draft.", (args, token) =>
         {
             var version = Version(args);
@@ -72,9 +78,21 @@ internal sealed partial class Workspace
         };
         if (country) parameters.Add(new("country", "Exact owning country ID.", true, Pattern: DraftCountry));
         if (locale) parameters.Add(new("locale", "Existing website locale.", true, Pattern: LocaleId));
+        if (Profile is not null)
+        {
+            parameters.Add(new("packId", "Exact owner pack ID from get_content_profile.", true, MaxLength: 64));
+            parameters.Add(BaseRevision with { Required = true, Description = "Exact get_content_profile review base." });
+            parameters.Add(BaseRevision with { Required = true, Name = "packFingerprint", Description = "Exact selected pack fingerprint." });
+        }
         return Define(name, $"Stage {description} in local draft storage. Validation and human review follow.", (args, token) =>
         {
             var target = new DraftTarget(kind, args.Text("recordId")!, args.Text("country"), args.Text("locale"), args.Text("intent") ?? "add");
+            if (Profile is not null)
+            {
+                target = target with { Binding = new(args.Text("packId")!, target.Country!, args.Text("packFingerprint")!, args.Text("baseRevision")!) };
+                CheckBinding(target);
+                CheckProfile(token);
+            }
             return Staging.Create(target, args.Value("record"), token).Summary;
         }, [.. parameters], writes: true);
     }
@@ -83,6 +101,7 @@ internal sealed partial class Workspace
     {
         var drafts = Staging.Batch(ReadVersions(args.Value("drafts")), token);
         var catalog = _draftCatalog ??= new DraftCatalog(_root, token);
+        foreach (var draft in drafts) CheckBinding(draft.Target);
         if (args.Text("baseRevision") is { } expected && expected != catalog.BaseRevision)
             throw new ToolInputException("base_changed", "The selected base revision differs. Revalidate the exact draft versions against the current authored inputs.");
         var result = catalog.Evaluate(drafts.Select(draft => new DraftContent(draft.DraftId, draft.Version, draft.Target, draft.Record)).ToArray(), token);

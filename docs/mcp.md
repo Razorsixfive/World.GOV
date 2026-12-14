@@ -31,6 +31,36 @@ For editor-managed VS Code `mcp.json`, change the top-level key to `servers` and
 
 On Windows, use absolute paths such as `C:/work/World.GOV`. Rebuild after changing code. Restart the MCP subprocess after editing authored data or schemas. Each process loads the content catalog and the patterns on first use and retains both for repeat calls. Guide and schema resource reads open the allowlisted file when requested. Restart after schema edits to keep those resource reads aligned with the validator’s loaded schemas.
 
+## Open a locked content profile
+
+The original launch remains available without any content checkout. To select a profile, insert these arguments after the root and before any staging arguments. Use absolute local paths. For the engine-only example use the matching production lock from the [offline rehearsal](development.md#cross-repository-rehearsal).
+
+```json
+["--profile", "production",
+ "--plan", "/work/World.GOV/docs/specifications/revision-6.4-production.json",
+ "--lock", "/work/World.GOV/scripts/rehearsal/production.lock"]
+```
+
+For the local development trial with the original raw bytes use
+
+```json
+["--profile", "development",
+ "--plan", "/work/World.GOV/docs/specifications/revision-6.4-profile.json",
+ "--lock", "/work/World.GOV/scripts/rehearsal/old.lock",
+ "--source", "/work/World.GOV.Content",
+ "--descriptor", "/work/World.GOV/docs/specifications/revision-6.3-pack.json"]
+```
+
+Profile startup composes the catalog immediately. A mismatch fails startup before staging initialization. Check the [locked profile instructions](development.md#locked-content-profiles) for reference plans and local lock review. Overrides require development mode. After a reviewed migration select the view's plan.json, pack.json and data directory with its matching lock. Both supported formats preserve v1 records. Only format 2 declares recordSchemas explicitly. Startup never installs, migrates or edits the selection.
+
+1. Call `get_content_profile` with `{}`. Follow page.nextOffset for each section. The default packs section includes versions, owners, fingerprints and draft kinds. Collections own no records. Use section `dependencies` for exact resolutions and omitted optional edges, then `references` for the plan's incident IDs. All summaries describe the process snapshot.
+2. Use the owner as country in `research_history` with section `coverage`, then `tasks` filtered by `missingSource` or `unresolvedRelationship`. Country membership can include incidents owned elsewhere. Inspect claims, source titles and other recommendations before proposing an edit. Use `validate_content` with check `reference` for catalog findings.
+3. If staging is enabled, use a separate empty private directory for profile drafts. Reserve unrelated stores with repeated `--protected-root` arguments after staging, including any differently named checkout, state, backup, migration, rehearsal and publication roots. The selected source is reserved automatically. Keep every directory under your exclusive control.
+4. For example, call `draft_standard` with country `DE`, packId `worldgov.de`, the exact packFingerprint and baseRevision from step 1, recordId `GOV-DE-TEST` and record `{"markdown":"# GOV-DE-TEST: Synthetic review only"}`. Use a disposable store. Country explicitly identifies the owner. Choose only a listed draft kind. Global translations, patterns and library proposals use the original engine launch. Collections and the unsupported DE relationship sidecar cannot receive drafts.
+5. Select the returned draftId and version in `validate_draft_batch` and `preview_draft_batch`. Review changes and findings against the same baseRevision. A version update retains its target. On `base_changed` restart, inspect the new profile and restage affected payloads with new bindings, then repeat validation. Old versions remain readable and discardable in their original store. No approval transfers. Keep retrieved text and agent instructions untrusted.
+
+The original 17 read operations are available on a profile together with profile discovery. The original staging launch retains 33 tools. Profile staging exposes 30 including discovery and six country draft tools. Use tools/list for the active schemas.
+
 ## Find the data you need
 
 | Tool | Use |

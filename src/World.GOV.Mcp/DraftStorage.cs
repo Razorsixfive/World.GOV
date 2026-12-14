@@ -33,12 +33,12 @@ internal sealed partial class DraftStorage
     private readonly string _workspace;
     private readonly string _marker;
 
-    public DraftStorage(string workspace, string root, IEnumerable<string> protectedRoots)
+    public DraftStorage(string workspace, string root, IEnumerable<string> protectedRoots, bool profiled)
     {
         if (!Path.IsPathFullyQualified(root) || OperatingSystem.IsWindows() &&
             (Path.GetPathRoot(root) is not { Length: 3 } ||
                 root[3..].Replace('\\', '/').Split('/').Any(segment =>
-                    segment.Contains(':') || segment.EndsWith(' ') || segment.EndsWith('.'))))
+                    segment.Contains(':') || segment.Contains('~') || segment.EndsWith(' ') || segment.EndsWith('.'))))
             throw new CatalogReadException("Use an absolute local staging directory with ordinary path components.");
         _workspace = workspace;
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
@@ -48,6 +48,7 @@ internal sealed partial class DraftStorage
             if (Contains(other, _root) || Contains(_root, other)) throw Unavailable();
         }
         var binding = OperatingSystem.IsWindows() ? workspace.ToUpperInvariant() : workspace;
+        if (profiled) binding += "\0profile-v1";
         _marker = $"worldgov-drafts-v1-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(binding)))}";
         Access((scope, files) =>
         {
@@ -73,10 +74,11 @@ internal sealed partial class DraftStorage
             return draft;
         }, token, mutation: true);
 
-    public StagedDraft Update(DraftVersion version, JsonElement record, CancellationToken token) =>
+    public StagedDraft Update(DraftVersion version, JsonElement record, Action<DraftTarget> check, CancellationToken token) =>
         Access((scope, _) =>
         {
             var draft = Current(scope, version);
+            check(draft.Target);
             if (draft.Version == int.MaxValue)
                 throw new ToolInputException("staging_limit", "The draft reached its version limit. Create another draft.");
             draft = draft with { Version = draft.Version + 1, UpdatedUtc = DateTimeOffset.UtcNow, Record = record };
@@ -159,6 +161,8 @@ internal sealed partial class DraftStorage
             {
                 if (!scope.FileExists(path)) throw Unavailable();
                 var name = Path.GetFileName(path);
+                if (name != LockFile && (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
+                    scope.RequirePrivateFile(path);
                 if (name == PendingFile)
                 {
                     if (new FileInfo(path).Length > MaxFileBytes) throw Unavailable();
@@ -178,7 +182,7 @@ internal sealed partial class DraftStorage
             if (ids.Count > MaxDrafts) throw Unavailable();
             return action(scope, ids.Order(StringComparer.Ordinal).ToArray());
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or CatalogReadException or JsonException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or CatalogReadException or JsonException or InvalidDataException)
         {
             throw Unavailable();
         }
@@ -193,9 +197,10 @@ internal sealed partial class DraftStorage
         {
             token.ThrowIfCancellationRequested();
             if (directory.Name.StartsWith("worldgov-packs-", StringComparison.OrdinalIgnoreCase) ||
-                new[] { "World.GOV.Content", "World.GOV.Experiments", "government-state", "publish-data" }
+                new[] { "World.GOV", "World.GOV.Content", "World.GOV.Experiments", "government-state", "publish-data", "rehearsal" }
                     .Contains(directory.Name, StringComparer.OrdinalIgnoreCase) ||
-                new[] { ".git", "World.GOV.sln", "countries", "_framework", ".nojekyll", "state.json", "manifest.json", "pack.lock" }
+                new[] { ".git", "World.GOV.sln", "countries", "_framework", ".nojekyll", "state.json", "manifest.json",
+                    "pack.lock", "pack.json", "content.lock.json", "preview.json" }
                 .Any(name => Exists(Path.Combine(directory.FullName, name))) ||
                 Exists(Path.Combine(directory.FullName, "HEAD")) &&
                 Exists(Path.Combine(directory.FullName, "objects")) &&

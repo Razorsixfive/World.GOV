@@ -203,7 +203,9 @@ public sealed partial class McpProcessTests
         var occupiedBefore = Hashes(occupied);
         try
         {
-            foreach (var invalid in new[] { inside, occupied, linked, reserved, editorial, insideEditorial, insideGit, insideBareGit, Path.GetDirectoryName(fixture)! })
+            foreach (var invalid in new[] { inside, occupied, linked, reserved, editorial, insideEditorial, insideGit, insideBareGit,
+                StageDirectory("World.GOV.Content"), StageDirectory("World.GOV.Experiments"), StageDirectory("rehearsal"),
+                Path.GetDirectoryName(fixture)! })
             {
                 await using var denied = new Session(fixture, invalid);
                 Assert.Equal(1, await denied.ExitCodeAsync());
@@ -242,6 +244,29 @@ public sealed partial class McpProcessTests
         Directory.Delete(redirected);
         Assert.Equal(1, (await server.Tool("get_draft", new { draftId = DraftKey(drafts[0]) })).GetProperty("draft").GetProperty("version").GetInt32());
         Assert.Equal(before, Hashes(fixture));
+        await server.StopAsync();
+    }
+
+    [Fact]
+    public async Task HardLinkedDraftCannotBeReadOrReplaced()
+    {
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()) return;
+        var fixture = Fixture();
+        var staging = StageDirectory();
+        await using var server = await Session.StartAsync(fixture, staging);
+        var record = new { markdown = "# GOV-TEST: Private proposal" };
+        var draftId = DraftKey(await Stage(server, "standard", "GOV-TEST", record, country: "QAA"));
+        var file = Path.Combine(staging, draftId + ".json");
+        var alias = Path.Combine(_temp.FullName, "alias.json");
+        var start = OperatingSystem.IsWindows()
+            ? new System.Diagnostics.ProcessStartInfo("fsutil.exe") { ArgumentList = { "hardlink", "create", alias, file } }
+            : new System.Diagnostics.ProcessStartInfo("ln") { ArgumentList = { file, alias } };
+        using var process = System.Diagnostics.Process.Start(start)!;
+        await process.WaitForExitAsync();
+        Assert.Equal(0, process.ExitCode);
+        Assert.Equal("staging_unavailable", await ToolCode(server, "get_draft", new { draftId }));
+        Assert.Equal("staging_unavailable", await ToolCode(server, "update_draft", new { draftId, version = 1, record }));
+        Assert.Equal(File.ReadAllBytes(alias), File.ReadAllBytes(file));
         await server.StopAsync();
     }
 
