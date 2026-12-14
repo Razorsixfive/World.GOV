@@ -139,7 +139,7 @@ public static class ContentPacks
 
     private static bool Overlaps(string a, string b) => EditorialSelection.Contains(a, b) || EditorialSelection.Contains(b, a);
 
-    private static FileStream Enter(string engine, string store, CancellationToken token, out string root)
+    internal static FileStream Enter(string engine, string store, CancellationToken token, out string root)
     {
         token.ThrowIfCancellationRequested();
         var scope = new CatalogReadScope(store, token);

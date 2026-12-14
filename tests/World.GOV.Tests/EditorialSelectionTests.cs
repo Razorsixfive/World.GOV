@@ -135,6 +135,7 @@ public sealed partial class EditorialSelectionTests : IDisposable
     {
         Directory.Delete(_root, true);
         Directory.Delete(_store, true);
+        Directory.Delete(_migration, true);
         File.Delete(Descriptor);
     }
 }

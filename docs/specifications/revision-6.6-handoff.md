@@ -1,0 +1,21 @@
+# Revision 6.6 intake · Cross-repository CI/CD and release governance
+
+**Planned only · 14 December 2026 · Separate implementation authorization required.** [Master §13](revision-6.0.md#13-revision-66--cross-repository-cicd-and-release-governance) · [6.5 verification](revision-6.5-implementation.md) · [Migration decision](../architecture/ADR-035-content-migration.md) · [Persistent obligations](revision-6-tracker.md#65-obligation-review--14-december-2026)
+
+## Establish the trust boundary
+
+Reconcile HEAD, worktrees, instructions, independent versions, raw checkout digests and approval status before selecting a fixture. The engine candidate is uncommitted on 12882d3. Content 47db485 has no remote. Experiments has no Git identity. No release pin exists for this candidate. Require a reviewed immutable engine revision for any eventual Content validation. Keep the 6.3 local example distinct from the committed Git tree proof and the 6.5 proposal. Review C1 and C2 independently. Preserve engine references and the production-only engine pins until a separate reviewed decision changes eligibility.
+
+Inspect current engine CI, state and Pages workflows, permissions, action SHAs, runbooks, editorial policy, pack and profile commands, schemas and tests before proposing changes. Reproduce standalone offline validation without either sibling. Restore the old and proposed selections by the [6.5 procedure](../development.md#offline-pack-migration-and-recovery). Check raw bytes, profile locks and all four state pins. The example SDK client needs its own build.
+
+## Architecture and implementation sequence after authorization
+
+1. Separate responsibilities. Define a local rehearsal of Content policy using a pinned trusted engine. Validate inventory, schemas, versions, bounded dependencies, ownership, provenance, source references, duplicate identities, translation slots, rights and publication eligibility. Treat submitted files as data. Never run contributed commands or grant secrets, write access or privileged jobs to untrusted changes. Keep editorial decisions independent.
+2. Model an explicit reviewed engine proposal with both immutable revisions, raw digests, exact plan and lock, rights decision and complete disclosure diff. Exercise missing and incompatible pins, checkout drift, revoked inputs and stale proposals. Rebuild the same candidate twice and compare static API, graph, compiler, translations, diagnostics and historical projections. Require a separate release decision. A development override or passing CI cannot authorize production.
+3. Rehearse rollback locally using the last working pair, old lock, site and isolated current and previous archive copies. Test interrupted and corrupt staging, mixed manifests and missing artifacts. Preserve public URLs, UTC keys, deduplication, historical state, receipts and pending events. Keep production state writers and deployments separate from validation.
+4. Review H1–H13 and P1–P6 before any hosted design is adopted. Prefer public read where sufficient. Scope any proposed authentication by owner, repository, event, ref, permissions, lifetime, rotation, revocation and failure handling. Do not assume cross-repository writes. Preserve SHA pinning, non-persisted checkout credentials, protected contexts and explicit approval. Do not create credentials or change hosted settings.
+5. Measure file and transfer costs, cold and warm routes, publication identity, cache invalidation, partition and incremental build tradeoffs against R1, R2 and R8. Retain lazy loading and static delivery. Specify an optional future reviewed research artifact boundary only. No training, checkpoints, lab runtime or mandatory service in engine CI.
+
+## Exit evidence
+
+Apply master §§31–33. Demonstrate local cross-repository validation, reproducible pinned candidates and rollback with both previous versions recoverable. Show rejection of unprivileged attempts to reach protected operations and a clean engine build with no labs. Record exact identities, failures, budgets, local versus hosted status and every inherited action in both trackers. Prepare the 6.7 handoff only after acceptance. No MCP integration, remote creation, publication, deployment, workflow dispatch or hosted authority is implied.

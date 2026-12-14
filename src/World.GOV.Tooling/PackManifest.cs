@@ -10,6 +10,12 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
     string[] Kinds, string[] Languages, string[] Dependencies, string Provenance, string License,
     string Revision, byte[]? Commit, Dictionary<string, string> Files)
 {
+    public sealed record Schemas(int Country, int SourceRegistry, int HistoricalPeriods, int HistoricalPostmortems, int Incident);
+    internal static readonly Schemas Supported = new(1, 1, 1, 1, 1);
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Schemas? RecordSchemas { get; init => field = value ?? throw new JsonException("Omit recordSchemas in format 1."); }
+
     internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -26,8 +32,9 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
     {
         var pack = JsonSerializer.Deserialize<PackManifest>(bytes, Options)
             ?? throw new InvalidDataException("Missing pack descriptor.");
-        if (pack.Format != 1 || pack.Engine != "editorial-v1" || pack.Schema != 1)
-            throw new InvalidDataException("Expected pack format 1, editorial-v1 and record schemas v1.");
+        if (pack.Engine != "editorial-v1" || pack.Schema != 1 ||
+            !(pack.Format == 1 && pack.RecordSchemas is null || pack.Format == 2 && pack.RecordSchemas == Supported))
+            throw new InvalidDataException("Expected editorial-v1 and schema 1 with format 1 or format 2 with explicit v1 record schemas. Restore a compatible pack.");
         if (pack.Id != "worldgov.de" || pack.Owner != "DE" ||
             !pack.Kinds.SequenceEqual(["country", "sources", "history", "postmortems", "incidents", "standards"]) ||
             !pack.Languages.SequenceEqual(["en-US", "da-DK"]))

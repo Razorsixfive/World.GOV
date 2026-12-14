@@ -92,7 +92,7 @@ public static class ContentProfiles
         }
     }
 
-    private static byte[] Input(string path, CancellationToken token)
+    internal static byte[] Input(string path, CancellationToken token)
     {
         path = Path.GetFullPath(path);
         var scope = new CatalogReadScope(Path.GetDirectoryName(path) ?? throw new InvalidDataException("Expected a file."), token);
@@ -130,23 +130,23 @@ public static class ContentProfiles
 
     public static byte[] CreateLock(string engine, string profile, string plan, string? source = null,
         string? descriptor = null, CancellationToken token = default) =>
-        Build(engine, profile, plan, source, descriptor, token).Bytes;
+        Build(engine, profile, Input(plan, token), source, descriptor, token).Bytes;
 
     public static ContentCatalog Load(string engine, string profile, string plan, string lockFile,
         string? source = null, string? descriptor = null, CancellationToken token = default)
     {
         var expected = Input(lockFile, token);
-        var result = Build(engine, profile, plan, source, descriptor, token);
+        var result = Build(engine, profile, Input(plan, token), source, descriptor, token);
         if (!expected.AsSpan().SequenceEqual(result.Bytes))
             throw new InvalidDataException("Content lock mismatch. Restore the selected inputs or review a new lock.");
         return result.Catalog;
     }
 
-    private static (byte[] Bytes, ContentCatalog Catalog) Build(string engine, string profile, string path,
+    internal static (byte[] Bytes, ContentCatalog Catalog, ContentPacks.Candidate? Pack) Build(string engine, string profile, byte[] input,
         string? source, string? descriptor, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var plan = JsonSerializer.Deserialize<Plan>(Input(path, token), PackManifest.Options)
+        var plan = JsonSerializer.Deserialize<Plan>(input, PackManifest.Options)
             ?? throw new InvalidDataException("Missing profile.");
         if (plan.Format != 1 || plan.Engine != "editorial-v1" || plan.Schema != 1 ||
             plan.Profile != profile || profile is not ("production" or "reference" or "development"))
@@ -206,6 +206,6 @@ public static class ContentProfiles
         }, PackManifest.Options);
         token.ThrowIfCancellationRequested();
         if (bytes.Length >= 32768) throw new InvalidDataException("Resolved lock exceeds 32 KiB.");
-        return ([.. bytes, (byte)10], catalog);
+        return ([.. bytes, (byte)10], catalog, pack);
     }
 }

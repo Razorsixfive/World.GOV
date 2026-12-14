@@ -1,8 +1,10 @@
 # World.GOV Revision 6 implementation tracker
 
-13 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [Next intake](revision-6.5-handoff.md)
+14 December 2026 · [Master](revision-6.0.md) · [Baseline and checks](revision-6.1-implementation.md) · [Decision](../architecture/ADR-030-repository-boundaries.md) · [6.2 evidence](revision-6.2-implementation.md) · [Decision 032](../architecture/ADR-032-editorial-selection.md) · [6.3 intake](revision-6.3-handoff.md) · [6.3 evidence](revision-6.3-implementation.md) · [ADR 033](../architecture/ADR-033-content-packs.md) · [6.4 intake](revision-6.4-handoff.md) · [6.4 evidence](revision-6.4-implementation.md) · [ADR 034](../architecture/ADR-034-content-profiles.md) · [6.5 intake](revision-6.5-handoff.md) · [6.5 evidence](revision-6.5-implementation.md) · [ADR 035](../architecture/ADR-035-content-migration.md) · [Next intake](revision-6.6-handoff.md)
 
-**13 December 2026 · Revision 6.4 implemented and verified locally.** R6.4-local-2 on engine main ddf454a, uncommitted. Content main 47db485 remains independent and Experiments remains empty. No candidate CI, production, distribution or release. [Report](revision-6.4-implementation.md) · [Obligation review](#64-obligation-review--13-december-2026) · [6.5 planning only](revision-6.5-handoff.md).
+**14 December 2026 · Revision 6.5 implemented and verified locally.** R6.5-local-3 is uncommitted on main at 12882d3. Content 47db485 remains independent and Experiments remains empty. No candidate CI, production, distribution or release. [Report](revision-6.5-implementation.md) · [Obligation review](#65-obligation-review--14-december-2026) · [6.6 planning only](revision-6.6-handoff.md).
+
+**Historical 6.4 closeout · 13 December 2026.** R6.4-local-2 on engine main ddf454a, uncommitted. Content main 47db485 remains independent and Experiments remains empty. No candidate CI, production, distribution or release. [Report](revision-6.4-implementation.md) · [Obligation review](#64-obligation-review--13-december-2026) · [6.5 planning only](revision-6.5-handoff.md).
 
 **Historical 6.3 closeout · 13 December 2026.** R6.3-local-1 is uncommitted on World.GOV main at 053be97e8c7a1217ce7e753170a081c570712ec1. The engine now supports explicit offline installation and selection of the independent DE data slot. Both references and the 6.2 trial remain available. No sibling edits. No candidate CI, production, publication or release. See [measurements and limitations](revision-6.3-implementation.md) and [obligation review](#63-obligation-review--13-december-2026). Revision 6.4 is planned only.
 
@@ -19,8 +21,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.2 | Content Architecture and Repository Separation | Implemented · Verified locally on Windows and Debian WSL · 362 tests each, four matched pins and rollback · [Report](revision-6.2-implementation.md) |
 | 6.3 | Content Pack Manager | Implemented · Verified locally on Windows and Debian WSL · 382 tests each and full validation · [Report](revision-6.3-implementation.md) |
 | 6.4 | Content Profiles and Dependency Resolution | Implemented · Verified locally on Windows and Debian WSL · 400 tests each, complete validation, identical locks and four matched recovery pins · [Report](revision-6.4-implementation.md) |
-| 6.5 | Schema Migration, Backup and Recovery | Planned · [Handoff only](revision-6.5-handoff.md) · Awaiting separate authorization |
-| 6.6 | Cross-Repository CI/CD and Release Governance | Planned |
+| 6.5 | Schema Migration, Backup and Recovery | Implemented · Verified locally on Windows and Debian WSL · 406 tests each, complete validation, seven matched modes at four pins and tested interrupted recovery · [Report](revision-6.5-implementation.md) |
+| 6.6 | Cross-Repository CI/CD and Release Governance | Planned · [Handoff only](revision-6.6-handoff.md) · Awaiting separate authorization |
 | 6.7 | MCP Content Ecosystem Integration | Planned |
 | 6.8 | Historical, Satirical and Developer Content Separation | Planned |
 | 6.9 | World.GOV Content Studio | Planned |
@@ -142,3 +144,21 @@ This [verification record](revision-6.4-implementation.md) supplements every inh
 | R1–R5 | R1 and R2 open. Same file counts and indexes. R3 open for contention and timeout work despite process coverage. R4 and R5 ongoing with SDK read, matched API chains, exact cross-platform locks and separate raw checkout identities. Preserve deadlines and reader limits. |
 | R6, R7, R9 | R6 remains deferred to a named clean commit. R7 ongoing with bounded graphs, byte limits and cancellation cleanup exercised. R9 ongoing. Keep external roots reserved and renew stale engine bases. No MCP profile operations. |
 | R8 | Open. Seed 4202 constrained timeline and search were 5,035 and 6,258 ms, then 4,474 and 5,682 ms on Chrome for Testing 158. Repeat on the same browser and machine before attributing any change. |
+
+## 6.5 obligation review · 14 December 2026
+
+[Local verification](revision-6.5-implementation.md) supplements all earlier rows. Preserve the named owners, actions, deadlines, risks, protocols and prior evidence. No fresh hosted inspection or change of authority.
+
+| IDs | Current disposition |
+|---|---|
+| B1, B2 | B1 retained as locally verified. Engine main includes 12882d3. B2 remains open for release source selection and clean CI. |
+| H1–H6, H8–H11 | Preserve prior statuses including partial H4, pending reviewer policy H10 and local-only H11. No workflow changes. Branch protections, rulesets, bypass and collaborator review, Action references, token scopes, state writer rehearsal and scheduled Pages recovery remain outstanding. |
+| H7, H12, H13 | No grants added. Content 47db485 remains local with no remote. Keep independent ownership, review, protections, private reporting, credential and triage decisions open. Experiments remains empty and deferred. |
+| W1–W4, D1–D2 | W1 verified again in Chrome for Testing with the upgraded site and retained legacy data. Firefox and WebKit remain blocked. Spoken review and both physical device protocols remain outstanding. |
+| E1–E5, C1 | No historical edits or proposal admission. Retain all passage and translation reviews, rights and attribution decisions and approval of independent versions and source pins. Pack format 2 and its proposed lock confer no editorial or distribution approval. |
+| P1–P6 | P1 remains historical for c31385d. P2 partial with four restored local comparisons and new independent pack recovery. Keep live deep links, receipts, disclosures, asset inventory and rollback authorization open. P3 and P5 await explicit approval, P4 and P6 deferred. No candidate CI, release, federation or deployment. |
+| R1–R5 | R1 and R2 open. Same file counts and index sizes. R3 open for contention and timeout work despite passing process tests. R4 and R5 ongoing with SDK reads, separate platform API chains, exact locks and checkout probes. Retain existing reader budgets, full hash checks and 45-second deadline. |
+| R6, R7, R9 | R6 remains deferred until a named clean verified commit. R7 ongoing with process peaks, byte budgets, interrupted writes and recovery tested. Reserve migration roots in addition to prior protected paths. R9 ongoing. Restart and revalidate stale drafts with a fresh base. No MCP migration commands. |
+| R8 | Open. Matched constrained timeline and search were 4,996 and 6,120 ms, then 6,953 and 6,192 ms. Repeat under the same conditions before attributing the variation. |
+
+New action C2 · Engine and Content maintainers to review the explicit schema map, backup digest, complete proposed lock diff and rollback bundle before adopting a migrated selection. Awaiting approval. Retain the compatible format 1 reader and working inputs. No automatic selection or release authority.

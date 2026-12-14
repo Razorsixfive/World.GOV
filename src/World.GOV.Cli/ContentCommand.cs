@@ -18,6 +18,33 @@ internal static class ContentCommand
         var operation = args.ElementAtOrDefault(2);
         string Take(string key) => options.Remove(key, out var value) ? value : throw new ArgumentException($"Missing {key}.");
         if (args[1] == "profiles") return Profiles(root, operation, options, Take);
+        if (args[1] == "migrations")
+        {
+            if (operation == "list" && options.Count == 0)
+            {
+                Print(ContentMigrations.Steps);
+                return 0;
+            }
+            if (operation is not ("dry-run" or "apply" or "restore"))
+                throw new ArgumentException("Expected migrations list, dry-run, apply or restore.");
+            var migrationSource = Take("--source");
+            var manifest = Take("--descriptor");
+            var plan = Take("--plan");
+            var locked = Take("--lock");
+            var target = operation == "dry-run" ? null : Take("--pack-store");
+            var backup = operation == "dry-run" ? null : Take("--backup-sha256");
+            if (options.Count != 0) throw new ArgumentException("Unexpected migration option.");
+            using var stop = new CancellationTokenSource();
+            void Interrupt(object? sender, ConsoleCancelEventArgs e) { e.Cancel = true; stop.Cancel(); }
+            Console.CancelKeyPress += Interrupt;
+            try
+            {
+                Print(ContentMigrations.Run(root, migrationSource, manifest, plan, locked, target, backup,
+                    operation == "restore", stop.Token));
+                return 0;
+            }
+            finally { Console.CancelKeyPress -= Interrupt; }
+        }
         var authored = operation is "inspect" or "validate" or "install";
         var source = authored ? Take("--source") : null;
         var descriptor = authored ? Take("--descriptor") : null;

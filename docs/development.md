@@ -216,3 +216,42 @@ dotnet $cli content profiles export @selection --lock $lock --output ".artifacts
 Use the [production rehearsal](specifications/revision-6.4-production.json) by replacing the selection with @('--profile', 'production', '--plan', 'docs/specifications/revision-6.4-production.json') and starting with a fresh ID. To check a local reference composition, copy that plan, set profile to reference and pass the same name on the command line. To try uncommitted DE edits, follow the detached descriptor steps above, update descriptorSha256, version and dependency constraints in your own development plan, then capture a new lock. Keep all prior inputs. Inspect the complete diff before accepting a new pin.
 
 Resolve emits bytes only. Keep the final LF and use binary storage or Git eol=lf. Never redirect over a working lock. Validate and export always need the plan, separate profile name, exact lock and any override inputs. Paths are caller-relative except output, a fresh direct child of the engine .artifacts directory with ASCII letters, digits, hyphens or underscores. Export also accepts --government-state for an isolated restored copy and --build-status for local comparisons. Use the same engine, government configuration, build metadata, clock and state across runs. Keep state, government operations and publication outside profile resolution. A failed check leaves earlier selections and exports usable.
+
+## Offline pack migration and recovery
+
+Use a private local checkout and the reviewed development inputs from [locked content profiles](#locked-content-profiles). Keep the previous engine build, configuration, source tree, descriptor, plan, exact lock and report together in independent protected storage. Temporary directories can disappear. See [ADR 035](architecture/ADR-035-content-migration.md) for limits and interrupted writes.
+
+```powershell
+$old = @('--source', '../World.GOV.Content', '--descriptor', 'docs/specifications/revision-6.3-pack.json',
+    '--plan', 'docs/specifications/revision-6.4-profile.json', '--lock', $lock)
+dotnet $cli content migrations list
+$review = dotnet $cli content migrations dry-run @old | ConvertFrom-Json
+$review | ConvertTo-Json -Depth 8
+```
+
+Check the version, original lock, inventory and expected changes against independent pins. Stop for unexpected changes. Save the reviewed backup digest separately. An empty change list needs no apply. For the reviewed 1 → 2 path run the following in the same shell.
+
+```powershell
+$store = [IO.Directory]::CreateTempSubdirectory('worldgov-packs-').FullName
+dotnet $cli content migrations apply @old --pack-store $store --backup-sha256 $review.backupSha256
+$view = @('--profile', 'development', '--source', "$store/view/data",
+    '--descriptor', "$store/view/pack.json", '--plan', "$store/view/plan.json")
+$proposal = Join-Path $store 'proposed.lock'
+dotnet $cli content profiles resolve @view > $proposal
+Get-FileHash $proposal
+dotnet $cli content profiles validate @view --lock $proposal
+```
+
+Compare the two locks. Only selection.descriptorSha256 may change. Review the new schema map, verify unchanged source bytes, then compare local exports using the same build and state pins. Keep the proposal separate from any approved lock. The old selection remains usable throughout.
+
+To recover, stop other writers. Use the complete backup and its independently saved digest, even if the view is missing. Restore into a fresh private directory. Use the previous compatible engine and original lock for subsequent reads. For a 6.4 rollback run the restore command with 6.5 first.
+
+```powershell
+$b = Join-Path $store 'backup'
+$recovery = [IO.Directory]::CreateTempSubdirectory('worldgov-packs-').FullName
+dotnet $cli content migrations restore --source "$b/data" --descriptor "$b/pack.json" --plan "$b/plan.json" --lock "$b/content.lock.json" --pack-store $recovery --backup-sha256 $review.backupSha256
+$r = Join-Path $recovery 'restored'
+dotnet $cli content profiles validate --profile development --source "$r/data" --descriptor "$r/pack.json" --plan "$r/plan.json" --lock "$r/content.lock.json"
+```
+
+If any check fails, retain all evidence, return to the original reviewed inputs or omit selection entirely for the engine pair. Never repair a mismatch by regenerating the old lock. Never pass a migration directory as an installation slot.
