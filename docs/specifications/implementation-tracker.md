@@ -1,5 +1,9 @@
 # World.GOV implementation tracker
 
+**Revision 6.15 · 15 December 2026** · [Institutional Chaos Engineering](../institutional-chaos.md) · [ADR 047](../architecture/ADR-047-institutional-chaos.md) · [Local evidence](revision-6.15-implementation.md) · [Obligations](revision-6-tracker.md#615-obligation-review). Uncommitted on e3fd39b. Engine only. No hosted candidate verification or production changes.
+
+Windows and Debian each passed 456 application and 17 analyzer tests, authored validation and 16 pinned projections. Reproduced agency interruption, cascading delays, dispatch exhaustion, reciprocal deadlock and recovery. Use current Engineering receipts for coverage. [Revision 6.16](revision-6.16-handoff.md) is planning only.
+
 **Revision 6.14 · 15 December 2026** · [Government Red Team](../government-red-team.md) · [ADR 046](../architecture/ADR-046-government-red-team.md) · [Local verification](revision-6.14-implementation.md) · [Obligations](revision-6-tracker.md#614-obligation-review). Uncommitted on 9c88268. Engine only. No hosted candidate verification or production changes.
 
 Windows and Debian each passed 451 application and 17 analyzer tests and complete authored validation. Reproduced cumulative over-allocation on a synthetic route and compared administrative success to delivery and spending. Use the current Engineering receipts for coverage. [Revision 6.15](revision-6.15-handoff.md) is planning only.

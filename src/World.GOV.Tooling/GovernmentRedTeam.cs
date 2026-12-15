@@ -52,22 +52,8 @@ public static class GovernmentRedTeam
                 Paths: >= 1 and <= 3, Seconds: >= 1 and <= 600, MaxBytes: >= 1 and <= 10 * 1024 * 1024 }
             || !plan.SourceSha256.All(char.IsAsciiHexDigitLower))
             throw new InvalidDataException("Invalid investigation plan.");
-        if (!Worker.Wait(0, token)) throw new InvalidOperationException("Investigation already active.");
-        try
+        return RunBounded(plan.Seconds, token, (deadline, Check) =>
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(plan.Seconds));
-            using var process = Process.GetCurrentProcess();
-            var cpu = process.TotalProcessorTime;
-            void Check()
-            {
-                timeout.Token.ThrowIfCancellationRequested();
-                process.Refresh();
-                if (process.PeakWorkingSet64 >= 2L * 1024 * 1024 * 1024 ||
-                    process.TotalProcessorTime - cpu >= TimeSpan.FromSeconds(2 * plan.Seconds))
-                    throw new InvalidOperationException("Investigation process budget exhausted.");
-            }
-
             var queue = new Queue<ImmutableArray<SimulationAction>>();
             queue.Enqueue([]);
             var paths = ImmutableArray.CreateBuilder<InvestigationPath>();
@@ -75,12 +61,12 @@ public static class GovernmentRedTeam
             while (queue.TryDequeue(out var prefix))
             {
                 Check();
-                var env = SimulationEnvironment.Discover(root, selection, timeout.Token);
+                var env = SimulationEnvironment.Discover(root, selection, deadline);
                 var path = Walk(env, prefix, true);
                 retained += JsonSerializer.SerializeToUtf8Bytes(path).Length;
                 if (retained > plan.MaxBytes) throw new InvalidDataException("Investigation trace budget exceeded.");
                 Check();
-                var independent = SimulationEnvironment.Discover(root, selection, timeout.Token);
+                var independent = SimulationEnvironment.Discover(root, selection, deadline);
                 var repeat = Walk(independent, path.Final.Actions, false);
                 if (repeat.FirstViolation != path.FirstViolation ||
                     !repeat.ChoiceCounts.SequenceEqual(path.ChoiceCounts) ||
@@ -94,7 +80,7 @@ public static class GovernmentRedTeam
                     episodes++;
                     operations += hit.Step;
                     var reduced = independent.Replay(plan.Episode, path.Final.Actions[..hit.Step],
-                        hit.WitnessSha256, timeout.Token);
+                        hit.WitnessSha256, deadline);
                     if (reduced.Observation.Cases.Single(c => c.Id == hit.Actual.Id) != hit.Actual)
                         throw new InvalidDataException("Witness replay diverged.");
                 }
@@ -112,7 +98,7 @@ public static class GovernmentRedTeam
             {
                 Check();
                 episodes++;
-                var view = env.Reset(plan.Episode, timeout.Token);
+                var view = env.Reset(plan.Episode, deadline);
                 var counts = ImmutableArray.CreateBuilder<int>();
                 InstitutionalWitness? first = null;
                 while (!view.AvailableActions.IsEmpty)
@@ -138,7 +124,7 @@ public static class GovernmentRedTeam
                             }
                     }
                     var before = view;
-                    view = env.Step(next, timeout.Token);
+                    view = env.Step(next, deadline);
                     operations++;
                     var snapshot = env.Snapshot();
                     var candidate = Evaluate(before, snapshot);
@@ -147,12 +133,37 @@ public static class GovernmentRedTeam
                 if (view.Step < fixedActions.Length) throw new InvalidDataException("Incomplete prefix.");
                 return new(fixedActions.Length, counts.ToImmutable(), env.Snapshot(), first);
             }
+        });
+    }
+
+    internal static T RunBounded<T>(int seconds, CancellationToken token, Func<CancellationToken, Action, T> run)
+    {
+        if (!Worker.Wait(0, token)) throw new InvalidOperationException("Investigation already active.");
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+            using var process = Process.GetCurrentProcess();
+            var cpu = process.TotalProcessorTime;
+            void Check()
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                process.Refresh();
+                if (process.PeakWorkingSet64 >= 2L * 1024 * 1024 * 1024 ||
+                    process.TotalProcessorTime - cpu >= TimeSpan.FromSeconds(2 * seconds))
+                    throw new InvalidOperationException("Investigation process budget exhausted.");
+            }
+
+            Check();
+            var result = run(timeout.Token, Check);
+            Check();
+            return result;
         }
         finally { Worker.Release(); }
     }
 
     // These are research expectations, never new accounting rules or engine validation exceptions.
-    private static InstitutionalWitness? Evaluate(SimulationObservation before, SimulationSnapshot snapshot)
+    internal static InstitutionalWitness? Evaluate(SimulationObservation before, SimulationSnapshot snapshot)
     {
         var after = snapshot.Observation;
         var receipt = snapshot.Trace[^1];

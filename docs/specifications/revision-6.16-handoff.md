@@ -1,0 +1,19 @@
+# Revision 6.16 handoff · Government Bug Bounty & Deterministic Exploit Replay
+
+Planning only. Await explicit authorization. Review [master §23](revision-6.0.md#23-revision-616--government-bug-bounty-and-deterministic-exploit-replay), §§30–34, [6.15 results](revision-6.15-implementation.md), [obligations](revision-6-tracker.md#615-obligation-review), [Red Team](../government-red-team.md), [chaos trials](../institutional-chaos.md), [fictional register](../fictional-register.md) and [private ledger](../contributor-credits.md). Reconcile all roots, worktrees, hosted safeguards and dependencies at intake.
+
+## Architecture and authority
+
+Start with local Tooling, the existing reviewed selectors and empty private environments. Keep existing GOV-BUG and GOV-VULN records, schema v1, URLs and fallback intact. Consider an additive versioned report referencing those IDs when appropriate. Keep private attribution and award evidence out of replay payloads and publication. A receipt proves an operation occurred within the reconstructed trial. It cannot confer editorial acceptance or authority to issue credit.
+
+Technical vulnerability reports require private responsible disclosure. Stop fictional intake on ambiguous or sensitive technical content. No public technical details, automatic conversion to satire, repository execution, network access, state import or public bounty submission. Participation gates remain closed. No production issuer, awards, participant collection or hosted changes authorized.
+
+## Proposed sequence after approval
+
+1. Define a stable exploit identity independent of individual attempts, a bounded report and a review history. Bind affected rules, expected behavior, observed actual and reported impact, classification, reproduction steps and private attribution to exact evidence. Separate verification, human acceptance and fictional disposition. Allow a verified interaction to be retained, reclassified, investigated, assigned or fixed without changing its original evidence.
+2. Start with one verified 6.14 trajectory and its negative control. Bind source and module identities, content profile, lock, versions, seed, scenario, limits, ordered preconditions, state transitions and explicit stop. Rebuild through the matching runner. Ordinary replay cannot represent chaos waits. For 6.15 require the complete plan, UTC boundaries, gate samples, paired paths and digest. Preserve an incompatible original and record a new comparison separately. Distinguish reproduced, no longer reproduced, transformed, incompatible and unavailable. A failed technical check can never establish a fix.
+3. Budget before parsing. Bound record bytes, nesting, actions, trace, CPU, memory, duration and total episodes including verification. One chaos trial already uses six of ten. Keep independent comparisons in separate host budgets. Reject fabricated, oversized, malformed, reordered, stale, partially replayed and mismatched evidence. Never execute submitted code.
+4. Review the gap between exploit acceptance and the existing inclusion-based ContributorCredits contract. Design a reviewed admission basis before attempting any posting. Preserve signed history, checkpoint, independent approval, consent, issuer separation, reversals and one underlying work identity across variants and mirrors. Rehearse only with invented people and disposable keys. Prove retries, duplicates, unreviewed claims, fabricated replays and conflicting attributions cannot produce extra awards.
+5. Verify legacy read compatibility, deterministic replay, negative controls, technical separation and ledger invariants alongside the full platform, archive, recovery, browser, accessibility, performance and exact-source Engineering gates. Record actual evidence and blockers in both trackers. Prepare the 6.17 handoff only after acceptance.
+
+No report format, bounty, award rule or new replay interface has been implemented here.
