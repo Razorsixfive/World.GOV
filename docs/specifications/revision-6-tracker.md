@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**15 December 2026 · Revision 6.14** · [Government Red Team](../government-red-team.md) · [ADR 046](../architecture/ADR-046-government-red-team.md) · [Verification](revision-6.14-implementation.md) · [Obligations](#614-obligation-review). Uncommitted on 9c88268. Hosted main remains d04dc63. Content 47db485 unchanged and Experiments uninitialized.
+
 **15 December 2026 · Revision 6.13** · [Simulation environment](../simulation-environment.md) · [ADR 045](../architecture/ADR-045-simulation-environment.md) · [Verification](revision-6.13-implementation.md) · [Obligations](#613-obligation-review). Uncommitted on e85bd1b. Hosted main remains d04dc63. Content unchanged and Experiments uninitialized.
 
 **15 December 2026 · Revision 6.12** · [Community Hub](../community-recognition.md) · [ADR 044](../architecture/ADR-044-community-recognition.md) · [Verification](revision-6.12-implementation.md) · [Obligations](#612-obligation-review). Uncommitted on 0faf17c. Enrollment blocked. Hosted main remains d04dc63.
@@ -55,8 +57,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.11 | Contributor Identity and GOV Credits | [Verified locally](revision-6.11-implementation.md). Activation blocked under G1. |
 | 6.12 | Community Profiles, Achievements and Rewards | [Verified locally](revision-6.12-implementation.md). G1 and G2 block activation. |
 | 6.13 | Simulation Environment and Capability Discovery | [Verified locally](revision-6.13-implementation.md). Private v1 episodes only. |
-| 6.14 | Government Red Team and Institutional Exploit Discovery | [Planning only](revision-6.14-handoff.md). Await authorization. |
-| 6.15 | Institutional Chaos Engineering | Planned |
+| 6.14 | Government Red Team and Institutional Exploit Discovery | [Verified locally](revision-6.14-implementation.md). Bounded private investigations only. |
+| 6.15 | Institutional Chaos Engineering | [Planning only](revision-6.15-handoff.md). Await authorization. |
 | 6.16 | Government Bug Bounty and Deterministic Exploit Replay | Planned |
 | 6.17 | World.GOV Laboratory and Machine Learning SDK | Planned |
 | 6.18 | Reinforcement Learning and Institutional Reward Hacking | Planned |
@@ -309,3 +311,18 @@ Windows and Debian each passed 456 tests, complete authored validation and 16 pi
 | R1–R9 | R1–R3 and R8 open, R4, R5, R7 and R9 ongoing. Preserve original MCP, SDK, deployment and lock limits. Existing line-ending differences reproduced. Two fresh processes matched on replay. Oversize state rejected before commit. Host must bound aggregate work. R6 still needs a named clean commit. |
 | G1–G2 | Participation blocked. No authority from discovery, execution or results. Retain issuer custody, roster, consent, moderation, retention and withdrawal prerequisites. |
 | S1 · 6.13, simulation maintainer | Ongoing. Risk of silent incompatibility or conflating separate runtimes. Enforce exact v1 identity, direct parity, replay and isolation on changes. Legislative dockets, economic plans, citizen sessions and peer exchanges need explicit reviewed bindings before joint execution. No external consumer or model authorized. |
+
+## 6.14 obligation review
+
+15 December 2026 · [Verification and candidate identities](revision-6.14-implementation.md). Both platforms passed 451 application and 17 analyzer tests, complete authored validation, 7 recovery tests and 16 pinned projections each. [6.15 handoff](revision-6.15-handoff.md) only.
+
+| IDs | Evidence and remaining action |
+|---|---|
+| B1–B2, H1–H13 | B1 retained, B2 awaits selection. H4 partial, H10 pending. Main and government-state unprotected, no rulesets, Actions pin enforcement off, read default, PR approval disabled, one collaborator, private vulnerability reporting off. Main Pages gate allows admin bypass. Keep independent owner review, disclosure and recovery requirements. No new grants or sibling hosting. |
+| W1–W4, D1–D2 | Chromium passed bilingual route and fallback checks at 14 sizes, navigation at 16. Independent engines, spoken output and physical devices still outstanding. No new client or public strings. |
+| E1–E5, C1–C3 | Human review, source integrity, rights and dependency order retained. No changes to history, translations, simulation content or editorial authority. Synthetic approvals provide no historical evidence. |
+| P1–P6 | P1 historical, P2 partial. CI and Pages successes apply only to d04dc63. Local SDK and archive comparisons confer no release authority. Repeat clean pin verification before release. |
+| R1–R9 | R1–R3 and R8 open, R4, R5, R7 and R9 ongoing. R6 needs a clean pin. Keep MCP, static data, deadline, lock and SDK limits. Use source-bound Engineering receipts and repeat constrained measurements before scaling. |
+| G1–G2 | Participation blocked. No public admission, issuer, consent, roster, retention or withdrawal changes. No rewards. |
+| S1 | Ongoing. v1 exact identity, direct parity, session isolation and replay remain required. No cross-runtime bindings. |
+| S2 · 6.14, simulation maintainer | Ongoing. Risk of overstating a sampled interaction or accepting self-reported success. Compare controls, retain the first witness and full trace, repeat independently with matching inputs and review intent. Enforce aggregate host limits. No public triage of technical security matters. |
