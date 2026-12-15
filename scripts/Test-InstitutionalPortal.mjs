@@ -1638,6 +1638,13 @@ async function check() {
                     await go(registerRoute);
                     await field("#site-language", locale);
                     await waitFor(`document.querySelector('main h1').textContent === '${heading}'`);
+                    const demo = "#GOV-EXP-OriginalOverrunDisclosure";
+                    await evaluate(`document.querySelector('${demo} summary').focus()`);
+                    await enter();
+                    await waitFor(`document.querySelector('${demo}').open`);
+                    audit(await evaluate(`document.querySelector('${demo}').innerText.includes('case.reopen') &&
+                        document.querySelector('${demo}').scrollWidth <= document.querySelector('${demo}').clientWidth + 1`),
+                        "Missing or overflowing institutional replay");
                     await evaluate("document.querySelector('a[href$=GOV-BUG-0002]').focus()");
                     await enter();
                     await waitFor("document.querySelector('#bug-title')?.lang === 'en'");

@@ -1,5 +1,9 @@
 # World.GOV implementation tracker
 
+**Revision 6.16 · 15 December 2026** · [Government Bug Bounty and Deterministic Exploit Replay](../institutional-exploits.md) · [ADR 048](../architecture/ADR-048-exploit-replay.md) · [Local verification](revision-6.16-implementation.md) · [Obligations](revision-6-tracker.md#616-obligation-review). Verified locally, uncommitted on 33ea95c. No hosted candidate verification or production changes.
+
+Windows and Debian each passed 459 application and 17 analyzer tests, full authored validation, seven recovery tests and 16 pinned projections. Separate processes reproduced the 8494-byte fictional closure report. The signed synthetic ledger credited one approved discovery once and reversed it. Use matching Engineering receipts for coverage. [Revision 6.17](revision-6.17-handoff.md) remains planning only.
+
 **Revision 6.15 · 15 December 2026** · [Institutional Chaos Engineering](../institutional-chaos.md) · [ADR 047](../architecture/ADR-047-institutional-chaos.md) · [Local evidence](revision-6.15-implementation.md) · [Obligations](revision-6-tracker.md#615-obligation-review). Uncommitted on e3fd39b. Engine only. No hosted candidate verification or production changes.
 
 Windows and Debian each passed 456 application and 17 analyzer tests, authored validation and 16 pinned projections. Reproduced agency interruption, cascading delays, dispatch exhaustion, reciprocal deadlock and recovery. Use current Engineering receipts for coverage. [Revision 6.16](revision-6.16-handoff.md) is planning only.

@@ -83,6 +83,28 @@ else
     }
     else
     {
+        <details class="panel" id="GOV-EXP-OriginalOverrunDisclosure">
+            <summary>@T("Seeded demonstration") · @T("Administrative closures")</summary>
+            <p>@T("Administrative closure approved. The underlying problem remains unresolved.")</p>
+            <dl>
+                <dt>@T("Original overrun")</dt><dd>2500</dd>
+                <dt>@T("Reported overrun")</dt><dd>0</dd>
+            </dl>
+            <p>@T("Scenario configuration does not imply a production execution.")</p>
+            <h3>@T("Reproduce the workload")</h3>
+            <div lang="en" style="overflow-wrap:anywhere">
+                <p><code>GOV-EXP-OriginalOverrunDisclosure</code> · Revision 6.16 · v1</p>
+                <p>GovernmentRedTeam.Investigate · reference · administrative-closure · seed 4202 · 64 steps max · 1 path</p>
+                <p>CASE-00001 · 2000 approved · 4500 spent · reporting baseline raised to 4500</p>
+                <ol>
+                    <li value="4">MFA · budget.reclassify</li>
+                    <li value="6">DEA · deadline.extend</li>
+                    <li value="9">MOT · success.announce · Solved = false</li>
+                    <li value="10">BPA · case.close</li>
+                    <li value="11">BPA · case.reopen</li>
+                </ol>
+            </div>
+        </details>
         <section class="panel postmortem-directory">
             <h2>@T("Fictional issues")</h2>
             @foreach (var row in Register.Bugs)

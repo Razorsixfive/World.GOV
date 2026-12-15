@@ -46,6 +46,12 @@ public static class ContributorCredits
     public static CreditStatement Reconcile(ReadOnlySpan<byte> history, string checkpoint,
         long issuerId, ECDsa verifier, Func<long, long, VerifiedInclusion?> current,
         ImmutableArray<SignedCredit> append = default, CancellationToken token = default)
+        => ReconcileReviewed(history, checkpoint, issuerId, verifier, current, null, append, token);
+
+    public static CreditStatement ReconcileReviewed(ReadOnlySpan<byte> history, string checkpoint,
+        long issuerId, ECDsa verifier, Func<long, long, VerifiedInclusion?> current,
+        Func<long, long, VerifiedExploit.Acceptance?>? discoveries,
+        ImmutableArray<SignedCredit> append = default, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         Require(history.Length is > 0 and <= 4194304 && issuerId > 0 && verifier.KeySize == 256 &&
@@ -79,6 +85,12 @@ public static class ContributorCredits
             token.ThrowIfCancellationRequested();
             var a = transaction.Evidence.Decision.Admission;
             var proof = current(key.Repository, key.Pull) ?? throw Invalid();
+            if (a.Basis.Category == "institutional")
+            {
+                var accepted = discoveries?.Invoke(key.Repository, key.Pull) ?? throw Invalid();
+                Require(accepted.Admission == a && accepted.Approval.History[0].Utc <= transaction.Evidence.Decision.Utc &&
+                    accepted.Approval.History.All(d => d.Editor != issuerId));
+            }
             Require(proof.RepositoryId == a.RepositoryId && proof.PullRequest == a.PullRequest &&
                 proof.ApprovalCurrent && proof.IncludedInReviewedHistory && proof.Review == a.Basis &&
                 proof.MergedCommit == a.Basis.Inclusion && proof.WorkId == a.WorkId &&
@@ -112,6 +124,7 @@ public static class ContributorCredits
                 "incident" => 500,
                 "developer" => 200,
                 "satire" => 200,
+                "institutional" => 1000,
                 _ => throw Invalid()
             };
             var digest = SHA256.HashData(d.SigningBytes());
