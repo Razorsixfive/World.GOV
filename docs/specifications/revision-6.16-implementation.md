@@ -2,6 +2,30 @@
 
 15 December 2026 · [Master §23](revision-6.0.md#23-revision-616--government-bug-bounty-and-deterministic-exploit-replay) · [Intake](revision-6.16-handoff.md) · [ADR 048](../architecture/ADR-048-exploit-replay.md) · [Reproduction and custody](../institutional-exploits.md)
 
+## Hosted lock regression · 16 December 2026
+
+[CI 49474197271](https://github.com/Razorsixfive/World.GOV/actions/runs/49474197271) and [Pages 49474197312](https://github.com/Razorsixfive/World.GOV/actions/runs/49474197312) failed Release verification on de8b1873bf6210cecfec227464a1b9697552594c. Pages skipped deployment. The reported split was 458 application passes, one failure, 17 analyzer passes and successful authored validation. The earlier local results below describe their original workspaces only.
+
+A fresh Git clone on Debian WSL2 with SDK 10.0.404 reproduced the failure in SimulationPinsLockedContentAndDetectsReferenceDrift at line 153 via SimulationDiscovery line 20 and ContentProfiles line 154. Revision 6.13 (9c88268) paired the current repository with [a recovery fixture](../../scripts/rehearsal/production.lock). Through 6.16 the call, resolver, [production plan](revision-6.4-production.json), reference records and attributes stayed unchanged. Failure precedes the isolated reference mutation.
+
+Git forces LF for rehearsal files. Checkout conversion still applies to catalog inputs. The resolver hashes raw catalog reads, checks the reviewed production pins, serializes the resolved plan and requires byte equality. The same commit produced locks differing only in catalogSha256. The plan's raw hash also participates separately in simulation identity.
+
+| Checkout | Catalog SHA-256 | Matching lock | Historical lock |
+| --- | --- | --- | --- |
+| Debian Git LF | 726d31bf6c1731da93c2a112bd3542babf275f7195750dde58aeffbaf3a81d3c | Accepted | Rejected |
+| Debian Git autocrlf=true | 941d48a8d18b996b0aa8f15fbc67e2dccd497ca6c80886ddfce975726f5572f7 | Accepted | Rejected |
+| Retained Windows mixed | 2c19dc89679eb6cefc7e57cda602f7066f6eb68e1ec6a68c0d0e2bdd018a5e0e | Accepted | Accepted |
+
+The [test](../../tests/World.GOV.Tests/SimulationEnvironmentTests.cs) now calls CreateLock once against the pinned checkout and writes only to a disposable directory. It compares the discovered SHA-256 with the exact bytes, rejects an appended space and still rejects a stale episode after reference drift. A separate LF clone with one space appended to Germany's country manifest failed the production catalog pin. Keep historical locks with their original byte inventories. Never refresh a supplied lock on mismatch. No runtime, check, production pin, Git attribute or workflow changed.
+
+The corrected Debian Release build had zero warnings or errors. The focused case, 459 application and 17 analyzer tests passed with no skips. Authored validation passed for 2 countries, 22 incidents and 48 sources. Windows passed the focused test, Release build, development smoke, 22 Engineering tests, 7 recovery tests and 12 browser transport tests. The original standalone Windows suite lost its final output during interruption. Use the fresh instrumented run for Windows totals.
+
+An inventory-only static publish used /World.GOV/ and identical index and 404 shells. Edge 159.0.4402.55 passed both Engineering probes in English and Danish at 14 sizes with 54 assets and zero errors. Community Hub and Studio passed at 12 widths, navigation at 16 viewports per locale. Repeat with the final [Engineering receipts](../engineering/README.md) after documentation changes. The fingerprint includes this report, so keep exact coverage counters and final browser observations in the generated evidence.
+
+Checked README targets against repository files, Razor routes, issue templates and workflows. GitHub links and badges responded. Live deep links return the Pages 404 shell matching index.html. Edge rendered the linked pages except /community, which the older deployment could not route. Link to local guidance until deployment is verified. World.GOV.Content at 47db485 has a README-only correction and passed explicit pinned DE validation. Use its original committed snapshot for full-tree historical checks. Experiments remains empty.
+
+After an authorized push, require clean Ubuntu CI and Pages verification on the corrected SHA, including TRX, coverage, catalog, smoke, canonical preservation and pinned browser gates as applicable. Inspect upload and deployment outcomes and check the matching live publication, Engineering evidence, Community Hub and seeded register. No dispatch, release or production change here. The original candidate evidence follows.
+
 ## Local candidate and authority
 
 World.GOV main began clean on 33ea95c84b82434c7de9d3253ce4bf4dd835e716, six ahead of origin/main, one worktree. Candidate remains uncommitted. Using the [6.15 procedure](revision-6.15-implementation.md#candidate-and-safeguards) outside docs, 491 files, 3,237,050 bytes, SHA-256 f1e6ee4619251a6f025f07095f81a58604addc4dae8b10f6cf046bed8f956daf. Engineering separately binds the entire candidate including these documents.

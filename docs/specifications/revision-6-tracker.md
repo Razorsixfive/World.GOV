@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**16 December 2026 · Revision 6.16** · [Lock regression](revision-6.16-implementation.md#hosted-lock-regression--16-december-2026) on de8b187. CI 49474197271 and Pages 49474197312 failed. Deployment skipped. Clean Debian reproduced the mixed-checkout lock mismatch. The isolated candidate lock passed on Windows and Debian, and tampering failed. Debian passed 459 application and 17 analyzer tests and authored validation. Windows smoke and bilingual static browser checks passed. Use matching Engineering receipts for coverage. Correction uncommitted. Hosted CI and Pages confirmation remain open. Content 47db485 has a README-only edit. Experiments remains uninitialized.
+
 **15 December 2026 · Revision 6.16** · [Government Bug Bounty and Deterministic Exploit Replay](../institutional-exploits.md) · [ADR 048](../architecture/ADR-048-exploit-replay.md) · [Verification](revision-6.16-implementation.md) · [Obligations](#616-obligation-review). Uncommitted on 33ea95c. Hosted main d04dc63. Content 47db485 unchanged and Experiments uninitialized.
 
 **15 December 2026 · Revision 6.15** · [Institutional Chaos Engineering](../institutional-chaos.md) · [ADR 047](../architecture/ADR-047-institutional-chaos.md) · [Verification](revision-6.15-implementation.md) · [Obligations](#615-obligation-review). Uncommitted on e3fd39b. Hosted main d04dc63. Content 47db485 unchanged and Experiments uninitialized.
@@ -347,6 +349,8 @@ Windows and Debian each passed 456 tests, complete authored validation and 16 pi
 | S3 · 6.15, simulation maintainer | Ongoing. Queue drain can conceal incomplete service. Require the uninterrupted comparator, exact intervention plan, independent reconstruction, bounded observation and separate delivery, resolution and reporting measures. Six episodes per trial. Enforce host quotas and keep technical rejection separate. |
 
 ## 6.16 obligation review
+
+16 December follow-up · Preserve the historical P1 evidence and existing P2–P6 statuses. R6 still needs a clean pin. Keep S1 identity checks in place. Retain the recovery snapshot and its lock together. Use a separate reviewed lock for each candidate byte inventory. Recheck the live Community Hub and seeded register after authorized deployment.
 
 15 December 2026 · [Candidate, replay and checks](revision-6.16-implementation.md). Both platforms passed 459 application and 17 analyzer tests, authored validation, seven recovery tests and 16 projections each. Separate processes matched the complete 8494-byte report. A synthetic 1000-credit award remained single on retry and reversed to zero. [6.17 handoff](revision-6.17-handoff.md) only.
 

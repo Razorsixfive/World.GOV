@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using World.GOV.Core.Government;
 using World.GOV.Tooling;
@@ -148,12 +149,19 @@ public sealed partial class GovernmentEngineTests
     public void SimulationPinsLockedContentAndDetectsReferenceDrift()
     {
         var root = ContentCatalog.FindRepositoryRoot();
-        var profile = new ContentProfiles.Selection("production", Path.Combine(root, "docs/specifications/revision-6.4-production.json"),
-            Path.Combine(root, "scripts/rehearsal/production.lock"), null, null);
+        // The recovery rehearsal pins one historical checkout. Bind this test to the
+        // reviewed bytes in this checkout, then keep the lock fixed across discovery.
+        var plan = Path.Combine(root, "docs/specifications/revision-6.4-production.json");
+        var profile = new ContentProfiles.Selection("production", plan, Path.Combine(_root, "candidate.lock"), null, null);
+        var bytes = ContentProfiles.CreateLock(root, profile.Profile, plan);
+        File.WriteAllBytes(profile.LockFile, bytes);
         var locked = SimulationEnvironment.Discover(root, profile);
         Assert.Equal("production", locked.Capabilities.Identity.Profile);
-        Assert.Equal(64, locked.Capabilities.Identity.LockSha256!.Length);
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(bytes)), locked.Capabilities.Identity.LockSha256);
         Assert.Equal(2, locked.Capabilities.Packs.Length);
+        File.AppendAllText(profile.LockFile, " ");
+        Assert.Throws<InvalidDataException>(() => SimulationEnvironment.Discover(root, profile));
+
         var before = SimulationEnvironment.Discover(_root);
         File.AppendAllText(Path.Combine(_root, "countries/germany/country.json"), " ");
         var after = SimulationEnvironment.Discover(_root);

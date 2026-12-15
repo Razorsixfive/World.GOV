@@ -2,6 +2,10 @@
 
 Planning only. Await explicit authorization. Read [master §24](revision-6.0.md#24-revision-617--worldgov-laboratory-and-machine-learning-sdk), §§6–7 and §§30–34, [6.16 verification](revision-6.16-implementation.md), [obligations](revision-6-tracker.md#616-obligation-review), [simulation discovery](../simulation-environment.md) and [institutional replay](../institutional-exploits.md). Reinspect instructions, worktrees, hosted safeguards and dependencies in all three roots. Experiments was empty and uninitialized at 6.16 intake. Check again before any write.
 
+## 6.16 verification prerequisite
+
+16 December 2026 · [Hosted regression and local checks](revision-6.16-implementation.md#hosted-lock-regression--16-december-2026). The clean Linux checkout of de8b187 rejected the historical mixed-byte lock. The corrected test passed on Windows and Debian, including tamper rejection. Both hosted workflows still need confirmation on a corrected commit. For future replay, retain the exact plan, lock and input bytes alongside the engine identity. Only the isolated test creates a fresh candidate lock. Never substitute a rehearsal fixture or refresh a supplied lock during discovery. Content has a README-only edit on 47db485. Use the committed tree for historical rehearsal. No 6.17 work authorized.
+
 ## Boundary and initial decisions
 
 The optional laboratory belongs in World.GOV.Experiments. Keep dependency direction from lab to published engine contracts. No engine import of laboratory packages, Python, ML runtime, GPU or hosted service. Retain the engine as the sole authority for discovery, legal actions, government rules and observations. Content remains separately reviewed and selected. Evaluate a small CPU-only Python adapter and standard-library subprocess transport first. Compare in-process .NET where portability or process overhead warrants it. Evaluate optional Gymnasium, NumPy and PyTorch against concrete needs and pin only justified dependencies. Training and reward design belong to later phases.

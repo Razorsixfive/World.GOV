@@ -1,5 +1,7 @@
 # World.GOV implementation tracker
 
+**Revision 6.16 · 16 December 2026** · [Lock regression](revision-6.16-implementation.md#hosted-lock-regression--16-december-2026) on de8b187. CI 49474197271 and Pages 49474197312 failed. Deployment skipped. Clean Debian reproduced the mixed-checkout lock mismatch. The isolated candidate lock passed on Windows and Debian, and tampering failed. Debian passed 459 application and 17 analyzer tests and authored validation. Windows smoke and bilingual static browser checks passed. Use matching Engineering receipts for coverage. Correction uncommitted. Hosted CI and Pages confirmation remain open.
+
 **Revision 6.16 · 15 December 2026** · [Government Bug Bounty and Deterministic Exploit Replay](../institutional-exploits.md) · [ADR 048](../architecture/ADR-048-exploit-replay.md) · [Local verification](revision-6.16-implementation.md) · [Obligations](revision-6-tracker.md#616-obligation-review). Verified locally, uncommitted on 33ea95c. No hosted candidate verification or production changes.
 
 Windows and Debian each passed 459 application and 17 analyzer tests, full authored validation, seven recovery tests and 16 pinned projections. Separate processes reproduced the 8494-byte fictional closure report. The signed synthetic ledger credited one approved discovery once and reversed it. Use matching Engineering receipts for coverage. [Revision 6.17](revision-6.17-handoff.md) remains planning only.

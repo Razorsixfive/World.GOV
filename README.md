@@ -1,165 +1,111 @@
 # World.GOV / Denmark.NET
 
 **Clean Code. Broken Politics.**  
-Come for the bugs. Stay for the history.
-
-Explore the [Civilizational Library](docs/civilizational-library.md) from the Historical Museum. Follow Denmark's suffrage reform from the constitutional change to the first election under the expanded rights.
-
 **Engineering excellence. Administrative incompetence. Both by design.**
 
-World.GOV is a history site and a fictional government written in C#. Read what happened, check the sources, then switch to Developer view to see how the event might look as a broken software system.
+[![CI](https://github.com/Razorsixfive/World.GOV/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Razorsixfive/World.GOV/actions/workflows/ci.yml)
+[![Deploy GitHub Pages](https://github.com/Razorsixfive/World.GOV/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/Razorsixfive/World.GOV/actions/workflows/deploy-pages.yml)
+[Engineering Portal](https://razorsixfive.github.io/World.GOV/engineering) · [MIT license](LICENSE)
 
-[Live portal](https://razorsixfive.github.io/World.GOV/) · [Four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Fictional government](https://razorsixfive.github.io/World.GOV/government)
+World.GOV is a history site and a fictional government written in C#. Follow a constitutional reform from the vote to the first election under the new rules. Check the sources, then switch to Developer view to see history expressed as a software change. Across the hall, a ministry has eliminated a budget overrun by changing the budget.
 
-![World.GOV government dashboard showing the executive office, seven agencies and a four-case fictional demonstration](docs/images/government-overview.jpg)
+**[Visit World.GOV](https://razorsixfive.github.io/World.GOV/) · [Take the four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Browse countries](https://razorsixfive.github.io/World.GOV/countries)**
 
-The government dashboard running locally with four demo cases.
+This guide describes the repository through [Revision 6.16](docs/specifications/revision-6.16-implementation.md). The live site can lag behind the source. The badges link to workflow results for main.
 
-## What's inside
+## Explore the portal
 
-**The historical record.** Browse Denmark and Germany by incident, country or timeline. The Danish collection goes from the Jelling stones to constitutional changes, occupation, Cold War civil defence and European integration. The Germany catalog covers the occupation of Denmark, the Basic Law, the opening of the Berlin Wall at Bornholmer Straße, reunification and the opening of Berlin Brandenburg Airport. Try REGAN Vest for a fictional memo with redactions you can toggle while the historical account and sources stay in view. The public site supports English and Danish, with English source text where a Danish translation is pending. Developer text and GOV standards are in English.
+| Start here | Try this |
+| --- | --- |
+| [Historical Museum](https://razorsixfive.github.io/World.GOV/museum) | Compare Denmark and Germany across dates. Follow suffrage reform in the [Civilizational Library](docs/civilizational-library.md). |
+| [Historical Compiler](https://razorsixfive.github.io/World.GOV/history/compiler) | Build a dated snapshot, trace [relationships](docs/historical-relationships.md) and compare [sourced postmortems](docs/historical-postmortems.md). |
+| [Territorial Registry](https://razorsixfive.github.io/World.GOV/registry) | Explore historical locations and country proposals by map or [area list](docs/territorial-registry.md). |
+| [Fictional government](https://razorsixfive.github.io/World.GOV/government) | Follow a case through the [Operations Center](docs/government-observability.md), read [The Daily Bureaucrat](docs/government-press.md) or [apply for a permit](docs/citizen-portal.md). |
+| [Government Bug Tracker](https://razorsixfive.github.io/World.GOV/government/bugs) | See how a closed case can stay unsolved. Inspect the [fictional register](docs/fictional-register.md) and its reports. |
+| [Engineering Portal](https://razorsixfive.github.io/World.GOV/engineering) | Inspect project dependencies, selected content, build evidence and the scope of each measurement. |
 
-**The Territorial Registry.** The local release candidate includes a map and an equivalent area list for country modules, community proposals, and documented historical locations. [Territorial Registry guide](docs/territorial-registry.md)
+![Local demonstration of the executive office, seven fictional agencies and four cases](docs/images/government-overview.jpg)
 
-**Government bug tracker.** Follow a reopened deadline problem or a resolved eligibility rule through the [fictional register](docs/fictional-register.md). The linked reports show what actually happened.
+### How the government runs itself
 
-**Historical postmortems.** Read and compare source-attributed accounts of institutional failures and successful changes. Each report connects back to the historical incident and shows what the sources leave unresolved. [Historical postmortems guide](docs/historical-postmortems.md)
+A [scheduler and case engine](docs/government-operations.md) advance fictional decisions, keep receipts and retain original deadlines and budgets. Separate repository automation can sample public events and publish approved reports in bounded batches. The static browser client reads exported data. A normal local export starts with an empty government.
 
-**The fictional government.** Seven agencies handle cases and publish reports. Four monthly reviews cover a citizen application, a committee reduction effort, a legislative reform and a synthetic intelligence assessment. The case history keeps the original decisions, budgets and deadlines so you can see exactly what changed when an agency declared success. The registry covers administrative patterns used in cases and constitutional simulations. [Patterns and worked examples](docs/institutional-dysfunction.md)
+Explore [constitutional scenarios](docs/constitutional-sandbox.md), trace a [legislative dispute](docs/legislative-runtime.md), inspect the [procurement ledger](docs/economic-runtime.md) or try [local federation](docs/federation.md). Administrative success, money spent and service delivered are separate observations.
 
-**Read [The Daily Bureaucrat](docs/government-press.md).** Browse the fictional Gazette, check publication status or visit the jobs desk. Reviewed historical anniversaries have their own section.
+## Help World.GOV conquer the world
 
-**Inspect the [Government Operations Center](docs/government-observability.md).** Follow an approved fictional case from one decision to the next and see how deadline extensions contribute to administrative debt.
+**Participation remains voluntarily mandatory.** One well-sourced correction is a useful first contribution. No programming or account enrollment is required to prepare it.
 
-**Explore the [Constitutional sandbox and World.GOV: What If?](docs/constitutional-sandbox.md).** Test an invented charter or compare two fictional outcomes beside a sourced historical snapshot.
+1. Open [Content Studio](https://razorsixfive.github.io/World.GOV/studio) or follow an incident’s Studio link. Register a missing source first. Preserve its original title, cite the supporting passage and explain uncertainty.
+2. [Check and preview](docs/content-studio.md), then copy or download the proposal. It stays local until you share it. Keep historical claims, translations, satire and Developer interpretations separate.
+3. Check ownership and prior submissions. Use the [editorial form](https://github.com/Razorsixfive/World.GOV/issues/new?template=community.yml) for bundled records or submit a focused pull request. [Human review](docs/community-submissions.md) covers the exact revision, evidence, rights and attribution. Publication requires separate approval.
 
-**Try the [Citizen portal](docs/citizen-portal.md).** Apply for a fictional building permit, compare an early referral with a closed counter and appeal a refusal. The case stays in the current page.
+Start with a [data-only country](templates/NO_COUNTRY), [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml), [translate a record](docs/contributing/translations.md) or contribute a fictional [agency](docs/contributing/government-agency.md) or [administrative pattern](docs/contributing/administrative-pattern.md). English is the source and fallback for Danish. Technical Developer output stays in English.
 
-**The code.** A .NET CLI validates the JSON, resolves references and exports the data for the Blazor WebAssembly site. GitHub Actions builds and deploys the site to Pages, runs the simulation, and publishes approved fictional cases in limited batches. The CLI can also run the simulation locally without credentials. A normal local export starts with an empty government. To seed six demo cases on Windows, run `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo`. [Local demo, state storage and publishing limits](docs/government-operations.md#local-demonstration)
+The [Community Hub](docs/community-recognition.md) (local route `/community`) explains participation. The [GOV Credits ledger](docs/contributor-credits.md) supports verified account identity, signed entries and reversals. [Profiles, achievements and rankings](docs/community-recognition.md) require separate consent and review. **Synthetic rehearsal only.** Enrollment, production awards and public participant boards remain closed. Even the Supreme Dictator’s unlimited fictional credits buy no editorial authority.
 
-## Requirements
+## Architecture and stack
 
-- .NET 10 SDK 10.0.404 or a later stable .NET 10 SDK. [Dependency maintenance](docs/dependency-maintenance.md)
-- Git for authentic `real-history` and `real-blame` commands
+| Repository | Responsibility |
+| --- | --- |
+| **World.GOV** (this repository) | Independently buildable .NET 10 engine, bundled reference catalog, fictional government, CLI, MCP server, tests and static Blazor WebAssembly portal. |
+| **World.GOV.Content** | Independent editorial review copy with a versioned German data candidate. The engine explicitly selects and validates it. The bundled records remain available offline. |
+| **World.GOV.Experiments** | Reserved for an optional [laboratory and machine learning SDK](docs/specifications/revision-6.17-handoff.md). Planning only. No lab runtime, training or research portal ships here. |
 
-## Build and run locally
+Neither sibling is required or discovered by directory proximity. Neither has a configured public submission remote in this workspace.
 
-On Windows, double-click **Start World.GOV.cmd** and leave the terminal open while you browse. The launcher builds the solution, validates and exports the data, then rebuilds the web project's static asset manifest and serves the site on port 5255. [Open the local tour](http://localhost:5255/start)
+- [Core](src/World.GOV.Core) defines domain and publication contracts. [Tooling](src/World.GOV.Tooling) loads JSON, validates references, runs simulations and exports [route-specific static data](docs/architecture/ADR-007-route-specific-static-publication.md).
+- [CLI](src/World.GOV.Cli), [Web](src/World.GOV.Web) and [MCP](src/World.GOV.Mcp) expose different parts of that model. The [static history API](docs/public-api.md) also supports .NET clients. An optional [Roslyn analyzer](src/World.GOV.Analyzers/README.md) issues fictional diagnostics.
+- [Germany](countries/germany/country.json) demonstrates the [data-only contract](docs/contributing/country-module.md). [Denmark.NET](src/Denmark.NET/README.md) illustrates reviewed executable policies. [Content packs](docs/development.md#locked-content-profiles) carry data. Offline resolution checks ownership, versions, dependencies and exact input bytes. A development override confers no publication authority.
 
-For loader, validator or contract work, start with the ten-incident fixture. The development guide also shows how to generate a larger catalog and check a local copy of the canonical archive. [Development profiles](docs/development.md)
+## Quick start
 
-Revision 4.11 records seed 4202 scale checks for historical data, browser routes, government archives, the constitutional runtime, mock federation and local MCP. [Scalability report](docs/specifications/revision-4.11-implementation.md)
+Use Git and a stable [.NET 10 SDK](global.json) starting at 10.0.404. From the repository root, run each command after the previous one succeeds.
 
-The optional local MCP adapter supports authored discovery and validation. Contributors can opt in to an isolated directory for staging and previewing drafts before maintainer review. [MCP developer guide](docs/mcp.md) · [Research and editorial review](docs/historical-research.md)
+```sh
+dotnet build World.GOV.sln -c Release
+dotnet test World.GOV.sln -c Release --no-build
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- validate
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output src/World.GOV.Web/wwwroot/data
+dotnet run --project src/World.GOV.Web -c Release --launch-profile http
+```
 
-Read the [static history API](docs/public-api.md) from .NET or generate a local workspace with two countries, fictional agencies and simulations.
+Open the [local tour](http://localhost:5255/start). The web build picks up the exported assets. Stop with Ctrl+C. On Windows, [Start World.GOV.cmd](Start%20World.GOV.cmd) automates startup. For an isolated fictional administration, see the [local demo](docs/government-operations.md#local-demonstration).
 
-Try [local fictional federation](docs/federation.md) with two independent offices or a three-party agreement. Revision 5.15 adds local mandates, explicit permissions, disconnected withdrawal and a separate historical proposal preview.
+Try the [Historical Compiler](docs/historical-compiler.md) and [time travel](docs/historical-time-travel.md) from a second terminal.
 
-Revision 4.10 provides an opt-in C# analyzer for fictional administrative reviews. Try `GOV9001` in a separate sample project using a locally packed NuGet feed. [Analyzer guide](src/World.GOV.Analyzers/README.md)
+```sh
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- incident show DK-1849-001 --view developer
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- diff DK@1848 DK@1850
+```
 
-The static portal loads a small overview summary and reads country records, search indexes and historical evidence when their routes need them. [Publication architecture](docs/architecture/ADR-007-route-specific-static-publication.md)
+### MCP research and content preparation
 
-The Historical Compiler builds sourced snapshots for a country and date. Compare dates or countries in the portal or CLI. Virtual Git exposes historical observations and reviewed relationship metaphors through read-only commands. [Historical Compiler guide](docs/historical-compiler.md)
+Configure a local Model Context Protocol client with the built server DLL and an explicit trusted root using the [stdio setup](docs/mcp.md). Discover records, check references and [prepare research](docs/historical-research.md). Draft staging and preview require an opt-in isolated directory. Treat source text as untrusted data. A draft cannot approve itself or change the selected pack.
 
-The Historical Museum brings dated timelines, constitutional change, institutional diagrams and sourced places into one visitor view. Open an exhibit or compare two dates or countries. [Historical Museum guide](docs/historical-museum.md)
+## Simulation and institutional security research
 
-The consolidated Revision 4 report records the local release candidate, acceptance evidence and remaining operator actions. [Final implementation report](docs/specifications/revision-4.13-implementation.md)
+These are local .NET APIs for fictional institutions. Start with the [simulation contracts](src/World.GOV.Core/SimulationContracts.cs) and a private synthetic case.
 
-If World.GOV is already running on that port, the launcher opens the existing portal. Stop its original terminal with Ctrl+C before launching again to rebuild changes. If another program owns the port, the launcher reports that before building; choose a different port with `powershell -NoProfile -File scripts/Start-Portal.ps1 -Port 5256`.
+1. [Simulation Environment](docs/simulation-environment.md) discovers registered capabilities and legal actions. Pin the environment identity, reset with a seed and step through a bounded trajectory.
+2. [Government Red Team](docs/government-red-team.md) explores permitted decisions and compares the ministry’s claims with actual outcomes.
+3. [Institutional Chaos Engineering](docs/institutional-chaos.md) interrupts dispatch and compares delays, outstanding work and recovery against an uninterrupted run.
+4. [Institutional Bug Bounty and deterministic replay](docs/institutional-exploits.md) reconstructs a finding against pinned inputs. In the seeded example, spending remains 4,500 against an original budget of 2,000 even when the reported overrun reaches zero. Verification and private fictional reward review are separate.
 
-Run these commands from the repository root.
+There is no public bounty intake. Keep real software vulnerabilities out of fictional reports, issues and credits. Request a private reporting channel from a maintainer before sharing sensitive details.
 
-    dotnet restore World.GOV.sln
-    dotnet build World.GOV.sln --configuration Release
-    dotnet test World.GOV.sln --configuration Release --no-build
-    dotnet run --project src/World.GOV.Cli -- validate
-    dotnet run --project src/World.GOV.Cli -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded
-    dotnet run --project src/World.GOV.Web
+## Engineering quality and historical integrity
 
-Only pass `--build-status succeeded` after the build command has succeeded. Without a supplied build result, the exported report says `Not reported`. The web app is static Blazor WebAssembly; it does not require a hosted application server after publication.
+[CI](.github/workflows/ci.yml) runs Release verification, application tests including MCP subprocesses, analyzer tests and full authored validation. [Pages](.github/workflows/deploy-pages.yml) adds deployment controls. Both rehearse the project base path, fallback shell and Chromium checks. The [Engineering guide](docs/engineering/README.md) explains how to generate local evidence, scoped coverage and browser receipts with Python, PowerShell and Node. Missing or older measurements cannot establish a current pass.
 
-## CLI
+[Schema](schemas) and reference checks catch broken data. Human editors still check source support, reachability, contested claims and rights under the [editorial policy](docs/editorial-policy.md). Fictional reports, virtual Git history and GOV diagnostics carry no historical or build authority.
 
-Run a command from the repository root with `dotnet run --project src/World.GOV.Cli -- <command>`.
+## Documentation and governance
 
-    countries list
-    incident show DK-1849-001
-    incident show DK-1849-001 --view developer
-    history DK
-    compile DK --at 1850-01-01
-    diff DK@1848 DK@1850
-    trace DK-1915-001
-    diagnostics DK
-    government constitution run constitution-monarchy
-    government constitution legislation --dry-run
-    government economy --dry-run
-    standards list
-    translations status
-    validate
-    export --output publish-data
-    real-history
-    real-blame countries/denmark/incidents/DK-1849-001.json
+- [Development profiles](docs/development.md) · [Architecture decisions](docs/architecture) · [Dependency maintenance](docs/dependency-maintenance.md) · [Release and recovery](docs/government-release.md)
+- [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Implementation tracker](docs/specifications/implementation-tracker.md) · [Revision 6 roadmap and open obligations](docs/specifications/revision-6-tracker.md) · [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) · [Community opportunities](docs/community/README.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 
-Virtual history IDs use the `SIM-` prefix and are explicitly fictional. `history --include-classified` prints a fictional redaction notice and does not access or claim to reveal classified information. Domain diagnostics never determine the technical build exit code.
+Project code and original writing use the [MIT license](LICENSE). External works retain their own terms. The fictional [constitutional right to revolution](government/constitution/README.md) is exercised by forking.
 
-Use `history DK --at 1849-06-05` to see the documented constitutional period and related records. The portal offers the same as-of view and comparison from country pages and the historical timeline. [Historical Time Travel guide](docs/historical-time-travel.md)
-
-The [constitutional simulations guide](docs/constitutional-runtime.md) shows how to preview a succession, coalition or charter change and save its local audit. Try the [fictional permit dispute](docs/legislative-runtime.md) to trace a law from a vote through amendment and judicial review. The [fictional procurement ledger](docs/economic-runtime.md) follows a low bid through insolvency and transfer, with unpaid invoices still on the books.
-
-## Data contract
-
-Each `countries/<slug>/country.json` manifest lists its supported locales and relative incident and standard files. Each country also has a `sources.json` registry. Incidents store one or more `countryIds`, a structured date with calendar, precision, optional range, and display text, plus stable source IDs. Every published incident needs a factual summary, evidence status, and at least one registered HTTPS source. Related records use a typed link with an incident ID and a short label. The validator resolves source, standard, and cross-country incident references. It validates URL structure, but a maintainer must still review source reachability and historical accuracy.
-
-Run the validator before exporting. Exports use a consistent file order. Set `SOURCE_DATE_EPOCH` to fix the manifest timestamp for a reproducible build. The browser uses that timestamp to fetch fresh JSON after publication.
-
-## Help World.GOV Conquer the World
-
-The [registered country catalog](https://razorsixfive.github.io/World.GOV/countries) shows the histories already represented. The remaining world is awaiting administrative registration.
-
-You do not need to be a programmer. Start with one sourced historical incident using the [data-only country template](templates/NO_COUNTRY) and [country guide](docs/contributing/country-module.md). Document achievements, successful reforms, administrative failures or institutional evolution. [Germany](countries/germany/country.json) demonstrates the data-only path; [Denmark.NET](src/Denmark.NET/README.md) is the optional executable example.
-
-- [Find open country opportunities](https://github.com/Razorsixfive/World.GOV/issues?q=is%3Aissue%20is%3Aopen%20label%3Acountry-module) or [propose your own country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml).
-- Read the [editorial guidelines](docs/editorial-policy.md) and [translation guide](docs/contributing/translations.md).
-- Contribute [administrative patterns](docs/contributing/administrative-pattern.md) or a [fictional agency](docs/contributing/government-agency.md).
-- Exercise the fictional [constitutional right to revolution](government/constitution/README.md) by forking under the real MIT license.
-
-**Participation remains voluntarily mandatory.** If one incident sounds like enough bureaucracy for now, that’s a perfectly good first pull request. [Published contribution issues](docs/community/README.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
-
-## Contribute a translation
-
-English is the default and the complete source language. English and Danish are maintained; other languages can be contributed in small pull requests. Create a blank website language file with `dotnet run --project src/World.GOV.Cli -- translations new de-DE --name Deutsch --english-name German`, fill in any values, and run `validate`. Missing entries use English automatically. Read [the translation guide](docs/contributing/translations.md) for public incident translations, formatting slots, previews, and the English-only developer boundary. The About page shows website translation progress.
-
-## GitHub Pages
-
-The deployment workflow runs on pushes to `main`. In the repository settings, select **GitHub Actions** as the Pages build source. The workflow builds and validates the reviewed source, exports JSON, publishes Blazor WebAssembly, sets the repository base path, and adds a `404.html` SPA fallback. Pull request workflows have read-only repository permissions and do not deploy.
-
-## Project map
-
-- `src/World.GOV.Core` — shared domain and publication contracts
-- [src/Denmark.NET](src/Denmark.NET/README.md) — compile-time reference country module with executable fictional policies and satirical regression tests
-- `src/World.GOV.Tooling` — content loading, validation, diagnostics, and export
-- `src/World.GOV.Cli` — command-line history, trace, diagnostics, and content tools
-- `src/World.GOV.Web` — static Blazor WebAssembly portal
-- `src/World.GOV.Mcp` — local stdio content tools and optional isolated draft staging
-- `src/World.GOV.Analyzers` — optional satirical C# diagnostic and local package
-- `countries` — country manifests, incidents, and GOV standards
-- `government` — fictional constitution, agency manifests, scenarios and administrative patterns
-- `schemas` — JSON Schema documents for version 1 country and incident records
-- `docs` — GDD and architecture/contributor notes
-
-## Engineering limits
-
-Open **Developer → Engineering** (`/engineering`) to explore project references, publication, fictional operations, MCP draft review and federation consent. The [engineering guide](docs/engineering/README.md) explains source measurements, verification, selected content and archived benchmarks. [Architecture decision](docs/architecture/ADR-039-engineering-evidence.md)
-
-Technical build failures remain real. GOV diagnostics are satire and are exported separately. The site has no backend, visitor code execution, login, or live government-system access. The regression suite covers the content and export pipeline, portal data loading, shared-country records, translations, and timeline ordering. The analyzer uses a separate local package, and MCP and federation run through separate local entry points.
-
-The optional repository automation is a separate offline-capable process, not a browser backend. It cannot recover money or solve a problem by changing a status. Bounded public event sampling now handles issues, pull requests, pushes, forks and verified reopening of bot-owned fictional cases. Versioned state archival and specialized agency records are implemented; the [operating guide](docs/government-operations.md) describes actual limits and activation requirements.
-
-## Release
-
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Release.ps1` to restore, build, test, validate, export, and package a static site under `.artifacts/releases`. The execution-policy option applies to that process only. Each failure stops the release. The ZIP is for an HTTP static host; opening its HTML directly from disk does not run WebAssembly correctly.
-
-Revision 4.12 records the local release candidate, production compatibility checks and remaining steps before a stable release. The deployment guide covers first-time initialization and recovery for existing installations. [Release readiness report](docs/specifications/revision-4.12-implementation.md) · [Changelog](CHANGELOG.md) · [Government release and recovery](docs/government-release.md)
-
-The original design document is available for context. Project code and writing use the MIT license. External sources retain their own terms. [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Governance](GOVERNANCE.md) · [License](LICENSE)
+**Come for the bugs. Stay for the history.**
