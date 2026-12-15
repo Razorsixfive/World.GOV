@@ -10,6 +10,10 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
 {
     private readonly OperationRegistry _operations = operations ?? new();
 
+    internal static bool CanRoute(GovernmentConfiguration config, AgencyManifest agency, AdministrativeEvent message) =>
+        agency.Enabled && message.Depth <= config.Limits.MessageDepth &&
+        (config.InterdepartmentalOperations || message.Sender == "EXECUTIVE" || message.Sender == message.Recipient);
+
     public GovernmentRun Run(GovernmentState input, string? scenarioId, DateTimeOffset at,
         bool demonstration = false, string? agencyFilter = null, CancellationToken cancellationToken = default) =>
         Run(input, scenarioId, at, demonstration, agencyFilter, cancellationToken, null);
@@ -80,9 +84,9 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             var agency = catalog.Agencies.Single(x => x.Id == message.Recipient);
             var localConstitutionalReview = message.Type == ConstitutionalRuntime.Operation;
             if ((localConstitutionalReview ? constitutional?.CaseId != message.CaseId : constitutional is not null) ||
-                (message.ScheduledForLater && message.At > at) || !agency.Enabled || (agencyFilter is not null && agency.Id != agencyFilter) ||
-                counts.GetValueOrDefault(agency.Id) >= agency.OperationsPerRun || message.Depth > limits.MessageDepth ||
-                (!config.InterdepartmentalOperations && message.Sender != "EXECUTIVE" && message.Sender != message.Recipient))
+                (message.ScheduledForLater && message.At > at) || !CanRoute(config, agency, message) ||
+                (agencyFilter is not null && agency.Id != agencyFilter) ||
+                counts.GetValueOrDefault(agency.Id) >= agency.OperationsPerRun)
             {
                 deferred.Add(message);
                 continue;

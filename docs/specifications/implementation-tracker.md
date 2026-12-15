@@ -1,5 +1,9 @@
 # World.GOV implementation tracker
 
+**Revision 6.13 · 15 December 2026** · [Simulation environment](../simulation-environment.md) · [ADR 045](../architecture/ADR-045-simulation-environment.md) · [Local verification](revision-6.13-implementation.md) · [Obligations](revision-6-tracker.md#613-obligation-review). Uncommitted on e85bd1b. Engine only. No hosted candidate verification or production changes.
+
+Windows and Debian each passed 445 application and 17 analyzer tests, authored validation and 16 pinned projections. Verified ministry discovery, isolated replay, identity rejection, budget rollback and bilingual Chromium regression. Use current Engineering receipts for coverage. [Revision 6.14](revision-6.14-handoff.md) is planning only.
+
 **Revision 6.12 · 15 December 2026** · [Community Hub](../community-recognition.md) · [ADR 044](../architecture/ADR-044-community-recognition.md) · [Local verification](revision-6.12-implementation.md) · [Obligations](revision-6-tracker.md#612-obligation-review). Uncommitted on 0faf17c. Synthetic only. No enrollment, production issuance, hosted candidate verification or deployment.
 
 Verified locally on Windows and Debian with 439 application and 17 analyzer tests each, authored validation and 32 combined pinned projections. Chromium passed bilingual keyboard, paging and fallback checks. Use current Engineering receipts for coverage. [Revision 6.13](revision-6.13-handoff.md) is planning only.

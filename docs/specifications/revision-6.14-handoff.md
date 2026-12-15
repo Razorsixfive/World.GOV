@@ -1,0 +1,21 @@
+# Revision 6.14 handoff · Government Red Team and Institutional Exploit Discovery
+
+Planning only. Await explicit authorization. Read [master §21](revision-6.0.md#21-revision-614--government-red-team-and-institutional-exploit-discovery), §§30–34, [6.13 verification](revision-6.13-implementation.md), [obligations](revision-6-tracker.md#613-obligation-review), [ADR 045](../architecture/ADR-045-simulation-environment.md) and the [v1 protocol](../simulation-environment.md).
+
+## Scope and dependencies
+
+Investigate reproducible surprises inside fictional institutional rules. Technical security testing, external targets, live government operations, federation messages, public reports, credit awards, chaos engineering, laboratory initialization and model execution are outside this phase. Keep G1 and G2 closed. Reconcile all roots, worktrees, release evidence, hosted controls and dependencies again. Preserve source, consent, privacy, repository and historical boundaries.
+
+Start in engine Tooling over [SimulationEnvironment](../../src/World.GOV.Tooling/SimulationEnvironment.cs) and the [existing tests](../../tests/World.GOV.Tests/SimulationEnvironmentTests.cs). Discover current registrations from the reviewed content selection. Require exact identity, pin the engine source separately and reject incompatible traces. Each branch must own an independent episode. Reconstruction checks the prefix without replacing the live frame. To continue a branch, reset a fresh instance and step through its recorded actions. Never inject government state.
+
+## Implementation sequence after approval
+
+1. Establish direct-engine controls and independent invariants. Compare original expenditure, approved budget, reported baseline, allocated funds, delivery and actual problem resolution. Separate a deliberately humorous rule from an unintended consequence of multiple valid transitions. A misleading report alone proves neither accounting loss nor a new finding.
+2. Inventory available choices at each reachable state. A single legal recipient gives no branching. Begin with a deterministic baseline and bounded rule-based alternatives on registered multi-case scenarios. Use synthetic reviewed configuration and property-based exploration only where supported. Preserve chronological receipts, UTC timing, routing, deduplication and engine limits. Check blocked queues and exhausted horizons separately from successful completion.
+3. Budget the entire local investigation before running it. Bound generated scenarios, visited prefixes, queue width, depth, retries, retained bytes, CPU, peak memory and elapsed time. Count control runs, branch reconstruction and verification against the [trial envelope](../architecture/ADR-030-repository-boundaries.md#resource-policy-for-future-experiments). Stop intake on cancellation or excess. Discard incomplete candidates and clean only run-owned scratch.
+4. For each candidate retain local source identity, profile and lock, capability and schema versions, seed, step budget, ordered actions with preconditions, final digest, causal trace, stop reason, invariant, expected and actual measurements and a control. Reduce and replay independently from zero. Keep invalid simulations, hypotheses, intended rules, design weaknesses, emergent exploits and reproducibility status distinct. Technical defects go to engineering. Security matters use responsible disclosure. Public fictional tracker admission needs separate authorization.
+5. Do not equate agency procurement with the private economic ledger or government case names with legislative, citizen or federation sessions. A missing interaction needs explicit contract review, new compatibility evidence and direct runtime comparison before exploration. Never fabricate a joint state or infer executable semantics from names.
+
+## Acceptance and exit
+
+Demonstrate representative fictional findings with independent replay inputs and evidence, bounded resource use and unchanged canonical state. Document unsupported combinations and negative results. Repeat malformed-input, cancellation, isolation, direct parity, platform, full-solution, authored validation, migration, recovery, browser, accessibility, performance and dynamic Engineering checks. Update both trackers with actual identities and results. Prepare the 6.15 handoff only after acceptance.

@@ -108,15 +108,31 @@ public sealed class GovernmentCatalog
             new("ERROR", "GOVADMIN002", $"{id}: {message}", path) { Check = "reference", Field = field, RecordId = id };
     }
 
-    private static GovernmentCatalog Load(string root, OperationRegistry? operations, ContentCatalog? content)
+    internal static GovernmentCatalog LoadSimulation(ContentCatalog content, CatalogReadScope scope)
+    {
+        var catalog = Load(scope.Root, null, content, scope);
+        catalog.ThrowIfInvalid();
+        if (!catalog.Available) throw new InvalidDataException("Missing simulation catalog.");
+        var config = catalog.Configuration;
+        catalog.Configuration = config with
+        {
+            Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
+            GitHubWrites = false, WebsitePublication = false,
+            Limits = config.Limits with { OperationsPerRun = 1 }
+        };
+        return catalog;
+    }
+
+    private static GovernmentCatalog Load(string root, OperationRegistry? operations, ContentCatalog? content,
+        CatalogReadScope? scope = null)
     {
         var catalog = new GovernmentCatalog { RepositoryRoot = Path.GetFullPath(root) };
         var directory = Path.Combine(root, "government");
-        if (!Directory.Exists(directory)) return catalog; // Historical-only repositories remain supported.
+        if (!(scope?.DirectoryExists(directory) ?? Directory.Exists(directory))) return catalog; // Historical-only repositories remain supported.
         catalog.Available = true;
         T? Read<T>(string path, string schema)
         {
-            try { return ReadRecord<T>(new ContentSchema(Path.Combine(root, "schemas", schema)), path); }
+            try { return ReadRecord<T>(new ContentSchema(Path.Combine(root, "schemas", schema), scope: scope), path); }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             { catalog.Errors.Add($"{Path.GetRelativePath(root, path)}: {ex.Message}"); return default; }
         }
@@ -124,14 +140,22 @@ public sealed class GovernmentCatalog
         void ReadMany<T>(string folder, string pattern, string schema, List<T> target)
         {
             var path = Path.Combine(directory, folder);
-            if (!Directory.Exists(path)) { catalog.Errors.Add($"Missing government/{folder} directory."); return; }
+            if (!(scope?.DirectoryExists(path) ?? Directory.Exists(path))) { catalog.Errors.Add($"Missing government/{folder} directory."); return; }
+            if (scope is not null)
+            {
+                var issues = new List<ValidationIssue>();
+                target.AddRange(ReadScopedRecords<T>(scope, issues, folder, pattern, schema));
+                catalog.Errors.AddRange(issues.Select(i => i.Message));
+                return;
+            }
             foreach (var file in Directory.EnumerateFiles(path, pattern, SearchOption.AllDirectories).Order(StringComparer.Ordinal))
                 if (Read<T>(file, schema) is T item) target.Add(item);
         }
         ReadMany("agencies", "agency.json", "agency-v1.schema.json", catalog.Agencies);
         ReadMany("patterns", "*.json", PatternSchema, catalog.Patterns);
         ReadMany("scenarios", "*.json", "government-scenario-v1.schema.json", catalog.Scenarios);
-        if (Directory.Exists(Path.Combine(directory, "constitution", "simulations")))
+        var constitution = Path.Combine(directory, "constitution", "simulations");
+        if (scope?.DirectoryExists(constitution) ?? Directory.Exists(constitution))
             ReadMany("constitution/simulations", "*.json", "constitutional-runtime-v1.schema.json", catalog.ConstitutionalScenarios);
         catalog.Validate(content ?? ContentCatalog.Load(root), operations ?? new OperationRegistry());
         return catalog;

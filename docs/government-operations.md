@@ -4,6 +4,8 @@ You can run the simulation locally without credentials. On GitHub, repository va
 
 ## Local demonstration
 
+For private .NET episodes with discovery, one operation per step and deterministic replay, use the [simulation environment](simulation-environment.md). It starts empty and has no state file.
+
 From the repository root, with .NET 10 installed:
 
 On Windows, `powershell -NoProfile -File scripts/Start-Portal.ps1 -GovernmentDemo` builds, prepares the labeled demo and starts the portal. Use `-GovernmentState path/to/state.json` to select an existing snapshot instead. Stop any existing portal first so the launcher can rebuild it. These switches never enable remote automation.
