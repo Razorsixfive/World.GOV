@@ -1,5 +1,7 @@
 # Simulation environment v1
 
+For optional Python research see the [laboratory decision](architecture/ADR-049-laboratory.md) and [verified CPU example](specifications/revision-6.17-implementation.md). The separate World.GOV.Experiments checkout owns its adapter, local build and recovery instructions.
+
 For private administrative comparisons, use the [Government Red Team](government-red-team.md) to explore legal dispatch choices or [Institutional Chaos Engineering](institutional-chaos.md) to test temporary loss of service. The latter records waits separately and requires its own trial plan for replay.
 
 Use the [Core types](../src/World.GOV.Core/SimulationContracts.cs) and [Tooling runtime](../src/World.GOV.Tooling/SimulationEnvironment.cs) from a trusted local .NET host. The following example drains one synthetic case using the current reference catalog. An existing consumer must compare its saved identity before starting. The example creates a new experiment.

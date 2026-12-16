@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**Revision 6.17 · 16 December 2026** · [Laboratory and Machine Learning SDK](revision-6.17-implementation.md) · [ADR 049](../architecture/ADR-049-laboratory.md) · [Obligations](revision-6-tracker.md#617-obligation-review) · [6.18 planning only](revision-6.18-handoff.md). Verified locally on Windows and Debian. Each passed 459 application, 17 analyzer, 10 lab and 7 recovery tests, 16 projections and authored validation. Direct institutional discovery matched the complete 12-step Python trace. Engine documentation on aee7bce, Content 47db485 with its inherited README edit, newly initialized local Experiments main without commits or remotes. No 6.17 CI, production, training or publication.
+
 **16 December 2026 · Revision 6.16** · [Lock regression](revision-6.16-implementation.md#hosted-lock-regression--16-december-2026) on de8b187. CI 49474197271 and Pages 49474197312 failed. Deployment skipped. Clean Debian reproduced the mixed-checkout lock mismatch. The isolated candidate lock passed on Windows and Debian, and tampering failed. Debian passed 459 application and 17 analyzer tests and authored validation. Windows smoke and bilingual static browser checks passed. Use matching Engineering receipts for coverage. Correction uncommitted. Hosted CI and Pages confirmation remain open. Content 47db485 has a README-only edit. Experiments remains uninitialized.
 
 **15 December 2026 · Revision 6.16** · [Government Bug Bounty and Deterministic Exploit Replay](../institutional-exploits.md) · [ADR 048](../architecture/ADR-048-exploit-replay.md) · [Verification](revision-6.16-implementation.md) · [Obligations](#616-obligation-review). Uncommitted on 33ea95c. Hosted main d04dc63. Content 47db485 unchanged and Experiments uninitialized.
@@ -66,8 +68,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.14 | Government Red Team and Institutional Exploit Discovery | [Verified locally](revision-6.14-implementation.md). Bounded private investigations only. |
 | 6.15 | Institutional Chaos Engineering | [Verified locally](revision-6.15-implementation.md). Private dispatch trials only. |
 | 6.16 | Government Bug Bounty and Deterministic Exploit Replay | [Verified locally](revision-6.16-implementation.md). Synthetic private admission and static example only. |
-| 6.17 | World.GOV Laboratory and Machine Learning SDK | [Planning only](revision-6.17-handoff.md). Await authorization. |
-| 6.18 | Reinforcement Learning and Institutional Reward Hacking | Planned |
+| 6.17 | World.GOV Laboratory and Machine Learning SDK | [Verified locally](revision-6.17-implementation.md). Private CPU adapter and exact replay. |
+| 6.18 | Reinforcement Learning and Institutional Reward Hacking | [Planning only](revision-6.18-handoff.md). Await authorization. |
 | 6.19 | Advanced Machine Learning and Multi-Agent Experiments | Planned |
 | 6.20 | Research Publication and Experiment Explorer | Planned |
 | 6.21 | Ecosystem Integration and Portal Consolidation | Planned |
@@ -364,3 +366,17 @@ Windows and Debian each passed 456 tests, complete authored validation and 16 pi
 | G1–G2 | Participation blocked. Disposable private rehearsal only. No enrollment, public awards, production issuer, roster, retention or withdrawal changes. |
 | S1–S3 | Ongoing. Preserve simulation identity, isolated reconstruction, direct controls, bounded trajectories and all paired dispatch paths. Keep hard host quotas and technical rejection independent of any fictional decision. |
 | S4 · 6.16, simulation and credit maintainers | Ongoing. Preserve binary and content pins and signed inclusion evidence. Recheck screening, semantic overlap, consent, independent approval and private checkpoints. Hold incomplete evidence. No automatic transfer to a later build. Keep institutional postings out of board v1. |
+
+## 6.17 obligation review
+
+16 December 2026 · [Source identities and local evidence](revision-6.17-implementation.md). Keep the original register, owners, risks, actions and pending decisions in effect with these updates.
+
+| IDs | Evidence and remaining action |
+|---|---|
+| B1–B2, H1–H13 | B1 retained, B2 awaits approval. Corrected base CI and Pages passed. Both branches still unprotected, no rulesets, no SHA enforcement, read default and no PR approval. One admin, Pages bypass and no reviewer gate. Preserve bot fast-forward. Confirm private vulnerability intake and independent ownership before hosting either sibling. No new credentials. |
+| W1–W4, D1–D2 | Chromium desktop and emulated mobile, bilingual keyboard, navigation and archive checks. Retain independent browser, spoken output and physical device checks. |
+| E1–E5, C1–C3 | Explicit DE validation, unchanged historical projections and pending relationships excluded. Retain exact checkout bytes as well as commits. No editorial, rights or sourcing decisions. |
+| P1–P6 | Prior CI and Pages success belongs to aee7bce. Live review and release approval remain separate. No state mutation, participant enrollment or distribution. |
+| R1–R9 | Retain scale and constrained-device investigations, MCP, SDK, data, deadline and static budgets. Use the exact-source Engineering receipts after the last edit. No new benchmark admission. |
+| G1–G2, S1–S4 | No enrollment or awards. Preserve reviewed source and binary pins, independent controls, full dispatch trials and private attribution. A research artifact confers no institutional approval. |
+| S5 · 6.17, lab and simulation maintainers | Ongoing. Recheck both candidate digests, lock, input bytes and exact replay on upgrades. Restrict the whole private job externally, review storage within seven days and retain originals separately. Hard process-tree quotas, learning tolerance and model custody require review before broader trials. |
