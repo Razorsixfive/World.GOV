@@ -10,6 +10,7 @@
     <p class="eyebrow">@T("Local draft · Pending review")</p>
     <h1>@T("Content Studio")</h1>
     <p>@T("Propose a sourced change or write fiction. Government satire and developer analogies never count as historical evidence.")</p>
+    @if (draft is null) { <RelatedPages Paths='@(["community"])' /> }
 </header>
 @if (Failed)
 {

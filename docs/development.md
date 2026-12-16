@@ -327,3 +327,31 @@ pwsh -File scripts/Preview-Research.ps1 -Pack ../World.GOV.Experiments/research/
 Serve only the printed preview directory on loopback with a static server using index.html as the route fallback and application/wasm for WebAssembly. Open /laboratory or /laboratory/council/4211/consent. Choose a registration and test seed before comparing policies. Follow a row to inspect actual transitions. The slider follows post-action observations. For Pages-style rehearsal change the base to /World.GOV/ in a disposable copy, refresh the 404 shell and omit stale compressed HTML. Use WORLDGOV_BROWSER_RESEARCH=1 with the existing Test-InstitutionalPortal.mjs Chromium harness and this Pages copy to exercise both languages, playback and damaged data.
 
 To deselect, assemble a fresh ordinary site using the existing export command. The reader skips the dataset on older manifests. On drift, discard the failed staging copy from consideration and restore a matched archived pack, verifier and site in fresh storage. Never overwrite the original installation or move a preview into a release. Local validation is separate from rights review, independent evidence review and publication approval.
+
+## Ecosystem rehearsal
+
+Use an operator-owned, quiet workspace with cached dependencies, no credentials and trusted local tools. Run the normal Release build, tests and validation from this checkout first. Neither sibling is required for those steps. The Content owner can supply a private review copy to a separately trusted validator. The Laboratory owner can replay against retained installations independently of Content. Paths here are examples. Keep editorial inputs outside the engine and all private research storage outside the site.
+
+~~~powershell
+$pack = '../World.GOV.Experiments/research/council-1.0.0.json'
+$de = '../World.GOV.Content'
+$plan = 'docs/specifications/revision-6.4-profile.json'
+$lock = 'scripts/rehearsal/old.lock'
+$descriptor = 'docs/specifications/revision-6.3-pack.json'
+$cli = 'src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll'
+dotnet $cli research preview $pack pair1 development $plan $lock $de $descriptor
+pwsh -File scripts/Preview-Research.ps1 -Pack $pack -Profile development -Plan $plan -Lock $lock -Source $de -Descriptor $descriptor
+python -B scripts/rehearse_ecosystem.py $de $pack
+~~~
+
+The first two commands are alternatives for data or a full loopback site. Both use fresh directories. The optional Python 3.11+ test runs eight exports with the fixed epoch 1796299200. It expects these specific DE and council pins. Inspect the JSON receipt and exit status. Preserve failures and use new directories on retry. It checks refusal of incomplete selections, production-lock substitution and output reuse. The same profile must reproduce its original data on withdrawal. The receipt includes input identities and output counts, excluding the web shell. Private scratch grows with each run. Allow 32 MiB and 1,024 entries per data inventory, 120 seconds per CLI invocation and one matrix at a time. Stop on failure and discard only verified disposable directories under operator control. Retain prior working bundles separately.
+
+For local Engineering evidence run the following against a fresh data-only copy from the first command. Generation adds an evidence file after export and changes the tree digest. Keep measured originals intact.
+
+~~~powershell
+Copy-Item -Recurse .artifacts/research-pair1 .artifacts/pair-evidence
+python -B scripts/engineering.py --data .artifacts/pair-evidence
+dotnet examples/HistoryClient/bin/Release/net10.0/HistoryClient.dll read .artifacts/pair-evidence
+~~~
+
+Build examples/HistoryClient in Release first. The reader verifies the API and never learns from research records. For Studio, use the publication ID from this exact manifest and append development, plan, lock, source and descriptor in that order to [submission inspect](community-submissions.md). Preserve original bytes. Refresh [MCP](mcp.md) selection and revalidate staged changes after any base drift. A duplicate URL requires a human decision. No draft can self-approve. Follow [ADR 053](architecture/ADR-053-ecosystem.md) for custody and withdrawal.

@@ -27,8 +27,12 @@ public sealed partial class ContentPipelineTests
         var output = StaticSiteExporter.Export(catalog, "preview");
         var path = Path.Combine(output, ResearchPack.Dataset);
         File.WriteAllText(path, "{}");
+        File.WriteAllText(path + ".gz", "stale");
+        File.WriteAllText(path + ".br", "stale");
         StaticSiteExporter.Export(catalog, "preview");
         Assert.False(File.Exists(path));
+        Assert.False(File.Exists(path + ".gz"));
+        Assert.False(File.Exists(path + ".br"));
         Assert.DoesNotContain(ResearchPack.Dataset, File.ReadAllText(Path.Combine(output, "manifest.json")));
     }
 

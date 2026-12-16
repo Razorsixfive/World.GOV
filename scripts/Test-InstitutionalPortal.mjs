@@ -380,6 +380,14 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    const checkRelated = async path => {
+        const links = await evaluate(`Array.from(document.querySelectorAll("main .page-intro .actions a"), a => ({
+            path: a.getAttribute("href"), height: a.offsetHeight, label: a.innerText
+        }))`);
+        assert.ok(links.some(link => link.path === path));
+        assert.ok(await evaluate('parseFloat(getComputedStyle(document.querySelector("main .page-intro .actions")).columnGap) > 0'));
+        assert.ok(links.every(link => link.height >= 44 && link.label.trim()), JSON.stringify(links));
+    };
     if (process.env.WORLDGOV_BROWSER_RESEARCH) {
         const reads = () => received.filter(r => r.url.includes("/data/research-v1.json"));
         const rows = n => waitFor(`document.querySelectorAll('.research tbody tr').length === ${n}`);
@@ -394,6 +402,7 @@ async function check() {
             await go("laboratory");
             await field("#site-language", locale);
             await waitFor(`document.querySelector("main h1").textContent === "${locale === "da-DK" ? "Laboratorium" : "Laboratory"}"`);
+            await checkRelated("engineering");
             if (!json("manifest.json").datasets.includes("research-v1.json")) {
                 await waitFor("document.querySelector('.research-empty')");
                 assert.equal(reads().length, start);
@@ -458,6 +467,7 @@ async function check() {
                 await dimensions(w, 844);
                 assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), locale + " " + w);
             }
+            await checkRelated("laboratory");
             if (populated) {
                 await open("main section button:not(:disabled)");
                 await waitFor("document.querySelectorAll('main summary').length === 1 && !document.querySelector('main details[open]')");
@@ -480,6 +490,7 @@ async function check() {
             await evaluate("localStorage.setItem('worldgov.studio.v1', '{')");
             await open("#restore");
             await waitFor("document.querySelector('.studio [role=status]').textContent.length > 10");
+            await checkRelated("community");
             await field("#country", "DE");
             await evaluate("document.querySelector('#create').focus()");
             await enter();

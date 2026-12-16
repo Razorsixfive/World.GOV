@@ -11,7 +11,9 @@ World.GOV is a history site and a fictional government written in C#. Follow a c
 
 **[Visit World.GOV](https://razorsixfive.github.io/World.GOV/) · [Take the four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Browse countries](https://razorsixfive.github.io/World.GOV/countries)**
 
-This guide describes the repository through [Revision 6.16](docs/specifications/revision-6.16-implementation.md). The live site can lag behind the source. The badges link to workflow results for main.
+This guide describes the repository through [Revision 6.21](docs/specifications/revision-6.21-implementation.md). The live site can lag behind the source. The badges link to workflow results for main.
+
+The [ecosystem guide](docs/architecture/ADR-053-ecosystem.md) connects Studio, editorial locks, the Community Hub, fictional reports and the Laboratory. Visit /laboratory locally for recorded trials when selected. The ordinary site works with neither sibling installed.
 
 ## Explore the portal
 
@@ -50,7 +52,7 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 | --- | --- |
 | **World.GOV** (this repository) | Independently buildable .NET 10 engine, bundled reference catalog, fictional government, CLI, MCP server, tests and static Blazor WebAssembly portal. |
 | **World.GOV.Content** | Independent editorial review copy with a versioned German data candidate. The engine explicitly selects and validates it. The bundled records remain available offline. |
-| **World.GOV.Experiments** | Reserved for an optional [laboratory and machine learning SDK](docs/specifications/revision-6.17-handoff.md). Planning only. No lab runtime, training or research portal ships here. |
+| **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. Production selection remains empty. |
 
 Neither sibling is required or discovered by directory proximity. Neither has a configured public submission remote in this workspace.
 

@@ -12,9 +12,11 @@ internal static class ResearchText
 
 public sealed partial class PortalDataService
 {
+    public bool HasResearch => Advertises(ResearchPack.Dataset);
+
     public async Task<ResearchPack?> ResearchAsync(CancellationToken token)
     {
-        if (!Advertises(ResearchPack.Dataset)) return null;
+        if (!HasResearch) return null;
         var path = Versioned("data/" + ResearchPack.Dataset);
         return await _requests.ReadAsync<ResearchPack>(path, async cancellation =>
         {

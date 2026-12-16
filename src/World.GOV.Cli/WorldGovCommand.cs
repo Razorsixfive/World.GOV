@@ -28,9 +28,17 @@ public static class WorldGovCommand
                     StaticSiteExporter.ReadResearchPreview(file);
                     Console.WriteLine($"{ResearchPack.Candidate} {ResearchPack.PreviewDigest} verified for local preview only.");
                 }
-                else if (args is ["research", "preview", var input, var name])
-                    Console.WriteLine(StaticSiteExporter.PreviewResearch(ContentCatalog.Load(ContentCatalog.FindRepositoryRoot()), input, name));
-                else throw new ArgumentException("Use research validate FILE or research preview FILE NAME.");
+                else if (args is ["research", "preview", var input, var name, .. var options] &&
+                    !args.Any(a => a.StartsWith("--", StringComparison.Ordinal)))
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                    var selection = ContentCommand.ParseSelection(options);
+                    var previewCatalog = selection is null ? ContentCatalog.Load(root) :
+                        ContentProfiles.Load(root, selection.Profile, selection.Plan, selection.LockFile,
+                            selection.Source, selection.Descriptor, timeout.Token);
+                    Console.WriteLine(StaticSiteExporter.PreviewResearch(previewCatalog, input, name));
+                }
+                else throw new ArgumentException("Use research validate FILE or research preview FILE NAME [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]].");
                 return Task.FromResult(0);
             }
             if (command == "submission") return SubmissionCommand.RunAsync(root, args);
@@ -436,7 +444,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government verify-publication --state PATH --data DIRECTORY [--demonstration]");
         Console.WriteLine("  worldgov government cases list|case show ID|reports list|investigations list|state inspect|payloads list [--state PATH]");
         Console.WriteLine("  worldgov export --government-state PATH --output PATH");
-        Console.WriteLine("  worldgov research validate FILE | research preview FILE NAME");
+        Console.WriteLine("  worldgov research validate FILE | research preview FILE NAME [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]]");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");
     }
 }

@@ -585,6 +585,7 @@ def check_browser(executable, site=Path(".artifacts/engineering-site/wwwroot"), 
     validate(wire.schema, evidence)
     require(evidence["source"] == snapshot()[0] and evidence["browser"] is None)
     if os.getenv("GITHUB_ACTIONS") == "true" and finalize:
+        require_no_preview(site / "data", load(site / "data/manifest.json"))
         require(load(DATA / "engineering-v1.json") == evidence and successful(evidence["attempt"])
                 and evidence["attempt"]["channel"] == "ci" and evidence["attempt"]["source"] == evidence["source"]
                 and evidence["source"]["commit"] == os.environ["GITHUB_SHA"] and not evidence["source"]["dirty"])
@@ -644,9 +645,17 @@ def record_receipt(file, value):
     save(PRIVATE / file, dict(sha256=hashlib.sha256(encode(value)).hexdigest(), observation=value))
 
 
+def require_no_preview(data, manifest):
+    require("research-v1.json" not in manifest["datasets"])
+    for suffix in ("", ".br", ".gz"):
+        require(not plain(data / ("research-v1.json" + suffix)).exists())
+
+
 def generate(data, receipts=False, ci=False):
     source, files = snapshot()
     manifest = load(data / "manifest.json")
+    if ci:
+        require_no_preview(data, manifest)
     content = load(data / "engineering-content.json")
     validate(wire.content, content)
     require(content["publicationId"] == manifest["publicationId"] and content["countries"] == len(manifest["countries"]))

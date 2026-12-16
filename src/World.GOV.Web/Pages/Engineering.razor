@@ -6,8 +6,17 @@
     <p class="eyebrow">World.GOV · .NET 10 · Blazor WebAssembly</p>
     <h1>@T("Engineering")</h1>
     <p>@T("Follow a record from review to publication, then inspect the projects behind each step.")</p>
+    <RelatedPages Paths='@(["laboratory", "studio"])' />
 </header>
 <div class="engineering">
+    <section class="panel">
+        <h2>World.GOV.Experiments · @E("Static research selection")</h2>
+        @if (Data.HasResearch)
+        {
+            <p>@E("Local preview · expected pack") · @ResearchPack.Candidate · SHA-256 <code>@ResearchPack.PreviewDigest</code></p>
+        }
+        else { <p>@E("No research pack selected")</p> }
+    </section>
     <section class="panel">
         <h2>@E("Engineering status")</h2>
         @if (Loading)
@@ -227,7 +236,7 @@
                 <p>@lab.Date · <code>@lab.Commit</code> · @E("Production lines / test lines") @lab.SourceLines / @lab.TestLines</p>
                 <p>@E("Definitions / verified / published / replays") @lab.Definitions / @lab.Verified / @lab.Published / @lab.Replays · @E("Simulation contracts") @string.Join(", ", lab.Contracts)</p>
             }
-            else { <p>@E("Laboratory planned · no research selected")</p> }
+            else { <p>@E("No reviewed Laboratory source measurements")</p> }
         </section>
         var content = data.Content;
         <section class="panel">

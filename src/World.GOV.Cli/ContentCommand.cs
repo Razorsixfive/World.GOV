@@ -7,6 +7,15 @@ namespace World.GOV.Cli;
 
 internal static class ContentCommand
 {
+    internal static ContentProfiles.Selection? ParseSelection(string[] options) =>
+        options switch
+        {
+            [] => null,
+            [var profile, var plan, var pin] => new(profile, plan, pin, null, null),
+            [var profile, var plan, var pin, var source, var descriptor] => new(profile, plan, pin, source, descriptor),
+            _ => throw new ArgumentException()
+        };
+
     internal static int Packs(string root, string[] args)
     {
         var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

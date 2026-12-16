@@ -15,6 +15,18 @@ class EvidenceTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve().relative_to(Path.cwd())
 
+    def test_ci_refuses_preview_and_unadvertised_research(self):
+        manifest = {"datasets": []}
+        e.require_no_preview(self.root, manifest)
+        with self.assertRaises(ValueError):
+            e.require_no_preview(self.root, {"datasets": ["research-v1.json"]})
+        for suffix in ("", ".br", ".gz"):
+            path = self.root / ("research-v1.json" + suffix)
+            path.touch()
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+            path.unlink()
+
     def test_schema_matches_reader_and_danish_labels(self):
         self.assertEqual(e.wire.schema, e.load(e.REVIEW / "schema-v1.json"))
         page = Path("src/World.GOV.Web/Pages/Engineering.razor").read_text(encoding="utf8")

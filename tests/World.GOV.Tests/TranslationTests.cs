@@ -24,6 +24,8 @@ public sealed partial class ContentPipelineTests
         Assert.DoesNotContain("Clerk-", html);
         var danish = WebUtility.HtmlDecode(await RenderPortalPageAsync<CommunityHub>(portal, locale: "da-DK"));
         Assert.Contains("<h1>Fællesskab</h1>", danish);
+        Assert.Contains("href=\"laboratory\">Laboratorium</a>", danish);
+        Assert.Contains("href=\"laboratory\">Laboratory</a>", html);
         Assert.Contains("ingen aktuelle offentlige profiler", danish);
     }
 

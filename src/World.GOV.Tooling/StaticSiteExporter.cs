@@ -45,7 +45,9 @@ public static class StaticSiteExporter
         ContentFixture.RequirePlainDirectories(output);
         if (Path.Exists(output) || new DirectoryInfo(output).LinkTarget is not null)
             throw new IOException("Use a fresh preview name.");
-        return ExportCore(catalog, output, null, null, false, ReadResearchPreview(file));
+        var research = ReadResearchPreview(file);
+        return ContentProfiles.StagePreview(catalog, output, default,
+            stage => ExportCore(catalog, stage, null, null, true, research));
     }
 
     private static string ExportCore(ContentCatalog catalog, string? outputPath, string? buildStatus,
@@ -88,7 +90,9 @@ public static class StaticSiteExporter
     {
         var fixture = catalog.IsFixture;
         var researchPath = Path.Combine(outputRoot, ResearchPack.Dataset);
-        if (new FileInfo(researchPath).LinkTarget is not null) throw new IOException("Linked research output.");
+        foreach (var suffix in new[] { "", ".br", ".gz" })
+            if (new FileInfo(researchPath + suffix).LinkTarget is not null)
+                throw new IOException("Linked research output.");
         var registry = TerritorialRegistry.Load(catalog);
         var json = fixture ? FixtureJsonOptions : JsonOptions;
         var register = catalog.Register is null ? null : JsonSerializer.SerializeToUtf8Bytes(catalog.Register, CompactJsonOptions);
@@ -161,6 +165,8 @@ public static class StaticSiteExporter
         Write("countries.json", countries);
         if (research is not null) WriteBytes(ResearchPack.Dataset, research);
         else if (File.Exists(researchPath)) File.Delete(researchPath);
+        File.Delete(researchPath + ".br");
+        File.Delete(researchPath + ".gz");
         if (library is not null) WriteBytes(CivilizationalLibrary.Path, library);
         else if (File.Exists(libraryPath)) File.Delete(libraryPath);
         if (register is not null) WriteBytes(FictionalRegister.Path, register);

@@ -15,13 +15,7 @@ internal static class SubmissionCommand
                 args.Any(a => a.StartsWith("--", StringComparison.Ordinal))) throw new ArgumentException();
             var replay = args[1] == "replay";
             var options = args[(replay ? 4 : 3)..];
-            ContentProfiles.Selection? selection = options switch
-            {
-                [] => null,
-                [var profile, var plan, var pin] => new(profile, plan, pin, null, null),
-                [var profile, var plan, var pin, var source, var descriptor] => new(profile, plan, pin, source, descriptor),
-                _ => throw new ArgumentException()
-            };
+            ContentProfiles.Selection? selection = ContentCommand.ParseSelection(options);
             var bytes = new byte[StudioDraft.Limit + 1];
             using var input = Console.OpenStandardInput();
             var count = await input.ReadAtLeastAsync(bytes, bytes.Length, false, timeout.Token);

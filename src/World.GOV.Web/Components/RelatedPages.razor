@@ -1,0 +1,16 @@
+@inject PortalDataService Data
+
+<div class="actions">
+    @foreach (var path in Paths)
+    {
+        if (PortalNavigation.Resolve(path)?.Link is { } link && link.Available(Data))
+        {
+            <a class="text-link" href="@link.Path">@Data.Translate(link.Label, SelectedLocale)</a>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [Parameter, EditorRequired] public string[] Paths { get; set; } = [];
+}

@@ -104,7 +104,10 @@ public static class ContentProfiles
     }
 
     public static string ExportPreview(ContentCatalog catalog, string output, string? status, string? state,
-        CancellationToken token = default, bool engineering = false)
+        CancellationToken token = default, bool engineering = false) =>
+        StagePreview(catalog, output, token, stage => StaticSiteExporter.Export(catalog, stage, status, state, engineering));
+
+    internal static string StagePreview(ContentCatalog catalog, string output, CancellationToken token, Action<string> write)
     {
         var parent = Path.GetFullPath(Path.Combine(catalog.RepositoryRoot, ".artifacts"));
         output = Path.GetFullPath(output, catalog.RepositoryRoot);
@@ -117,7 +120,7 @@ public static class ContentProfiles
         Directory.CreateDirectory(stage);
         try
         {
-            StaticSiteExporter.Export(catalog, stage, status, state, engineering);
+            write(stage);
             token.ThrowIfCancellationRequested();
             Directory.Move(stage, output);
             return output;

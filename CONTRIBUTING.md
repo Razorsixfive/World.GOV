@@ -68,3 +68,7 @@ Use Denmark.NET as the example if your country needs an executable fictional pol
 Pull requests run build and content validation with read-only permissions. Production deployment runs only from the reviewed `main` branch. Review covers technical correctness, source support, accurate uncertainty, accessibility, and satire boundaries.
 
 For an optional local drafting walkthrough, use the synthetic seed 4202 fixture and a dedicated staging directory. Review each cited passage and apply approved draft records through the same file and pull-request process used for hand-written contributions. [MCP walkthrough](docs/mcp.md#walk-through-seed-4202) · [Editorial policy](docs/editorial-policy.md)
+
+## Cross-repository changes
+
+Follow [the ecosystem guide](docs/architecture/ADR-053-ecosystem.md). Send editorial proposals to the owner selected by the trusted catalog. Keep independent satire and developer drafts separate from historical corrections. Preserve the exported bytes and publication ID. A changed base requires fresh inspection. Participation and recognition are optional. Keep evidence of consent and account verification private. Route technical issues through [security guidance](SECURITY.md).
