@@ -1,5 +1,7 @@
 # Simulation environment v1
 
+[ADR 051](architecture/ADR-051-dispatch-council.md) describes the optional fictional council in World.GOV.Experiments. A failed vote leaves the last checked observation live. Only a legal dispatch advances the engine. See the [matched results](specifications/revision-6.19-implementation.md).
+
 For optional Python research see the [laboratory decision](architecture/ADR-049-laboratory.md) and [verified CPU example](specifications/revision-6.17-implementation.md). The separate World.GOV.Experiments checkout owns its adapter, local build and recovery instructions.
 
 For private administrative comparisons, use the [Government Red Team](government-red-team.md) to explore legal dispatch choices or [Institutional Chaos Engineering](institutional-chaos.md) to test temporary loss of service. The latter records waits separately and requires its own trial plan for replay.
