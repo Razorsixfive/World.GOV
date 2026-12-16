@@ -58,12 +58,19 @@ public sealed partial class ContentPipelineTests
         // Studio and Community share a catalog outside pinned editorial inputs.
         var studio = JsonSerializer.Deserialize<Dictionary<string, string>>(
             File.ReadAllText(Path.Combine(webRoot, "Services", "Studio.da-DK.json")))!;
+        var research = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(webRoot, "Services", "Research.da-DK.json")))!;
         foreach (var path in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
             .Where(path => !Path.GetRelativePath(webRoot, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")))
         {
             foreach (Match match in Regex.Matches(File.ReadAllText(path), "\\bT\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
             {
                 var text = JsonSerializer.Deserialize<string>(match.Groups[1].Value)!;
+                if (Path.GetFileName(path) == "Laboratory.razor")
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(research.GetValueOrDefault(text)), text);
+                    continue;
+                }
                 if (Path.GetFileName(path) == "Studio.razor" || text is "Content Studio" or "Community Hub" ||
                     (Path.GetFileName(path) == "CommunityHub.razor" && text != "Supreme Dictator"))
                 {

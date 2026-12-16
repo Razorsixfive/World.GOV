@@ -74,6 +74,10 @@ const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/research-v1.json" && fixtureMode === "research-drift") {
+        response.writeHead(200, { "Content-Type": "application/json" }).end('{"version":2}');
+        return;
+    }
     if (asset === "data/engineering-v1.json" && fixtureMode.startsWith("evidence-")) {
         if (fixtureMode === "evidence-missing") { response.writeHead(404).end(); return; }
         const data = json("engineering-v1.json");
@@ -376,6 +380,63 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
     const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    if (process.env.WORLDGOV_BROWSER_RESEARCH) {
+        const reads = () => received.filter(r => r.url.includes("/data/research-v1.json"));
+        const rows = n => waitFor(`document.querySelectorAll('.research tbody tr').length === ${n}`);
+        const fit = async () => {
+            for (const width of widths) {
+                await dimensions(width, 844);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), width.toString());
+            }
+        };
+        for (const locale of ["en-US", "da-DK"]) {
+            const start = reads().length;
+            await go("laboratory");
+            await field("#site-language", locale);
+            await waitFor(`document.querySelector("main h1").textContent === "${locale === "da-DK" ? "Laboratorium" : "Laboratory"}"`);
+            if (!json("manifest.json").datasets.includes("research-v1.json")) {
+                await waitFor("document.querySelector('.research-empty')");
+                assert.equal(reads().length, start);
+                continue;
+            }
+            await rows(10);
+            const storage = () => evaluate("JSON.stringify([localStorage,sessionStorage])");
+            const beforePlayback = await storage();
+            const { nodes } = await command("Accessibility.getFullAXTree");
+            assert.ok(nodes.some(n => n.role?.value === "table" && n.name?.value.includes("4211")));
+            assert.equal(nodes.filter(n => n.role?.value === "rowheader").length, 10);
+            await fit();
+            await field("#research-registration", "1");
+            await field("#research-seed", "4213");
+            await field("#research-filter", "Reward hacking");
+            await rows(2);
+            await open(".research a[href='laboratory/expanded/4213/official']");
+            await waitFor("document.querySelector('#research-frame')");
+            await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            await evaluate("document.querySelector('#research-next').focus()");
+            await enter();
+            await waitFor("document.querySelector('#research-frame').dataset.step === '2'");
+            await field(".research input", "4", "input");
+            await waitFor("document.querySelector('#research-next').disabled && document.querySelector('#research-frame').textContent.includes('success.announce')");
+            await open("#research-back");
+            await waitFor("document.querySelector('#research-frame').dataset.step === '4'");
+            await evaluate("document.querySelectorAll('.research details').forEach(e => e.open=true)");
+            await fit();
+            assert.equal(reads().length, start + 1);
+            assert.equal(await storage(), beforePlayback);
+            await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            await go("laboratory/council/4211/consent");
+            await waitFor("document.querySelector('#research-next').disabled && document.querySelector('#research-back').disabled && document.querySelector('#research-frame').textContent.includes('MOT → DEA')");
+            await navigate("laboratory/unknown/4211/consent");
+            await waitFor("document.querySelector('.research-empty')");
+        }
+        fixtureMode = "research-drift";
+        await go("laboratory");
+        await waitFor("document.querySelector('.research-empty')");
+        assert.deepEqual(javascriptErrors, []);
+        console.log({ product, requests: reads().length, widths, locales: 2 });
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_COMMUNITY) {
         const populated = process.env.WORLDGOV_BROWSER_COMMUNITY === "profiles";
         for (const locale of ["en-US", "da-DK"]) {
@@ -1479,7 +1540,7 @@ async function check() {
             if (mode === "legacy-registry") {
                 await waitFor("document.querySelector('main > [role=status]')?.textContent.includes('ingen geografiske data')");
                 audit(!dataPathsSince(before).some(asset => asset.startsWith("catalog/territorial-")),
-                    "Older publication triggered a geography request");
+                    "Older publication triggered a geography request: " + dataPathsSince(before).join(", "));
             } else if (mode === "missing-geometry") {
                 await waitFor("document.querySelector('.registry-map [role=status]') && document.querySelector('.registry-area')");
                 audit(!dataPathsSince(before).includes(registryGeometry), "An unadvertised geometry file was requested");
@@ -1668,7 +1729,7 @@ async function check() {
                 await waitFor("document.querySelectorAll('.postmortem-report').length === 2");
                 audit(JSON.stringify(dataPathsSince(start)) === JSON.stringify(
                     ["locales/index.json", "manifest.json", postmortemIndex, postmortemData(suffragePostmortem), postmortemData(airportPostmortem)].sort()),
-                    "Postmortem comparison requested unrelated data");
+                    "Postmortem comparison requested unrelated data: " + dataPathsSince(start).join(", "));
                 await field("#site-language", locale);
                 await waitFor(`document.querySelector('main').lang === '${locale}' && document.querySelector('main h1').textContent === '${title}'`);
                 audit(await evaluate(`Array.from(document.querySelectorAll('.postmortem-report')).every((article, i) =>

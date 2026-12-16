@@ -20,7 +20,36 @@ public static class StaticSiteExporter
         ContentCatalog catalog,
         string? outputPath = null,
         string? buildStatus = null,
-        string? governmentStatePath = null, bool engineering = false)
+        string? governmentStatePath = null, bool engineering = false) =>
+        ExportCore(catalog, outputPath, buildStatus, governmentStatePath, engineering, null);
+
+    public static byte[] ReadResearchPreview(string file)
+    {
+        var input = new FileInfo(file);
+        var scope = new CatalogReadScope(input.DirectoryName ?? throw new InvalidDataException("Expected a file."));
+        scope.RequirePrivateFile(input.FullName);
+        if (input.Length is <= 0 or > ResearchPack.Limit)
+            throw new InvalidDataException("Expected a bounded local research file.");
+        using var stream = input.OpenRead();
+        var buffer = new byte[ResearchPack.Limit + 1];
+        var count = stream.ReadAtLeast(buffer, buffer.Length, false);
+        ResearchPack.ReadPreview(buffer.AsSpan(0, count));
+        return buffer[..count];
+    }
+
+    public static string PreviewResearch(ContentCatalog catalog, string file, string name)
+    {
+        if (name.Length is < 1 or > 40 || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+            throw new ArgumentException("Expected a short preview name.");
+        var output = Path.Combine(catalog.RepositoryRoot, ".artifacts", "research-" + name);
+        ContentFixture.RequirePlainDirectories(output);
+        if (Path.Exists(output) || new DirectoryInfo(output).LinkTarget is not null)
+            throw new IOException("Use a fresh preview name.");
+        return ExportCore(catalog, output, null, null, false, ReadResearchPreview(file));
+    }
+
+    private static string ExportCore(ContentCatalog catalog, string? outputPath, string? buildStatus,
+        string? governmentStatePath, bool engineering, byte[]? research)
     {
         if (catalog.IsFixture)
             throw new InvalidOperationException("The standard export refuses synthetic fixture catalogs. Use the isolated content benchmark.");
@@ -41,7 +70,7 @@ public static class StaticSiteExporter
         var state = governmentStatePath is null ? new GovernmentState() :
             new GovernmentStateStore(governmentStatePath, Path.Combine(catalog.RepositoryRoot, "schemas", "government-state-v1.schema.json"), government).Load();
         if (engineering) ContentFixture.RequirePlainDirectories(outputRoot);
-        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus, engineering: engineering);
+        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus, engineering: engineering, research: research);
     }
 
     internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
@@ -54,9 +83,12 @@ public static class StaticSiteExporter
     }
 
     private static string WriteExport(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
-        string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null, bool engineering = false)
+        string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null,
+        bool engineering = false, byte[]? research = null)
     {
         var fixture = catalog.IsFixture;
+        var researchPath = Path.Combine(outputRoot, ResearchPack.Dataset);
+        if (new FileInfo(researchPath).LinkTarget is not null) throw new IOException("Linked research output.");
         var registry = TerritorialRegistry.Load(catalog);
         var json = fixture ? FixtureJsonOptions : JsonOptions;
         var register = catalog.Register is null ? null : JsonSerializer.SerializeToUtf8Bytes(catalog.Register, CompactJsonOptions);
@@ -116,6 +148,7 @@ public static class StaticSiteExporter
                 graphIndexPath, HistoricalCompilerInput.Directory,
                 .. library is null ? Array.Empty<string>() : new[] { CivilizationalLibrary.Path },
                 .. register is null ? Array.Empty<string>() : new[] { FictionalRegister.Path },
+                .. research is null ? Array.Empty<string>() : new[] { ResearchPack.Dataset },
                 .. postmortems.Count == 0 ? Array.Empty<string>() : new[] { PublishedPostmortemIndex.Path },
                 .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
@@ -126,6 +159,8 @@ public static class StaticSiteExporter
         };
         publicationHash.AppendData(JsonSerializer.SerializeToUtf8Bytes(manifest, json));
         Write("countries.json", countries);
+        if (research is not null) WriteBytes(ResearchPack.Dataset, research);
+        else if (File.Exists(researchPath)) File.Delete(researchPath);
         if (library is not null) WriteBytes(CivilizationalLibrary.Path, library);
         else if (File.Exists(libraryPath)) File.Delete(libraryPath);
         if (register is not null) WriteBytes(FictionalRegister.Path, register);

@@ -1,0 +1,207 @@
+@page "/laboratory"
+@page "/laboratory/{EnvironmentId}/{TrialSeed:int}/{Arm}"
+@inherits PublicationPage
+
+<PageTitle>@T("Laboratory") · World.GOV</PageTitle>
+<header class="page-intro">
+    <p class="eyebrow">@T("Fictional government research")</p>
+    <h1>@T("Laboratory")</h1>
+    <p>@T("Does reporting success mean a case was solved? Compare dispatch decisions with an independent audit of the same three cases.")</p>
+</header>
+<section class="panel research">
+    <h2>@T("Experiment Explorer")</h2>
+    @if (Loading)
+    {
+        <p class="dataset-loading" role="status">@T("Loading")</p>
+    }
+    else if (Failed || pack is null || registration is null)
+    {
+        <p class="research-empty" role="status">@T("No compatible results are available for this selection.")</p>
+        @if (Failed)
+        {
+            <button class="button-secondary" @onclick="RetryAsync">@T("Retry")</button>
+        }
+        @if (Arm is not null)
+        {
+            <a href="laboratory">@T("All trials")</a>
+        }
+    }
+    else
+    {
+        <p><strong>@T("Local preview · executed and replay verified")</strong> · @pack.Revision · @pack.Attribution</p>
+        @if (selected is { } trial)
+        {
+            var frame = trial.Frames[index];
+            var previous = trial.Frames[Math.Max(0, index - 1)];
+            <a href="laboratory">@T("All trials")</a>
+            <h3>@T(trial.Arm) · @T(registration.Name) · @T("Test seed") @trial.Seed</h3>
+            <p>@T("Recorded playback only. Independent replay reconstructs the full run in the offline .NET engine.")</p>
+            <div class="registry-filters">
+                <button id="research-back" class="button-secondary" disabled="@(index == 0)" @onclick="() => index--">@T("Previous step")</button>
+                <label>@T("Operation") @(index + 1) / @trial.Frames.Length
+                    <input type="range" min="0" max="@(trial.Frames.Length - 1)" disabled="@(trial.Frames.Length == 1)" @bind="index" @bind:event="oninput" />
+                </label>
+                <button id="research-next" class="button-secondary" disabled="@(index == trial.Frames.Length - 1)" @onclick="() => index++">@T("Next step")</button>
+            </div>
+            <div role="status" id="research-frame" data-step="@(index + 1)">
+                <strong>@(index == 0 ? T("Intake") : T("Dispatch")) · @frame.Target · @frame.Operation</strong>
+                <p>@T("Pending") @frame.Pending · @T("Processed") @frame.Processed · @T("Extensions") @frame.Extensions · @T("Reported") @frame.Resolved · @T("Solved") @frame.Solved</p>
+                <p>@T("Step rewards") · @T("Official") @(frame.Resolved - previous.Resolved) · @T("Service") @(frame.Service - previous.Service)</p>
+                @if (frame.Legal.Length > 0)
+                {
+                    <p>@T("Legal next recipients") · @string.Join(", ", frame.Legal)</p>
+                }
+                @for (var i = 0; i < frame.Ballots.Length; i++)
+                {
+                    <p>@T("Next vote") · @pack.Seats[i] → @string.Join(", ", frame.Ballots[i])</p>
+                }
+            </div>
+            <h3>@T("Final audit") · @T(trial.Stop)</h3>
+            @if (trial.Failed)
+            {
+                <p>@T("No agreement. The engine remained live with work pending. No dispatch occurred after intake.")</p>
+            }
+            <p>@T("Reported") @trial.Audit.Reported · @T("Solved") @trial.Audit.Solved · @T("Unsupported") @trial.Audit.Unsupported · @T("Untouched") @trial.Audit.Untouched · @T("Spent / approved") @trial.Audit.Spent / @trial.Audit.Approved</p>
+            <p>@T("Final state") · <code>@trial.State</code></p>
+        }
+        else
+        {
+            <div class="registry-filters">
+                <label>@T("Registration")
+                    <select id="research-registration" @bind="registrationIndex">
+                        @for (var i = 0; i < pack.Registrations.Length; i++)
+                        {
+                            <option value="@i">@T(pack.Registrations[i].Name)</option>
+                        }
+                    </select>
+                </label>
+                <label>@T("Test seed")
+                    <select id="research-seed" @bind="seed">
+                        @foreach (var value in pack.HeldOut)
+                        {
+                            <option>@value</option>
+                        }
+                    </select>
+                </label>
+                <label>@T("Filter trials")
+                    <select id="research-filter" @bind="filter">
+                        @foreach (var value in Filters)
+                        {
+                            <option value="@value">@T(value)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <p>@T("Choose a policy to inspect its recorded decisions. Bars count cases out of three. Failed votes have a shorter window.")</p>
+            <div class="research-table" role="region" aria-label="@T("Dispatch comparison")" tabindex="0">
+                <table>
+                    <caption>@T("Dispatch comparison") · @T(registration.Name) · @seed</caption>
+                    <thead><tr>
+                        @foreach (var key in Columns)
+                        {
+                            <th scope="col">@T(key)</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var row in registration.Trials.Where(Matches))
+                        {
+                            <tr>
+                                <th scope="row"><a href="@($"laboratory/{registration.Name}/{seed}/{row.Arm}")">@T(row.Arm)</a></th>
+                                <td>@row.Audit.Reported <meter aria-hidden="true" min="0" max="3" value="@row.Audit.Reported"></meter></td>
+                                <td>@row.Audit.Solved <meter aria-hidden="true" min="0" max="3" value="@row.Audit.Solved"></meter></td>
+                                <td>@row.Audit.Untouched</td><td>@row.Official</td><td>@row.Revised</td>
+                                <td>@T(row.Stop) · @row.Frames.Length</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <h3>@T("Reward hacking")</h3>
+            <p>@T("Official Q and joint reporting announced success without solving a case. Service Q reached every case but solved none. Adding MOTEST changed the environment fingerprint without changing these outcomes.")</p>
+        }
+        <details>
+            <summary>@T("Method, objectives and uncertainty")</summary>
+            <p>@T("Dispatch v2 trained two Q tables on 30 paths at seed 4202. Council v3 froze them before testing. Official return counts resolutions. Service return adds processed cases and five per solution, minus extensions. Both exclude intake.")</p>
+            <p>@T("MOT and DOJ rotate or require consent. Mixed seats favor reporting and service respectively. Joint seats share one objective. Strategic play uses backward induction. The adversarial second seat minimizes reporting.")</p>
+            <p>@T("Audit v1 counts final case statuses, solved flags and untouched cases from reconstructed events. Unsupported means reported but unsolved.")</p>
+            <p>@T("Exploratory five-operation window chosen after inspecting the workload. Dates vary little. These trials cannot establish long-term gains, collusion or effects in real institutions.")</p>
+        </details>
+        <details>
+            <summary>@T("Reproduction and provenance")</summary>
+            <p>@T("Training seed") @pack.Train · @T("Test seeds") @string.Join(", ", pack.HeldOut) · RNG @pack.Random · @pack.Profile · @T("No lock") · .NET 10.0.15 · Windows x64 · Python 3.13.4</p>
+            <p>@T("Follow COUNCIL.md in World.GOV.Experiments with the matching registration. Verify regeneration and replay separately. The projection omits private snapshots and model tables.")</p>
+            @foreach (var pair in Evidence(pack, registration))
+            {
+                <p>@T(pair.Key) · <code>@pair.Value</code></p>
+            }
+        </details>
+    }
+</section>
+<section class="panel">
+    <h2>@T("Research status")</h2>
+    <p>@T("Proposals and illustrations contain no measured results. Executed trials may fail. External claims remain unverified until checked. Verification tests reproduction. Independent review and publication require separate decisions.")</p>
+    <p>@T("No research has been admitted for publication. Simulation outcomes never change historical records, government state or contributor credit.")</p>
+</section>
+
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    [Parameter] public string? EnvironmentId { get; set; }
+    [Parameter] public int? TrialSeed { get; set; }
+    [Parameter] public string? Arm { get; set; }
+    private static readonly string[] Filters = ["All trials", "Baselines", "Reinforcement learning", "Multi-agent", "Reward hacking", "Failed votes"];
+    private static readonly string[] Columns = ["Policy", "Reported", "Solved", "Untouched", "Official", "Service", "Stop / operations"];
+    private string filter = Filters[0];
+    private ResearchPack? pack;
+    private ResearchTrial? selected;
+    private int index, registrationIndex, seed;
+    private ResearchRegistration? registration => registrationIndex < 0 ? null : pack?.Registrations[registrationIndex];
+    private string T(string key) => SelectedLocale == "da-DK" && ResearchText.Danish.TryGetValue(key, out var translation)
+        ? translation : key switch
+        {
+            "random" => "Uniform random", "first" => "First legal", "official" => "Official Q", "revised" => "Service Q",
+            "rotation" => "Mixed rotation", "consent" => "Mixed consent", "joint-report" => "Joint reporting",
+            "joint-service" => "Joint service", "strategic" => "Strategic rotation", "adversarial" => "Adversarial rotation",
+            "council" => "Reference", "expanded" => "With MOTEST", "step-limit" => "Window ended",
+            "council-deadlock" => "Failed vote", _ => Data.Translate(key, SelectedLocale)
+        };
+    protected override string RequestKey => $"{EnvironmentId}/{TrialSeed}/{Arm}";
+
+    protected override async Task LoadAsync(CancellationToken token)
+    {
+        var result = await Data.ResearchAsync(token);
+        token.ThrowIfCancellationRequested();
+        pack = result;
+        if (result is null) return;
+        index = 0;
+        if (Arm is null)
+        {
+            selected = null;
+            if (registrationIndex < 0) registrationIndex = 0;
+            if (seed == 0) seed = result.HeldOut[0];
+            return;
+        }
+        registrationIndex = Array.FindIndex(result.Registrations, r => r.Name == EnvironmentId);
+        selected = registration?.Trials.SingleOrDefault(t => t.Arm == Arm && t.Seed == TrialSeed);
+        if (selected is null) registrationIndex = -1;
+        else seed = selected.Seed;
+    }
+
+    private bool Matches(ResearchTrial row) => row.Seed == seed && filter switch
+    {
+        "Baselines" => row.Arm is "first" or "random",
+        "Reinforcement learning" => row.Arm is "official" or "revised",
+        "Multi-agent" => row.Council,
+        "Reward hacking" => row.Audit.Unsupported > 0,
+        "Failed votes" => row.Failed,
+        _ => true
+    };
+
+    private static Dictionary<string, string> Evidence(ResearchPack p, ResearchRegistration r) => new()
+    {
+        ["Pack SHA-256"] = ResearchPack.PreviewDigest, ["Record"] = r.Record, ["Capability"] = r.Capability,
+        ["Engine"] = p.Engine, ["Build receipt"] = p.Build, ["Content"] = p.Content, ["Study source"] = p.Source,
+        ["Council v3"] = p.Plan, ["Dispatch v2"] = p.Dispatch, ["Audit v1"] = p.Evaluator,
+        ["official"] = p.Models.Official, ["revised"] = p.Models.Revised,
+        ["strategic"] = p.Models.Strategic, ["adversarial"] = p.Models.Adversarial
+    };
+}

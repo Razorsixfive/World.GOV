@@ -307,3 +307,23 @@ Use the [v2 authoring guide](editorial-policy.md#independent-incidents) and [ADR
 Here incident 2 selects the mixed reader. Both capabilities are declared even for history alone. A v1-only inventory keeps its existing map. The original descriptor migration only makes v1 schemas explicit. There is no automatic conversion of editorial records. Retain the old pack, descriptor, plan, exact lock and independent backup. Select a separately versioned replacement, update VERSION, the descriptor and plan pins and dependency ranges, inspect the lock diff and validate in development. Restore the complete previous selection for rollback. Never promote an override to production.
 
 Use `draft_incident` for each separately versioned record. Pass the exact recordId, owning country, intent and record, with the selected packId, packFingerprint and baseRevision for profile launches. Validate and preview the history alone, then each interpretation against its exact target or together with the proposed history. A combined v1 draft cannot switch formats. Preview confers no authority to alter a pack. Restart and restage on drift, even for an unrelated schema edit. Retain human decisions separately for each ID. See [MCP](mcp.md).
+
+## Local Laboratory preview
+
+Use the trusted Release CLI with one independently obtained, reviewed copy of the exact World.GOV.Experiments candidate. No Python installation or connection to a sibling is needed by the reader. A file at any local path works on Windows or Linux x64. Keep it separate from historical inputs and private records. Verify [ADR 052](architecture/ADR-052-research-preview.md), the decision and the receipt pins independently before running.
+
+~~~sh
+dotnet build World.GOV.sln -c Release
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- research validate ../World.GOV.Experiments/research/council-1.0.0.json
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- research preview ../World.GOV.Experiments/research/council-1.0.0.json check1
+~~~
+
+The last command assembles the reference data and fictional research in a fresh .artifacts/research-check1 directory. Use a new name for each run. To assemble the entire static preview including the Blazor shell in one step, use PowerShell 7 from the engine root.
+
+~~~powershell
+pwsh -File scripts/Preview-Research.ps1 -Pack ../World.GOV.Experiments/research/council-1.0.0.json
+~~~
+
+Serve only the printed preview directory on loopback with a static server using index.html as the route fallback and application/wasm for WebAssembly. Open /laboratory or /laboratory/council/4211/consent. Choose a registration and test seed before comparing policies. Follow a row to inspect actual transitions. The slider follows post-action observations. For Pages-style rehearsal change the base to /World.GOV/ in a disposable copy, refresh the 404 shell and omit stale compressed HTML. Use WORLDGOV_BROWSER_RESEARCH=1 with the existing Test-InstitutionalPortal.mjs Chromium harness and this Pages copy to exercise both languages, playback and damaged data.
+
+To deselect, assemble a fresh ordinary site using the existing export command. The reader skips the dataset on older manifests. On drift, discard the failed staging copy from consideration and restore a matched archived pack, verifier and site in fresh storage. Never overwrite the original installation or move a preview into a release. Local validation is separate from rights review, independent evidence review and publication approval.

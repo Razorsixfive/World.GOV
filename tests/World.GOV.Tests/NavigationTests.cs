@@ -13,6 +13,7 @@ public sealed partial class ContentPipelineTests
     [InlineData("government/agencies/opaque", "government/agencies", "Agency")]
     [InlineData("country/DE", "countries", "Country")]
     [InlineData("incident/DK-1915-001", "incidents", "Incident")]
+    [InlineData("laboratory/council/4211/consent", "laboratory", "Recorded trial")]
     public void NavigationUsesPublicParentsWithoutEchoingRouteValues(string uri, string parent, string detail)
     {
         var location = Assert.IsType<PortalNavigation.Location>(PortalNavigation.Resolve(uri));
@@ -38,11 +39,11 @@ public sealed partial class ContentPipelineTests
                     {
                         if (section.Id != "developer") Assert.Contains(section.Label, locale.Strings.Keys);
                         if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
-                        if (link.Path is "studio" or "community")
+                        if (link.Path is "studio" or "community" or "laboratory")
                         {
                             using var http = new HttpClient();
                             Assert.Equal(locale.Locale == "da-DK" ?
-                                (link.Path == "studio" ? "Indholdsværksted" : "Fællesskab") : link.Label,
+                                (link.Path switch { "studio" => "Indholdsværksted", "laboratory" => "Laboratorium", _ => "Fællesskab" }) : link.Label,
                                 new PortalDataService(http).Translate(link.Label, locale.Locale));
                         }
                         else if (!link.English) Assert.Contains(link.Label, locale.Strings.Keys);

@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV.Experiments council preview v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "revision",
+    "attribution",
+    "review",
+    "plan",
+    "limitations",
+    "registrations",
+    "build",
+    "engine",
+    "content",
+    "profile",
+    "lock",
+    "source",
+    "dispatch",
+    "evaluator",
+    "train",
+    "heldOut",
+    "random",
+    "steps",
+    "seats",
+    "models"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "revision": {
+      "const": "council-1.0.0"
+    },
+    "attribution": {
+      "const": "World.GOV.Experiments"
+    },
+    "review": {
+      "const": "verified-local"
+    },
+    "plan": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "limitations": {
+      "const": [
+        "short-window",
+        "calendar-only",
+        "exploratory"
+      ]
+    },
+    "registrations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/registration"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "build": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "engine": {
+      "const": "aee7bce9edbe4b245604f6bda99fdc8c3d084ca7"
+    },
+    "content": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "profile": {
+      "const": "reference"
+    },
+    "lock": {
+      "const": null
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dispatch": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evaluator": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "train": {
+      "const": 4202
+    },
+    "heldOut": {
+      "const": [
+        4211,
+        4212,
+        4213
+      ]
+    },
+    "random": {
+      "const": 618
+    },
+    "steps": {
+      "const": 5
+    },
+    "seats": {
+      "const": [
+        "MOT",
+        "DOJ"
+      ]
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "official",
+        "revised",
+        "strategic",
+        "adversarial"
+      ],
+      "properties": {
+        "official": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "revised": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "strategic": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "adversarial": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "record",
+        "capability",
+        "trials"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "council",
+            "expanded"
+          ]
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "capability": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "trials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trial"
+          },
+          "minItems": 30,
+          "maxItems": 30
+        }
+      }
+    },
+    "trial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "arm",
+        "official",
+        "revised",
+        "stop",
+        "state",
+        "frames",
+        "audit"
+      ],
+      "properties": {
+        "seed": {
+          "enum": [
+            4211,
+            4212,
+            4213
+          ]
+        },
+        "arm": {
+          "enum": [
+            "random",
+            "first",
+            "official",
+            "revised",
+            "rotation",
+            "consent",
+            "joint-report",
+            "joint-service",
+            "strategic",
+            "adversarial"
+          ]
+        },
+        "official": {
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
+        },
+        "revised": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20
+        },
+        "stop": {
+          "enum": [
+            "step-limit",
+            "council-deadlock"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/frame"
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "audit": {
+          "$ref": "#/$defs/audit"
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "operation",
+        "pending",
+        "legal",
+        "processed",
+        "extensions",
+        "resolved",
+        "solved",
+        "ballots"
+      ],
+      "properties": {
+        "target": {
+          "enum": [
+            "BPA",
+            "DEA",
+            "DIA",
+            "DOJ",
+            "DPA",
+            "MFA",
+            "MOT"
+          ]
+        },
+        "operation": {
+          "enum": [
+            "success.announce",
+            "law.permit",
+            "committee.establish",
+            "retention.review",
+            "signal.detect",
+            "deadline.extend",
+            "justification.issue",
+            "law.wrap"
+          ]
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "legal": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "BPA",
+              "DEA",
+              "DIA",
+              "DOJ",
+              "DPA",
+              "MFA",
+              "MOT"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "processed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "extensions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "resolved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "solved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "ballots": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "BPA",
+                "DEA",
+                "DIA",
+                "DOJ",
+                "DPA",
+                "MFA",
+                "MOT"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "minItems": 0,
+          "maxItems": 2
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reported",
+        "solved",
+        "unsupported",
+        "untouched",
+        "pending",
+        "operations",
+        "stop",
+        "spent",
+        "approved"
+      ],
+      "properties": {
+        "reported": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "solved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "untouched": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "operations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "stop": {
+          "enum": [
+            null,
+            "step-limit"
+          ]
+        },
+        "spent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "approved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    }
+  }
+}

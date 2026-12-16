@@ -46,7 +46,7 @@ public static class PortalNavigation
             new("Public affairs", new Link("government/press", "The Daily Bureaucrat"),
                 new("government/gazette", "Government Gazette"), new("government/news", "Official news"))),
         new("developer", "Developer", "engineering",
-            new Group(null, new Link("engineering", "Engineering"), new("standards", "Standards", true),
+            new Group(null, new Link("engineering", "Engineering"), new("laboratory", "Laboratory"), new("standards", "Standards", true),
                 new("build", "Build console", true)))
     ];
 
@@ -58,6 +58,7 @@ public static class PortalNavigation
         {
             ["country", _] => ("countries", "Country"),
             ["incident", _] => ("incidents", "Incident"),
+            ["laboratory", _, _, _] => ("laboratory", "Recorded trial"),
             ["government", "agencies", _] => ("government/agencies", "Agency"),
             ["government", "cases", _] => ("government/cases", "Case details"),
             ["government", "reports", _] => ("government/reports", "Report details"),

@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**Revision 6.20 · 16 December 2026** · [Research Publication and Experiment Explorer](revision-6.20-implementation.md) · [ADR 052](../architecture/ADR-052-research-preview.md) · [Obligations](revision-6-tracker.md#620-obligation-review) · [6.21 planning only](revision-6.21-handoff.md). Verified locally on Windows and Debian. Each passed 464 application, 17 analyzer, 25 Laboratory and seven recovery tests, 16 projections and authored validation. The 62,724-byte local pack 1472d267 contains 60 held-out trials, six failed votes and zero solved cases. Bilingual static playback and rollback verified. Uncommitted candidates on engine d7d4fbd, Content fa20365 and Experiments bb77071. No production admission, candidate CI or deployment.
+
 **Revision 6.19 · 16 December 2026** · [Advanced Machine Learning and Multi-Agent Experiments](revision-6.19-implementation.md) · [ADR 051](../architecture/ADR-051-dispatch-council.md) · [Obligations](revision-6-tracker.md#619-obligation-review) · [6.20 planning only](revision-6.20-handoff.md). Verified locally on Windows and Debian. Each passed 459 application, 17 analyzer, 22 Laboratory and seven recovery tests, 16 projections and authored validation. Both registrations reproduced 30 training and 30 held-out trajectories each, including replay. Mixed consent deadlocked. Joint reporting reproduced the single-agent shortcut. Zero cases solved. Documentation on World.GOV a419244 and Content 75bd5ad, private Experiments changes on 6d7ca40 with inventory 71bb91c8. No candidate CI, production or publication.
 
 **Revision 6.18 · 16 December 2026** · [Reinforcement Learning and Institutional Reward Hacking](revision-6.18-implementation.md) · [ADR 050](../architecture/ADR-050-dispatch-learning.md) · [Obligations](revision-6-tracker.md#618-obligation-review) · [6.19 planning only](revision-6.19-handoff.md). Verified locally on Windows and Debian. Each passed 459 application, 17 analyzer, 16 Laboratory and 7 recovery tests, 16 projections and authored validation. All 30 training and 21 held-out trajectories, tables and audits matched across hosts. Official Q reported one resolution and solved zero on every test seed. Revised Q touched all three cases and solved zero. Engine documentation on a2f09c6, unchanged Content 47db485 with inherited README edit, uncommitted Experiments main f7902c44 inventory. No candidate CI, production or publication.
@@ -75,8 +77,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.17 | World.GOV Laboratory and Machine Learning SDK | [Verified locally](revision-6.17-implementation.md). Private CPU adapter and exact replay. |
 | 6.18 | Reinforcement Learning and Institutional Reward Hacking | [Verified locally](revision-6.18-implementation.md). Private dispatch study and exact replay. |
 | 6.19 | Advanced Machine Learning and Multi-Agent Experiments | [Verified locally](revision-6.19-implementation.md). Matched fictional councils, backward induction and replay. |
-| 6.20 | Research Publication and Experiment Explorer | [Planning only](revision-6.20-handoff.md). Await authorization. |
-| 6.21 | Ecosystem Integration and Portal Consolidation | Planned |
+| 6.20 | Research Publication and Experiment Explorer | [Verified locally](revision-6.20-implementation.md). Bounded local research preview. No admission. |
+| 6.21 | Ecosystem Integration and Portal Consolidation | [Planning only](revision-6.21-handoff.md). Await authorization. |
 | 6.22 | Security, Scalability and Final Release | Planned |
 
 ## Inherited obligations
@@ -412,3 +414,17 @@ Windows and Debian each passed 456 tests, complete authored validation and 16 pi
 | R1–R9 | Retain static and MCP limits, index costs, constrained-device investigation, exact-source Engineering checks and cross-platform byte handling. No benchmark admission. |
 | G1–G2, S1–S6 | No participation or awards. Retain private custody, evaluator and input pins, serial budgets and follow-up controls. No evidence of long-term improvement. |
 | S7 · 6.19, Laboratory and simulation maintainers | Ongoing. Voting failure can leave legal work pending. Preserve separate stop reasons, ballots and full reconstruction. Require refitting on incompatible identities. Review new workloads and actual independent decisions before generalizing or admitting any results. |
+
+## 6.20 obligation review
+
+16 December 2026 · [Verification and identities](revision-6.20-implementation.md). Preserve prior owners, risks, actions and open decisions.
+
+| IDs | Evidence and remaining action |
+|---|---|
+| B1–B2, H1–H13 | Read-only hosted review. Main and state unprotected. Preserve bot fast-forward. Rehearse safeguards before enforcement and retain reviewer, ownership, private disclosure and sibling credential decisions. |
+| W1–W4, D1–D2 | Chromium English and Danish routes, accessible tables, keyboard and offline playback checked. Repeat transient request checks. Independent engines, real devices, spoken output and maintainer review outstanding. |
+| E1–E5, C1–C3 | Explicit DE validation, recovery and historical projection comparisons passed. German proposals remain pending. Research confers no editorial authority. |
+| P1–P6 | Latest hosted metadata concerns aee7bce only. Keep release approval, candidate CI, recovery authorization and live verification separate. |
+| R1–R9 | Preserve MCP and static budgets, exact-source Engineering receipts, old draft invalidation and cross-platform byte handling. Continue constrained timeline and search investigation. No benchmark admission. |
+| G1–G2, S1–S7 | No participation or awards. Retain private evidence, evaluator and input pins, separate vote and engine stops, refit on drift and avoid generalization from short windows. |
+| S8 · 6.20, research and release maintainers | Ongoing. Local preview only. Decide rights, evidence retention, independent replay review and immutable source selection before any admission. Keep failure coverage, bounded data, reviewed disclosure, compatibility and rollback gates. Never infer approval from a digest. |

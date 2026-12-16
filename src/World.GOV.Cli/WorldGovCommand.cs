@@ -21,6 +21,18 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            if (command == "research")
+            {
+                if (args is ["research", "validate", var file])
+                {
+                    StaticSiteExporter.ReadResearchPreview(file);
+                    Console.WriteLine($"{ResearchPack.Candidate} {ResearchPack.PreviewDigest} verified for local preview only.");
+                }
+                else if (args is ["research", "preview", var input, var name])
+                    Console.WriteLine(StaticSiteExporter.PreviewResearch(ContentCatalog.Load(ContentCatalog.FindRepositoryRoot()), input, name));
+                else throw new ArgumentException("Use research validate FILE or research preview FILE NAME.");
+                return Task.FromResult(0);
+            }
             if (command == "submission") return SubmissionCommand.RunAsync(root, args);
             if (command == "content" && args.ElementAtOrDefault(1) is "packs" or "profiles" or "migrations")
                 return Task.FromResult(ContentCommand.Packs(root, args));
@@ -424,6 +436,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government verify-publication --state PATH --data DIRECTORY [--demonstration]");
         Console.WriteLine("  worldgov government cases list|case show ID|reports list|investigations list|state inspect|payloads list [--state PATH]");
         Console.WriteLine("  worldgov export --government-state PATH --output PATH");
+        Console.WriteLine("  worldgov research validate FILE | research preview FILE NAME");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");
     }
 }

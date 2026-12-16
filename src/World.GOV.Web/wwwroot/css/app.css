@@ -690,3 +690,15 @@ summary:focus-visible { outline: 3px solid #148879; outline-offset: 3px; }
 .experiment input { flex: 0 0 1.15rem; height: 1.15rem; }
 .experiment li { padding: .8rem 0; border-top: 1px solid var(--line); }
 .experiment [role=status]:focus, .experiment input:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+.research { min-width: 0; overflow-wrap: anywhere; }
+.research details { border-top: 1px solid var(--line); margin-top: 1rem; }
+.research summary { padding: .8rem 0; font-weight: 700; cursor: pointer; }
+.research-table { overflow-x: auto; margin: 1rem 0; }
+.research-table table { width: 100%; min-width: 43rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.research-table caption { background: var(--navy); color: white; text-align: start; padding: .75rem; }
+.research-table th, .research-table td { padding: .6rem; text-align: start; border-bottom: 1px solid var(--line); }
+.research-table tbody tr:hover, .research-table tbody tr:focus-within { background: var(--teal-soft); }
+.research-table meter { width: 3.4rem; margin-inline-start: .25rem; }
+#research-frame { border-inline-start: 4px solid var(--teal); padding: 1rem; background: var(--teal-soft); }
+#research-frame p { margin: .4rem 0 0; }
