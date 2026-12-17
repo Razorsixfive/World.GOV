@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 94,
+  "revision": 95,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 81
+      "2026": 83
     },
     "communityRegistry": {
       "version": 1,
@@ -18,14 +18,14 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 94,
+    "revision": 95,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-17T13:45:55.1365699+00:00",
+    "lastRunAt": "2026-12-17T13:46:08.2528543+00:00",
     "lastPublicationAt": "2026-12-16T02:39:32.8924074+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-17T13:46:02.0264825+00:00",
-    "lastObservationAt": "2026-12-16T02:39:00.7018208+00:00",
-    "nextObservationAt": "2026-12-17T02:39:00.7018208+00:00",
+    "lastObservationAt": "2026-12-17T13:46:08.2528543+00:00",
+    "nextObservationAt": "2026-12-18T13:46:08.2528543+00:00",
     "observations": [],
     "revolutions": [],
     "cases": [],
@@ -417,6 +417,11 @@
       "archived": false
     },
     {
+      "id": "OBS-D55D9A0FAF1F6C4E17BE40F2",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
       "id": "OBS-E5A4047C9A6F66D0480CDB19",
       "partition": "current-2",
       "archived": false
@@ -424,6 +429,11 @@
     {
       "id": "OBS-EC88568FCC5F8BC91B3D6EA6",
       "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "OBS-F1D7D666FE45F6382D75052E",
+      "partition": "current-2",
       "archived": false
     },
     {
@@ -454,9 +464,9 @@
       "bytes": 11996
     },
     {
-      "path": "objects/da03545485de669d4833f0816b1a66fda544cefdc61aef3ae70bb8a43709d1b4.gz.b64",
-      "sha256": "da03545485de669d4833f0816b1a66fda544cefdc61aef3ae70bb8a43709d1b4",
-      "bytes": 12988
+      "path": "objects/e6e871848610b80576756560085ca36d27680481afc129f40b2acefea4e17fb4.gz.b64",
+      "sha256": "e6e871848610b80576756560085ca36d27680481afc129f40b2acefea4e17fb4",
+      "bytes": 13912
     },
     {
       "path": "objects/1d6b265133e23576493a3e69f612944879c0afe36d184d563078d3145b8202c5.gz.b64",
