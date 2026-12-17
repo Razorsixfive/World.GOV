@@ -302,7 +302,12 @@ let origin, profile, send, session, product, engineeringResult;
 const failures = new Set(), received = [];
 const javascriptErrors = [];
 function audit(ok, message) { if (!ok) failures.add(message); }
+let acceptDraftReplacement = false;
 function onBrowserEvent(message) {
+    if (acceptDraftReplacement && message.method === "Page.javascriptDialogOpening" && message.params.type === "confirm") {
+        acceptDraftReplacement = false;
+        void command("Page.handleJavaScriptDialog", { accept: true });
+    }
     if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
     if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
         javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
@@ -379,7 +384,7 @@ async function check() {
         await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
         await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     };
-    const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920];
+    const widths = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1440, 1920, 2560];
     const checkRelated = async path => {
         const links = await evaluate(`Array.from(document.querySelectorAll("main .page-intro .actions a"), a => ({
             path: a.getAttribute("href"), height: a.offsetHeight, label: a.innerText
@@ -409,6 +414,8 @@ async function check() {
                 continue;
             }
             await rows(10);
+            assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.outcomes strong'), node => Number(node.textContent))"),
+                [4211, 2, 0, 1]);
             const storage = () => evaluate("JSON.stringify([localStorage,sessionStorage])");
             const beforePlayback = await storage();
             const { nodes } = await command("Accessibility.getFullAXTree");
@@ -478,6 +485,61 @@ async function check() {
         console.log("Community passed", populated, widths);
         return;
     }
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "all") {
+        const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-intents-"));
+        const proposals = new Map();
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("studio");
+            await field("#site-language", locale);
+            await waitFor("document.querySelector('#create')");
+            const kinds = await evaluate("Array.from(document.querySelectorAll('#kind input'), el => el.value)");
+            assert.equal(kinds.length, 11);
+            for (const kind of kinds) {
+                const folder = path.join(downloads, locale, kind);
+                await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: folder }, null);
+                await waitFor("document.querySelector('#create')");
+                await open('#kind input[value="' + kind + '"]');
+                await field("#country", "DK");
+                await open("#create");
+                await waitFor("document.querySelector('#review')");
+                const fields = await evaluate("Array.from(document.querySelectorAll('.studio section :is(input,textarea,select)[id]'), el => el.id)");
+                for (const id of fields.filter(key => key !== "code")) {
+                    const value = await evaluate("document.getElementById(" + JSON.stringify(id) + ").options?.[1]?.value");
+                    if (value) await field("#" + id, value);
+                    else await field("#" + id, id === "year" ? "1915" : id === "url" ? "https://example.org/studio" : "Synthetic review · Øresund", "input");
+                }
+                await open("#review");
+                await waitFor("document.querySelector('#export')");
+                const proposal = JSON.parse(await evaluate("document.querySelector('.studio pre').textContent"));
+                assert.equal(proposal.kind, kind);
+                assert.equal(proposal.country, "DK");
+                assert.ok(proposal.id && proposal.record && proposal.publicationId === json("manifest.json").publicationId);
+                if (kind === "correction" || kind === "translation") {
+                    assert.equal(proposal.id, proposal.fields.target);
+                    assert.ok(await evaluate("!!document.querySelector('.change-review')"));
+                }
+                if (proposals.has(kind)) assert.deepEqual(proposal, proposals.get(kind));
+                proposals.set(kind, proposal);
+                await open("#export");
+                const file = path.join(folder, "worldgov-proposal.json");
+                for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
+                assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), proposal);
+                await go("studio");
+                await waitFor("document.querySelector('#import')");
+                const { root: doc } = await command("DOM.getDocument");
+                const { nodeId } = await command("DOM.querySelector", { nodeId: doc.nodeId, selector: "#import" });
+                await command("DOM.setFileInputFiles", { files: [file], nodeId });
+                await waitFor("document.querySelector('#review')");
+                await open("#review");
+                await waitFor("document.querySelector('#export')");
+                assert.deepEqual(JSON.parse(await evaluate("document.querySelector('.studio pre').textContent")), proposal);
+                console.log(locale, kind, "round trip passed");
+                await go("studio");
+            }
+        }
+        assert.deepEqual(javascriptErrors, []);
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_STUDIO === "1") {
         const source = json("sources/index.json").find(s => s.id === "SRC-DE-001");
         const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-studio-"));
@@ -502,6 +564,8 @@ async function check() {
             await waitFor("document.activeElement.getAttribute('role') === 'alert'");
             await open(".errors button");
             await waitFor("document.activeElement.id === 'code'");
+            await field("#title", source.title, "input");
+            await waitFor("document.querySelector('#code').value.length === 12");
             await field("#code", "STUDIO", "input");
             await field("#title", source.title, "input");
             await field("#url", source.url, "input");
@@ -513,6 +577,7 @@ async function check() {
                 }
             };
             await fit();
+            acceptDraftReplacement = true;
             await open("#save");
             await waitFor("localStorage.getItem('worldgov.studio.v1').includes('STUDIO')");
             await go("studio");
@@ -531,14 +596,15 @@ async function check() {
             for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
             assert.equal(readFileSync(file, "utf8"), preview);
             await go("studio?incident=DE-1940-001");
-            await waitFor("document.querySelector('#kind')?.value === 'correction'");
+            await waitFor("document.querySelector('#kind input:checked')?.value === 'correction'");
             await field("#site-language", locale);
-            await field("#kind", "translation");
+            await open('#kind input[value="translation"]');
             await open("#create");
             await waitFor("document.querySelector('#target')?.value === 'DE-1940-001'");
             assert.ok(await evaluate("document.querySelector('.studio-schema').textContent.endsWith('v1')"));
             await fit();
             await evaluate("Storage.prototype.setItem = () => { throw new Error('unavailable'); }");
+            acceptDraftReplacement = true;
             await open("#save");
             await waitFor("document.querySelector('.studio [role=status]').textContent.length > 30");
             const title = json("incidents/DE.json").find(i => i.id === "DE-1940-001").translations["da-DK"].title;
@@ -562,6 +628,8 @@ async function check() {
             await waitFor("document.querySelector('#code')?.value === 'STUDIO'");
         }
         assert.deepEqual(javascriptErrors, []);
+        assert.ok(received.some(r => new URL(r.url).pathname.endsWith("/js/studio.js") &&
+            new URL(r.url).searchParams.get("v") === "6.22" && r.status === 200));
         console.log("Studio passed", widths, downloads);
         return;
     }
@@ -657,7 +725,8 @@ async function check() {
             const count = await evaluate('document.querySelectorAll("main details").length');
             const evidence = json("engineering-v1.json");
             const runs = [evidence.attempt, evidence.previous].filter(Boolean).length;
-            assert.equal(count, evidence.projects.length + 4 + runs + Number(!!evidence.repository));
+            assert.equal(count, evidence.projects.length + 4 + runs + Number(!!evidence.repository) +
+                Number(json("manifest.json").datasets.includes("research-v1.json")));
             const format = n => n.toLocaleString(locale);
             const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
             const bars = await evaluate(`Array.from(document.querySelectorAll(".source-list li"), li => ({
@@ -1070,7 +1139,8 @@ async function check() {
                 if (action === "Pay")
                     await evaluate("(() => { const b = document.activeElement; b.click(); b.click(); })()");
                 else await enter();
-                await waitFor(`document.querySelectorAll('.citizen-desk li').length === ${index + 1}`);
+                assert.equal(await evaluate("document.querySelectorAll('.progress-steps [aria-current=step]').length"), 1);
+                await waitFor(`document.querySelectorAll('.citizen-desk .case-journal li').length === ${index + 1}`);
                 await waitFor("document.activeElement.matches('.citizen-desk [role=status]')");
                 await layout();
             }
@@ -1113,7 +1183,7 @@ async function check() {
             await ready("Refer");
             await command("Target.closeTarget", { targetId: other }, null);
             session = first;
-            assert.equal(await evaluate("document.querySelectorAll('.citizen-desk li').length"), 11);
+            assert.equal(await evaluate("document.querySelectorAll('.citizen-desk .case-journal li').length"), 11);
             await open(".citizen-desk button.button-secondary");
             await ready("File");
             assert.equal(await evaluate("document.querySelectorAll('.citizen-desk a').length"), 0);
@@ -1430,6 +1500,19 @@ async function check() {
         printLanding();
         return;
     }
+    if (process.env.WORLDGOV_BROWSER_AUDIT === "selected") {
+        for (const route of ["studio", "community", "laboratory", "engineering"]) {
+            await go(route);
+            for (const width of [1280, 768, 375]) {
+                await dimensions(width, 860);
+                await delay(80);
+                await screenshot(route + "-" + width);
+                assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            }
+        }
+        assert.deepEqual(javascriptErrors, []);
+        return;
+    }
     const historyRoutes = ["history/state", "history/state?country=DK", "history/state?country=DK&at=1849-06-05",
         "history/state?country=DE&at=1949-05-23&compare=1990-10-03"];
     const registryRoutes = hasRegistry ? ["registry", "registry?area=DEU&region=Europe&at=1949-05-23",
@@ -1454,6 +1537,22 @@ async function check() {
         "government/deadlines", "government/news", "government/transparency",
         "government/documents/" + firstRecord("documents").id, "government/revolutions", "government/community",
         "government/patterns", "government/constitutions", "government/cases/NO-SUCH-CASE", "not-found"];
+    if (process.env.WORLDGOV_BROWSER_AUDIT) {
+        const picks = ["", "studio", "community", "laboratory", "engineering", "history/postmortems", "museum", "history/library", "start", "government/citizen", "government", "history", "community#leaderboard"];
+        for (const route of new Set([...picks, ...routes, "government/operations", "government/trace/" + publishedCase.id, "government/status", "government/jobs", "government/gazette", "government/press", "government/sandbox", "history/what-if"])) {
+            const start = Date.now(), index = received.length;
+            await go(route);
+            for (const width of [1280,768,375]) {
+                await dimensions(width, 860);
+                await delay(55);
+                const result = await evaluate(`[document.querySelector("main h1")?.innerText,document.documentElement.scrollWidth,document.querySelectorAll("main a").length,document.querySelectorAll("main select").length]`);
+                console.log(JSON.stringify({route,width,result,elapsed:Date.now()-start,requests:received.length-index}));
+                if (picks.includes(route)) await screenshot((route || "overview").replace(/[/#]/g,"-")+"-"+width);
+                assert.ok(result[1] <= width);
+            }
+        }
+        return;
+    }
     const checkWidths = async (route, locale, variant = "") => {
         for (const [width, height] of [...widths.map(w => [w, w < 481 ? 844 : 900]), [667, 375], [844, 390]]) {
             await dimensions(width, height);

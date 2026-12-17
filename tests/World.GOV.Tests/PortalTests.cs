@@ -14,6 +14,27 @@ namespace World.GOV.Tests;
 
 public sealed partial class ContentPipelineTests
 {
+    [Theory]
+    [InlineData("https://github.com/owner/project", true)]
+    [InlineData("https://github.com/owner/..", false)]
+    [InlineData("https://github.com.example.org/owner/repo", false)]
+    [InlineData("javascript:untrusted", false)]
+    public async Task OptionalRepositoryMetadataCannotOverrideNavigation(string url, bool accepted)
+    {
+        var output = StaticSiteExporter.Export(Load());
+        var path = Path.Combine(output, "manifest.json");
+        var manifest = JsonNode.Parse(File.ReadAllText(path))!;
+        manifest["repositoryUrl"] = url;
+        File.WriteAllText(path, manifest.ToJsonString());
+        using var http = new HttpClient(new ExportedDataHandler(output)) { BaseAddress = new Uri("https://worldgov.test/") };
+        var portal = new PortalDataService(http);
+        await portal.PrepareNavigationAsync(default);
+        Assert.NotNull(portal.Manifest);
+        Assert.Equal(accepted ? url : null, portal.Manifest.RepositoryUrl);
+        Assert.Null(portal.GetSourceCodeUrl("../other"));
+        await Assert.ThrowsAsync<ArgumentException>(() => portal.GetStandardContentAsync("../other", default));
+    }
+
     [Fact]
     public async Task PortalTimelineAndRenderedHistoryUseHistoricalDates()
     {

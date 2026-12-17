@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Revision 6.22 adds primary Community and Laboratory navigation, a report catalog, guided contributions, provisional IDs, recognition and service progress, and an audit summary per research seed.
+- The portal drops malformed optional repository links and checks standard paths at the read boundary. The original historical lock and browser draft format remain in place.
+- [Local release review and remaining approvals](docs/specifications/revision-6.22-implementation.md).
+
 - [Revision 5.18](docs/specifications/revision-5.18-implementation.md) uses UTC for scheduled deadlines across local midnight, checks incident ownership and uncertainty in the history reader, rejects invalid agency allocation totals, reconciles the browser status check with published allocations and pins direct workflow actions to reviewed commits.
 
 - Revision 5.17 adds a bilingual [engineering portal](docs/specifications/revision-5.17-implementation.md) at `/engineering` with expandable project references, trust boundaries and a reproducible snapshot of local verification.

@@ -1,5 +1,7 @@
 # World.GOV Revision 6 implementation tracker
 
+**Revision 6.22 · 16–17 December 2026** · [Local release review](revision-6.22-implementation.md) · [Portal inventory](revision-6.22-inventory.md) · [ADR 054](../architecture/ADR-054-portal.md) · [Obligations](revision-6-tracker.md#622-obligation-review). Local phase checks passed on Windows and Debian with 469 application and 17 analyzer tests each. Two Windows scale profiles reached 10,000 and 50,000 incidents. Candidate under review. No hosted verification, deployment, enrollment or research admission.
+
 **Revision 6.21 · 16 December 2026** · [Ecosystem Integration and Portal Consolidation](revision-6.21-implementation.md) · [ADR 053](../architecture/ADR-053-ecosystem.md) · [Obligations](revision-6-tracker.md#621-obligation-review) · [6.22 handoff only](revision-6.22-handoff.md). Local Windows and Debian Release, 464 application and 17 analyzer tests, seven recovery tests and 16 archive projections each. Windows verified four static selections, bilingual Studio export and locked submission routing. Pending editorial, participation, research and release approvals remain separate.
 
 **Revision 6.20 · 16 December 2026** · [Research Publication and Experiment Explorer](revision-6.20-implementation.md) · [ADR 052](../architecture/ADR-052-research-preview.md) · [Obligations](revision-6-tracker.md#620-obligation-review) · [6.21 planning only](revision-6.21-handoff.md). Verified locally on Windows and Debian. Each passed 464 application, 17 analyzer, 25 Laboratory and seven recovery tests, 16 projections and authored validation. The 62,724-byte local pack 1472d267 contains 60 held-out trials, six failed votes and zero solved cases. Bilingual static playback and rollback verified. Uncommitted candidates on engine d7d4fbd, Content fa20365 and Experiments bb77071. No production admission, candidate CI or deployment.
@@ -80,8 +82,8 @@ Track implementation and verification independently. Use Planned, In progress, I
 | 6.18 | Reinforcement Learning and Institutional Reward Hacking | [Verified locally](revision-6.18-implementation.md). Private dispatch study and exact replay. |
 | 6.19 | Advanced Machine Learning and Multi-Agent Experiments | [Verified locally](revision-6.19-implementation.md). Matched fictional councils, backward induction and replay. |
 | 6.20 | Research Publication and Experiment Explorer | [Verified locally](revision-6.20-implementation.md). Bounded local research preview. No admission. |
-| 6.21 | Ecosystem Integration and Portal Consolidation | [Planning only](revision-6.21-handoff.md). Await authorization. |
-| 6.22 | Security, Scalability and Final Release | Planned |
+| 6.21 | Ecosystem Integration and Portal Consolidation | [Verified locally](revision-6.21-implementation.md) |
+| 6.22 | Security, Scalability and Final Release | [Local review, release gates open](revision-6.22-implementation.md) |
 
 ## Inherited obligations
 
@@ -449,3 +451,21 @@ Windows and Debian each passed 456 tests, complete authored validation and 16 pi
 | S1–S4 | Local parity, witness, paired chaos, independent inclusion and reversal checks passed. Continue screening, comparator review and signed custody. No automatic register or bounty admission. |
 | S5–S8 | Both retained installations replayed. Keep identity, resource and evaluator checks, short-window limitations, vote deadlock, compatibility and independent research admission open. Maintain private evidence retention and rollback. |
 | R10 · 6.21, release and web maintainers | Ongoing. Preserve diagnostics for transient profile export and layout assertions. Repeat matrix and screen checks on fresh staging before release. Distinguish an empty preview from archive tests requiring populated records. |
+
+## 6.22 obligation review
+
+The [6.21 register](#621-obligation-review) and [original owners and risks](#inherited-obligations) remain in force. [Candidate evidence](revision-6.22-implementation.md) supplements earlier observations. No outstanding risk was accepted on a maintainer’s behalf.
+
+| IDs | Owner, risk and next decision |
+|---|---|
+| B1–B2, P1–P3 | Release maintainer. B1 baseline retained. Freeze all three revisions, approve the selected combinations, obtain clean matching CI and inspect the actual deployed shell, data, links and fallback. Earlier live observations cannot identify this candidate. |
+| H1–H5, H8–H10 | Repository, scheduler and Pages administrators. Review rules, effective writers, bypass and deployment gates privately. Prove permitted fast-forward and stale writer rejection in isolation before enforcement. Keep scheduled recovery possible. |
+| H6–H7, H11–H13 | Security and build owners. Review pinned action provenance, installed grants, owner recovery and independent sibling custody. Establish a staffed private channel before onboarding. Keep technical reports private. |
+| W1–W4, D1–D2 | Web and accessibility QA. Chromium emulation only. Recheck keyboard, 200% zoom, narration and reflow with users, Firefox, WebKit and physical Android and iOS before sign-off. |
+| E1–E5, C1–C3 | Historical, language and pack editors. Preserve German exclusions including Bornholmer sequence, treaty evidence and causation. Confirm passages, licensing, attribution, selection, migration and custody before admission. Do not refresh a rejected pin. |
+| P4–P6 | Operators. Rehearse authorized recovery against the latest trusted state before release. External package distribution and federation remain separate approval decisions. |
+| R1–R5, R7–R10 | Export, web, SDK and MCP maintainers. Retain refusal limits and platform-specific bundles. Review constrained reads, small-file cost and contention. Keep stale drafts out of new selections. Recheck transient export and layout failures on a fresh machine. |
+| R6 | Engineering editor. Regenerate TRX, coverage and browser receipts on any source or projection change. Approve benchmark history separately. |
+| G1–G2 | Community owner and privacy reviewer. Keep issuance and enrollment off. Decide identity and signer custody, tariff, risk, withdrawal, moderation and expiry before activation. A synthetic board establishes no consent. |
+| S1–S4 | Simulation and review owners. Continue comparator, witness, disclosure and inclusion checks. Require independent signed review before any bounty or fictional register change. |
+| S5–S8 | Research owner. Preserve original evaluator and build pins, negative results, failed votes and private retention deadlines. Require compatibility, replay, rights review and explicit selection before distribution. |

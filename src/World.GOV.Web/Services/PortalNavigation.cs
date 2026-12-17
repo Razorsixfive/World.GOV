@@ -23,10 +23,10 @@ public static class PortalNavigation
 
     public static readonly Section[] Sections =
     [
-        new("history", "Historical records", "history",
+        new("history", "History", "history",
             new("Historical records", new Link("incidents", "Incidents"), new("countries", "Countries"),
                 new("registry", "Territorial Registry"), new("history", "Historical timeline"),
-                new("start", "Start exploring"), new("studio", "Content Studio"), new("community", "Community Hub")),
+                new("start", "Start exploring")),
             new("Explore history", new Link("museum", "Historical Museum"), new("history/state", "Historical government"),
                 new("history/graph", "Historical relationships"), new("history/compiler", "Historical compiler"),
                 new("history/postmortems", "Historical postmortems"), new("history/library", "Civilizational Library"))),
@@ -45,9 +45,13 @@ public static class PortalNavigation
                 new("government/reports", "Reports"), new("government/transparency", "Transparency")),
             new("Public affairs", new Link("government/press", "The Daily Bureaucrat"),
                 new("government/gazette", "Government Gazette"), new("government/news", "Official news"))),
+        new("community", "Community", "community",
+            new Group("Community", new Link("community", "Community Hub"), new("studio", "Content Studio"))),
         new("developer", "Developer", "engineering",
-            new Group(null, new Link("engineering", "Engineering"), new("laboratory", "Laboratory"), new("standards", "Standards", true),
-                new("build", "Build console", true)))
+            new Group(null, new Link("engineering", "Engineering"), new("standards", "Standards", true),
+                new("build", "Build console", true))),
+        new("laboratory", "Laboratory", "laboratory",
+            new Group("Laboratory", new Link("laboratory", "Laboratory")))
     ];
 
     public static Location? Resolve(string relative)

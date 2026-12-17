@@ -19,7 +19,9 @@ public sealed partial class ContentPipelineTests
         var portal = await LoadPortalAsync();
         var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<CommunityHub>(portal, locale: "fr-FR"));
         Assert.Contains("<h1>Community Hub</h1>", html);
-        Assert.Contains("Supreme Dictator: ∞ GOV Credits", html);
+        Assert.Contains("Supreme Dictator</span><strong>Razorsixfive</strong>", html);
+        Assert.Contains("<strong>∞ GOV Credits</strong>", html);
+        Assert.Contains("Outside the rankings", html);
         Assert.Contains("No current public profiles", html);
         Assert.DoesNotContain("Clerk-", html);
         var danish = WebUtility.HtmlDecode(await RenderPortalPageAsync<CommunityHub>(portal, locale: "da-DK"));
@@ -57,6 +59,16 @@ public sealed partial class ContentPipelineTests
     {
         var english = Load().WebsiteLocales.Single(locale => locale.Locale == "en-US");
         var webRoot = Path.Combine(ContentCatalog.FindRepositoryRoot(), "src", "World.GOV.Web");
+        var shell = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(webRoot, "Services", "Portal.en-US.json")))!;
+        var danish = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(webRoot, "Services", "Portal.da-DK.json")))!;
+        Assert.Equal(shell.Keys.Order(), danish.Keys.Order());
+        foreach (var (key, value) in shell)
+        {
+            Assert.Equal(key, value);
+            Assert.False(string.IsNullOrWhiteSpace(danish[key]));
+        }
         // Studio and Community share a catalog outside pinned editorial inputs.
         var studio = JsonSerializer.Deserialize<Dictionary<string, string>>(
             File.ReadAllText(Path.Combine(webRoot, "Services", "Studio.da-DK.json")))!;
@@ -68,6 +80,7 @@ public sealed partial class ContentPipelineTests
             foreach (Match match in Regex.Matches(File.ReadAllText(path), "\\bT\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
             {
                 var text = JsonSerializer.Deserialize<string>(match.Groups[1].Value)!;
+                if (shell.ContainsKey(text)) continue;
                 if (Path.GetFileName(path) == "Laboratory.razor")
                 {
                     Assert.False(string.IsNullOrWhiteSpace(research.GetValueOrDefault(text)), text);

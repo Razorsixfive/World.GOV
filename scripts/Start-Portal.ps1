@@ -65,6 +65,9 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
     if ($EngineeringReceipts) {
         python -B scripts/engineering.py --receipts
     } else {
+        if (Test-Path -LiteralPath '.artifacts/engineering/attempt.json' -PathType Leaf) {
+            Write-Host 'Local Engineering results are available. Use -EngineeringReceipts in a trusted workspace to include them.'
+        }
         python -B scripts/engineering.py
     }
     if ($LASTEXITCODE -ne 0) { throw 'Engineering projection failed.' }

@@ -37,8 +37,19 @@ public sealed partial class ContentPipelineTests
                     Assert.Equal(section, PortalNavigation.Resolve(link.Path + "/?q=x#y")?.Section);
                     foreach (var locale in locales)
                     {
-                        if (section.Id != "developer") Assert.Contains(section.Label, locale.Strings.Keys);
-                        if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
+                        if (section.Id is "community" or "laboratory")
+                        {
+                            using var shell = new HttpClient();
+                            var expected = section.Id == "community" ? "Fællesskab" : "Laboratorium";
+                            Assert.Equal(locale.Locale == "da-DK" ? expected : section.Label,
+                                new PortalDataService(shell).Translate(section.Label, locale.Locale));
+                            Assert.Equal(section.Label, group.Label);
+                        }
+                        else
+                        {
+                            if (section.Id != "developer") Assert.Contains(section.Label, locale.Strings.Keys);
+                            if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
+                        }
                         if (link.Path is "studio" or "community" or "laboratory")
                         {
                             using var http = new HttpClient();
@@ -52,6 +63,8 @@ public sealed partial class ContentPipelineTests
             }
             Assert.Contains(section.Landing, paths);
         }
+        Assert.Equal("community", PortalNavigation.Resolve("studio?incident=DE-1940-001")?.Section.Id);
+        Assert.Equal("laboratory", PortalNavigation.Resolve("laboratory/council/4211/first")?.Section.Id);
         Assert.Equal("government", PortalNavigation.Resolve("history/what-if")?.Section.Id);
         Assert.Null(PortalNavigation.Resolve("government/unknown"));
         Assert.Null(PortalNavigation.Resolve("government/cases/id/extra"));

@@ -1,6 +1,6 @@
 # Territorial Registry
 
-Open **Historical records → Territorial Registry** in the local portal. Select an area on the map or in the paginated list. The selection identifies a registered country module, a community proposal or an unrepresented area. Disputed or uncertain geography is marked separately. The country directory remains available when a publication predates the registry.
+Open **History → Territorial Registry** in the local portal. Select an area on the map or in the paginated list. The selection identifies a registered country module, a community proposal or an unrepresented area. Disputed or uncertain geography is marked separately. The country directory remains available when a publication predates the registry.
 
 The optional region and date controls produce shareable links. For example, `registry?area=DEU&region=Europe&at=1949-05-23` opens Germany with the documented Bonn incident. The next day shows the documented Federal Republic arrangement. A date or year limits location markers to that day or year and queries the selected country's historical arrangements. Use `-0600` for a BCE year. The modern reference map remains visible while you browse dates. The incident record provides the historical source and links to related incidents.
 

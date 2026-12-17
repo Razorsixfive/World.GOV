@@ -88,3 +88,7 @@ The Revision 4.13 rehearsal records the exact pins and fixed-time comparison wit
 4. **Resume.** The maintainer confirms the intended source and state SHAs, approves any live action and checks that the successful Pages artifact and public manifest reflect the intended state revision.
 
 References: [manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions), [Git reference updates](https://docs.github.com/en/rest/git/refs?apiVersion=2026-03-10), [Git trees](https://docs.github.com/en/rest/git/trees?apiVersion=2026-03-10), [reusable workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations).
+
+## Matched release recovery
+
+Retain the complete previous shell, 404 fallback, data, manifest and compressed variants with their checksums. Restore to a new directory and compare every file. Rehearse the reader and deep links there. A site rollback never authorizes replacing newer canonical state. See the [release gates](specifications/revision-6.22-implementation.md).

@@ -1,6 +1,7 @@
 const key = "worldgov.studio.v1";
 export function focus(id) { document.getElementById(id)?.focus(); }
 export function save(text) { localStorage.setItem(key, text); }
+export function occupied() { return localStorage.getItem(key) !== null; }
 export function clear() { localStorage.removeItem(key); }
 export function restore() {
     const text = localStorage.getItem(key);

@@ -18,15 +18,25 @@
 }
 else if (!Loading && index != null)
 {
+<ProgressSteps Labels='@([T("Contribution"), T("Content and evidence"), T("Review and export")])'
+               Current="@(draft == null ? 0 : preview == null ? 1 : 2)" />
+@if (dirty)
+{
+    <NavigationLock OnBeforeInternalNavigation="ConfirmExit" ConfirmExternalNavigation="true" />
+}
 <div class="studio">
     <section class="panel">
     @if (draft == null)
     {
         <h2>@T("Start a contribution")</h2>
-        <label for="kind">@T("What would you like to do?")</label>
-        <select id="kind" @bind="kind">
-            @foreach (var pair in StudioDraft.Categories) { <option value="@pair.Key">@T(pair.Value)</option> }
-        </select>
+        <fieldset id="kind" tabindex="-1" class="intent-grid">
+            <legend>@T("What would you like to do?")</legend>
+            @foreach (var pair in StudioDraft.Categories)
+            {
+                <label><input type="radio" name="intent" value="@pair.Key" checked="@(kind == pair.Key)"
+                              @onchange="() => kind = pair.Key" /> @T(pair.Value)</label>
+            }
+        </fieldset>
         <label for="country">@T("Country responsible for the record")</label>
         <select id="country" @bind="country">
             @foreach (var c in index.Countries) { <option value="@c">@CountryName(c)</option> }
@@ -37,8 +47,10 @@ else if (!Loading && index != null)
             <button id="restore" class="button-secondary" @onclick='() => Run("restore")'>@T("Restore saved draft")</button>
             <button class="button-secondary" @onclick='() => Run("clear")'>@T("Clear saved draft")</button>
         </div>
+        <details><summary>@T("Import a draft")</summary>
         <label for="import">@T("Open a Studio draft or proposal (JSON, up to 32 KiB)")</label>
         <InputFile id="import" OnChange="Import" accept=".json" />
+        </details>
     }
     else
     {
@@ -61,9 +73,30 @@ else if (!Loading && index != null)
                 var key = f.Key;
                 var error = errors.GetValueOrDefault(key);
                 var hint = error == null ? null : key + "-error";
+                @if (key == "code")
+                {
+                    <details open="@(error != null)">
+                        <summary>@T("Provisional identifier") · @draft.Id</summary>
+                        <p>@T("Generated from your entries. An editor will check availability. You may adjust it before saving.")</p>
+                        <label for="code">@T(f.Label)</label>
+                        <input id="code" maxlength="@f.Limit" aria-describedby="@hint" aria-invalid="@(error != null ? "true" : "false")"
+                               value="@draft[key]" @oninput="e => Set(key, e)" />
+                        @if (error != null) { <div id="@hint" class="errors">@T(error)</div> }
+                    </details>
+                    continue;
+                }
+                @if (key == "source") { <h3>@T("Supporting evidence")</h3> }
                 <label for="@key">@T(f.Label) @(f.Optional ? T("(optional)") : "")</label>
                 @if (draft.Options(key) is { } choices)
                 {
+                    @if (choices.Skip(8).Any())
+                    {
+                        <label>@T("Find by title or identifier")
+                            <input type="search" value="@search.GetValueOrDefault(key)" @oninput="e => search[key] = e.Value?.ToString() ?? string.Empty" />
+                        </label>
+                        var query = search.GetValueOrDefault(key, "").Trim();
+                        choices = choices.Where(c => c.Id == draft[key] || c.Title.Contains(query, StringComparison.OrdinalIgnoreCase));
+                    }
                     <select id="@key" value="@draft[key]" aria-describedby="@hint" aria-invalid="@(error != null ? "true" : "false")" required="@(!f.Optional)" @onchange="e => Set(key, e)">
                         <option value="">@T("Choose an option")</option>
                         @foreach (var item in choices) { <option value="@item.Id">@T(item.Title)</option> }
@@ -83,24 +116,45 @@ else if (!Loading && index != null)
                     <input id="@key" maxlength="@f.Limit" required="@(!f.Optional)" aria-invalid="@(error != null ? "true" : "false")" aria-describedby="@hint" value="@draft[key]" @oninput="e => Set(key, e)" />
                 }
                 @if (error != null) { <div id="@hint" class="errors">@T(error)</div> }
-                @if (key == "code" && draft["code"].Length > 0) { <small>ID · @draft.Id</small> }
             }
             <div class="actions">
                 <button class="button-primary" id="review" @onclick="Review">@T("Check and preview")</button>
                 <button class="button-secondary" id="save" @onclick='() => Run("save")'>@T("Save in this browser")</button>
                 <button class="button-secondary" @onclick='() => Run("download")'>@T("Download draft")</button>
-                <button class="button-secondary" @onclick="Cancel">@T("Discard unsaved edits")</button>
+                <button class="button-secondary" @onclick="Discard">@T("Discard unsaved edits")</button>
             </div>
         }
         else
         {
             <h3 tabindex="-1" @ref="summary">@T("Proposal preview · Browser checks passed")</h3>
+            @if (draft.Kind == "correction")
+            {
+                <div class="change-review">
+                    <div><h4>@T("Claim quoted for review")</h4><blockquote>@draft["claim"]</blockquote></div>
+                    <div><h4>@T("Suggested correction")</h4><p>@draft["summary"]</p></div>
+                </div>
+            }
+            else if (draft.Kind == "translation" && draft.Target is { } original)
+            {
+                <div class="change-review">
+                    <div><h4>@T("Published English title")</h4><p lang="en">@original.Title</p></div>
+                    <div><h4>@T("Danish title")</h4><p lang="da">@draft["text"]</p></div>
+                </div>
+            }
             <dl>
                 @foreach (var f in draft.Fields().Where(f => draft[f.Key].Length > 0))
                 {
                     var value = draft[f.Key];
                     var choice = draft.Options(f.Key)?.FirstOrDefault(c => c.Id == value);
-                    <dt>@T(f.Label)</dt><dd>@(choice == null ? value : T(choice.Title))</dd>
+                    <dt>@T(f.Label)</dt>
+                    <dd>
+                        @if (baseline?.TryGetValue(f.Key, out var before) == true && before != value)
+                        {
+                            <span>@T("Previous draft") · <del>@before</del></span><br />
+                            <strong>@T("Proposed value") · </strong>
+                        }
+                        @(choice == null ? value : T(choice.Title))
+                    </dd>
                 }
             </dl>
             <details><summary>@T("View structured JSON")</summary><pre>@preview</pre></details>
@@ -178,8 +232,23 @@ else if (!Loading && index != null)
         focus = null;
     }
 
+    private readonly Dictionary<string, string> search = new();
+    private bool automatic, dirty;
+    private Dictionary<string, string>? baseline;
+
+    private async Task ConfirmExit(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
+    {
+        if (dirty && !await JS.InvokeAsync<bool>("confirm", T("Discard unsaved edits"))) context.PreventNavigation();
+    }
+
+    private async Task Discard()
+    {
+        if (!dirty || await JS.InvokeAsync<bool>("confirm", T("Discard unsaved edits"))) Cancel();
+    }
+
     private void Create()
     {
+        automatic = true;
         draft = new(index!, country, kind);
         if (draft.Fields().Any(f => f.Key == "target") && index!.Incidents.Any(i => i.Id == Incident && i.Country == country))
             draft.Values["target"] = Incident!;
@@ -187,12 +256,19 @@ else if (!Loading && index != null)
     }
 
     private void Edit() { errors.Clear(); preview = null; message = ""; focus = "heading"; }
-    private void Cancel() { draft = null; Edit(); focus = "kind"; }
+    private void Cancel() { baseline = null; search.Clear(); automatic = dirty = false; draft = null; Edit(); focus = "kind"; }
     private void Set(string key, ChangeEventArgs e)
     {
         draft!.Values[key] = e.Value?.ToString() ?? "";
         if (key == "target") draft.Values.Remove("to");
         if (key == "report" && draft.Recognized != null) { draft.Values.Remove("code"); errors.Remove("code"); }
+        dirty = true;
+        if (key == "code") automatic = false;
+        if (automatic && draft.Fields().Any(f => f.Key == "code"))
+        {
+            draft.Values["code"] = draft.SuggestCode();
+            errors.Remove("code");
+        }
         errors.Remove(key);
         message = "";
     }
@@ -215,7 +291,7 @@ else if (!Loading && index != null)
         if (next == "summary") await summary.FocusAsync();
         if (next == "kind") await Focus("kind");
     }
-    private async Task<IJSObjectReference> Module() => module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/studio.js");
+    private async Task<IJSObjectReference> Module() => module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/studio.js?v=6.22");
     private async Task Focus(string key) => await (await Module()).InvokeVoidAsync("focus", key);
     private async Task Run(string action)
     {
@@ -226,12 +302,25 @@ else if (!Loading && index != null)
             {
                 case "restore":
                     draft = StudioDraft.Decode(index!, Encoding.UTF8.GetBytes(await js.InvokeAsync<string>("restore")));
+                    baseline = new(draft.Values);
+                    automatic = draft["code"].Length == 0;
                     Edit();
                     break;
-                case "clear": await js.InvokeVoidAsync("clear"); message = "Saved draft cleared."; break;
-                case "save": await js.InvokeVoidAsync("save", draft!.Encode(false)); message = "Draft saved locally."; break;
+                case "clear":
+                    if (!await JS.InvokeAsync<bool>("confirm", T("Clear saved draft"))) return;
+                    await js.InvokeVoidAsync("clear"); message = "Saved draft cleared."; break;
+                case "save":
+                    if (await js.InvokeAsync<bool>("occupied") && !await JS.InvokeAsync<bool>("confirm", T("Replace the saved draft on this device?"))) return;
+                    await js.InvokeVoidAsync("save", draft!.Encode(false));
+                    automatic = draft["code"].Length == 0;
+                    dirty = false;
+                    message = "Draft saved locally."; break;
                 case "copy": await js.InvokeVoidAsync("copy", preview); message = "Proposal copied."; break;
-                case "download": await js.InvokeVoidAsync("download", preview ?? draft!.Encode(false), preview != null); message = "Download requested."; break;
+                case "download":
+                    await js.InvokeVoidAsync("download", preview ?? draft!.Encode(false), preview != null);
+                    automatic = draft!["code"].Length == 0;
+                    dirty = false;
+                    message = "Download requested."; break;
             }
         }
         catch (JSException) { message = "Browser access failed. Keep this page open and use a file or the JSON preview."; }
@@ -250,6 +339,8 @@ else if (!Loading && index != null)
             using var buffer = new MemoryStream();
             await file.CopyToAsync(buffer);
             draft = StudioDraft.Decode(index!, buffer.ToArray());
+            baseline = new(draft.Values);
+            automatic = draft["code"].Length == 0;
             Edit();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JSException) { message = StudioDraft.Invalid; }

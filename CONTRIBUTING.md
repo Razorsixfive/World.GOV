@@ -72,3 +72,7 @@ For an optional local drafting walkthrough, use the synthetic seed 4202 fixture 
 ## Cross-repository changes
 
 Follow [the ecosystem guide](docs/architecture/ADR-053-ecosystem.md). Send editorial proposals to the owner selected by the trusted catalog. Keep independent satire and developer drafts separate from historical corrections. Preserve the exported bytes and publication ID. A changed base requires fresh inspection. Participation and recognition are optional. Keep evidence of consent and account verification private. Route technical issues through [security guidance](SECURITY.md).
+
+## Draft a contribution
+
+Choose Community → Content Studio. Select an intent and country, supply the evidence, then check the preview and download the proposal. [Draft privacy and review](docs/content-studio.md) apply even to small corrections.

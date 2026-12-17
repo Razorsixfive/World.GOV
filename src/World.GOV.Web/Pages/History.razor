@@ -75,22 +75,16 @@
 
     private void ApplyScope()
     {
-        VisibleTimeline = Groups.Where(group => group.Any(MatchesTimelineScope)).ToArray();
+        var country = SelectedCountryId;
+        var region = TimelineScope.StartsWith("region:", StringComparison.OrdinalIgnoreCase)
+            ? TimelineScope["region:".Length..] : null;
+        // Reuse the ordered groups for the default scope. Parse a filter once per selection.
+        VisibleTimeline = country != null
+            ? Groups.Where(group => group.Any(entry => entry.Countries.Contains(country, StringComparer.OrdinalIgnoreCase))).ToArray()
+            : region != null
+                ? Groups.Where(group => group.Any(entry => entry.Regions.Contains(region, StringComparer.OrdinalIgnoreCase))).ToArray()
+                : Groups;
         Page = 1;
-    }
-
-    private bool MatchesTimelineScope(PublishedTimelineEntry entry)
-    {
-        if (SelectedCountryId is { } countryId)
-            return entry.Countries.Contains(countryId, StringComparer.OrdinalIgnoreCase);
-
-        if (TimelineScope.StartsWith("region:", StringComparison.OrdinalIgnoreCase))
-        {
-            var selectedRegion = TimelineScope["region:".Length..];
-            return entry.Regions.Contains(selectedRegion, StringComparer.OrdinalIgnoreCase);
-        }
-
-        return true;
     }
 
     protected override async Task LoadAsync(CancellationToken token)

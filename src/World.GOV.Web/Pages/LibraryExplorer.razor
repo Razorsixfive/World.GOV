@@ -62,7 +62,11 @@ else
             <h3>@T("History, implementation and evidence")</h3>
             @foreach (var a in Library.Achievements.Where(a => pattern.AchievementIds.Contains(a.Id)))
             {
-                @Link(a.Id, Reports[a.ReportId].Title)
+                var report = Reports[a.ReportId];
+                <div class="catalog-entry">
+                    <span class="eyebrow">@report.CountryId · @T(report.Kind) · @report.IncidentId</span>
+                    @Link(a.Id, report.Title)
+                </div>
             }
             @if (pattern.Dependencies.Count > 0)
             {
@@ -93,12 +97,19 @@ else
             <p>@T("Selected historical achievements with optional fictional reviews. Entries are unranked.")</p>
             @foreach (var a in Library.Achievements)
             {
-                @Link(a.Id, Reports[a.ReportId].Title)
+                var report = Reports[a.ReportId];
+                <div class="catalog-entry">
+                    <span class="eyebrow">@report.CountryId · @T(report.Kind) · @report.IncidentId</span>
+                    @Link(a.Id, report.Title)
+                </div>
             }
             <h2>@T("Constructive patterns")</h2>
             @foreach (var p in Library.Patterns)
             {
-                @Link(p.Id, p.Title)
+                <div class="catalog-entry">
+                    @Link(p.Id, p.Title)
+                    <p lang="en">@p.Problem</p>
+                </div>
             }
         </section>
     }

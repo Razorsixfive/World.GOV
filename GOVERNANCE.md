@@ -13,3 +13,7 @@ Keep maintenance sustainable: small independent entries, no mandatory content ca
 The [fictional constitution](government/constitution/README.md) appoints Razorsixfive as the global World.GOV Supreme Dictator and recognizes the constitutional right to fork. Its agencies, ratings, decrees and political terminology are satire. They do not replace the real contributor procedures above, the Code of Conduct, MIT licensing, repository security or historical sovereignty. Maintainers retain the actual ability to disable all automation. Real bug reports and contributor interactions must never be administratively closed by the fictional case engine.
 
 Release decisions follow the verified build, canonical compatibility and Pages checks in the [stabilization report](docs/stabilization.md). Changes to hosted configuration, tags and releases remain maintainer operations.
+
+## Release review
+
+The release owner must record source selection, approval, clean CI, recovery rehearsal and deployment observations separately. Editorial approval, research admission, public profiles and reward issuance each require their own decision. See the [open register](docs/specifications/revision-6-tracker.md#622-obligation-review).

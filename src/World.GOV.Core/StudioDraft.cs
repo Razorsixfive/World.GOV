@@ -50,6 +50,46 @@ public sealed class StudioDraft(StudioIndex index, string country, string kind)
         "postmortem" => $"{country}-PM-", "achievement" => "ACH-", "pattern" => "CDP-",
         "satire" => $"SAT-{country}-", "developer" => $"DEV-{country}-", _ => ""
     };
+    private IEnumerable<string> ExistingIds() => index.Reserved.Concat(index.Incidents.Select(i => i.Id))
+        .Concat(index.Sources.Select(s => s.Id)).Concat(index.Achievements.Select(a => a.Id));
+
+    // Suggest only for a new draft. The publication cannot reserve a number across browsers.
+    public string SuggestCode()
+    {
+        if (Prefix.Length == 0 || Recognized != null) return "";
+        var prefix = Prefix;
+        if (kind == "incident" && (!Regex.IsMatch(this["year"], @"\A[0-9]{4}\z") || this["year"] == "0000")) return "";
+        var keys = kind switch
+        {
+            "relationship" => new[] { "target", "to", "type", "year" },
+            "satire" or "developer" => ["target", "text"],
+            "achievement" => ["report"],
+            "source" => ["title", "url"],
+            "postmortem" => ["target", "title"],
+            _ => ["title"]
+        };
+        var parts = keys.Select(k => this[k].Trim()).ToArray();
+        if (parts.All(string.IsNullOrEmpty)) return "";
+        var used = ExistingIds().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (kind == "incident")
+        {
+            for (var n = 1; n <= 999; n++)
+            {
+                var number = n.ToString("D3", CultureInfo.InvariantCulture);
+                if (!used.Contains(prefix + number)) return number;
+            }
+            return "";
+        }
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(parts);
+        var stem = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..12];
+        for (var n = 0; n <= used.Count; n++)
+        {
+            var code = n == 0 ? stem : stem + "-" + n.ToString(CultureInfo.InvariantCulture);
+            if (!used.Contains(prefix + code)) return code;
+        }
+        return "";
+    }
+
     public IEnumerable<StudioField> Fields()
     {
         if (kind is "correction" or "relationship" or "translation" or "satire" or "developer" or "postmortem")
@@ -135,8 +175,7 @@ public sealed class StudioDraft(StudioIndex index, string country, string kind)
                 errors[key] = "Use a year from 0001 to 9999.";
             else if (key == "url" && !PublicUrl(value)) errors[key] = "Use an absolute HTTPS link without credentials.";
         }
-        if (Prefix != "" && Recognized == null && index.Reserved.Concat(index.Incidents.Select(i => i.Id)).Concat(index.Sources.Select(s => s.Id))
-            .Concat(index.Achievements.Select(a => a.Id)).Contains(Id, StringComparer.OrdinalIgnoreCase))
+        if (Prefix != "" && Recognized == null && ExistingIds().Contains(Id, StringComparer.OrdinalIgnoreCase))
             errors["code"] = "This ID already exists. Choose another.";
         return errors;
     }

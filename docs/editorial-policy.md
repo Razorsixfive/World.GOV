@@ -60,3 +60,7 @@ A contributor may separately propose **one** interpretation for an exact v2 inci
 Replace the example target with the actual reviewed ID. Use `DEV-DE-QUEUE`, kind `developer` and e.g. form `metaphor` for a separate English engineering analogy. Omit translations there. A developer commit or diagnostic is interpretive prose only. No interpretation can declare evidence, change the source registry or activate government behavior.
 
 The historical editor reviews the evidence and the locale reviewer checks translated passages. A satire editor or technical reviewer evaluates each interpretation separately for accuracy of the reference, tone, attribution and rights. Record the decision, reasons, exact draft version, reviewed base and ID in review history. A provenance label is untrusted. Only the maintainer assembles accepted records into the target file's optional `interpretations` array. Preserve every other accepted entry. Recheck the assembled file against the same base and compare by ID before admission. Do not copy proposals into a live catalog or silently split a combined record. See [pack guidance](development.md#independent-incident-packs).
+
+## Studio intake
+
+Treat proposed IDs and ownership as hints. Verify the publication, selected catalog and current availability. Preserve existing record IDs and original source titles. A duplicate proposal needs an editorial decision before admission.

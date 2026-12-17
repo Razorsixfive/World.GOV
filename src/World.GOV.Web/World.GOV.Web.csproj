@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="CommunityDigest" Value="$(CommunityDigest)" Condition="'$(CommunityDigest)' != ''" />
+    <EmbeddedResource Include="Services/Portal.en-US.json" LogicalName="portal.en" WithCulture="false" />
+    <EmbeddedResource Include="Services/Portal.da-DK.json" LogicalName="portal.da" WithCulture="false" />
     <EmbeddedResource Include="Services/Studio.da-DK.json" LogicalName="studio.da" WithCulture="false" />
     <EmbeddedResource Include="Services/Research.da-DK.json" LogicalName="research.da" WithCulture="false" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />

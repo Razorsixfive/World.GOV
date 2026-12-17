@@ -23,6 +23,17 @@ else if (Data.Government is not { } government)
 else
 {
     <aside class="notice notice-info government-status"><strong>@T("Fictional government · separate from historical records")</strong><span>@T("Autonomous operations"): @T(government.OperationStatus). @T("Published snapshot"): @Utc(government.GeneratedAt)</span></aside>
+    @if (Section is null && AgencyId is null && CaseId is null && ReportId is null && DocumentId is null)
+    {
+        <nav class="service-grid" aria-label="@T("Government services")">
+            <a href="government/citizen"><strong>@T("Citizen portal")</strong>@T("Fictional building permit")</a>
+            <a href="government/agencies"><strong>@T("Agencies")</strong>@T("Registered operations")</a>
+            @if (Data.HasOperations)
+            {
+                <a href="government/operations"><strong>@T("Operations Center")</strong>@T("Explore administrative cases")</a>
+            }
+        </nav>
+    }
     @if (Data.GovernmentStale)
     {
         <p class="notice notice-warning">@T("These administrative records are older than seven days. No live activity is implied.")</p>

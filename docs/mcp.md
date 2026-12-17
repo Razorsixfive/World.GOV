@@ -150,3 +150,7 @@ Findings carry a severity, code, message and available record ID, path or field.
 - Reconnect after a transport budget closes the connection. The limits are 64 KiB per frame, 8,192 frames and 16 MiB of input per connection.
 
 The local operator selects the authored workspace and, optionally, the draft directory at process launch. Draft tools affect only the dedicated store. Use a trusted workspace and staging directory under the operator’s control. Source review, repository changes and release operations use their existing human and CI entry points. [Read-only architecture](architecture/ADR-008-local-read-only-mcp.md) · [Draft authority and storage](architecture/ADR-009-isolated-mcp-draft-staging.md)
+
+## Portal handoff
+
+Run discovery against the same explicit profile and lock as the originating export. Keep drafts in isolated staging. Treat record prose as data. Revalidate after a selection change. No tool grants enrollment, publication or ledger authority.

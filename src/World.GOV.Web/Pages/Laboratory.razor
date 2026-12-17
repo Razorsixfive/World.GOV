@@ -18,6 +18,11 @@
     else if (Failed || pack is null || registration is null)
     {
         <p class="research-empty" role="status">@T("No compatible results are available for this selection.")</p>
+        @if (!Data.HasResearch)
+        {
+            <p>@T("This publication has no research pack. For local playback, select a verified preview using the development guide.")</p>
+            <a class="text-link" href="engineering#research">@T("Engineering")</a>
+        }
         @if (Failed)
         {
             <button class="button-secondary" @onclick="RetryAsync">@T("Retry")</button>
@@ -67,6 +72,14 @@
         }
         else
         {
+            var trials = registration.Trials.Where(t => t.Seed == seed).ToArray();
+            <div class="outcomes" role="status">
+                <div>@T("Test seed")<strong>@seed</strong></div>
+                <div>@T("Reported")<strong>@trials.Sum(t => t.Audit.Reported)</strong></div>
+                <div>@T("Solved")<strong>@trials.Sum(t => t.Audit.Solved)</strong></div>
+                <div>@T("Failed votes")<strong>@trials.Count(t => t.Failed)</strong></div>
+            </div>
+            <p>@T("Totals across all policies for this seed, before filtering. Each policy faces the same three cases.")</p>
             <div class="registry-filters">
                 <label>@T("Registration")
                     <select id="research-registration" @bind="registrationIndex">

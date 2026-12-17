@@ -69,13 +69,21 @@ var filtered = FilteredIncidents();
     {
         var key = (CountryFilter, CategoryFilter, EvidenceFilter, YearFilter, Search, SelectedLocale);
         if (FilterKey == key) return FilterResults;
+        var anyYear = string.IsNullOrWhiteSpace(YearFilter);
+        var anyText = string.IsNullOrWhiteSpace(Search);
+        if (anyYear && anyText && CountryFilter.Length == 0 && CategoryFilter.Length == 0 && EvidenceFilter.Length == 0)
+        {
+            FilterKey = key;
+            CurrentPage = 1;
+            return FilterResults = Rows;
+        }
         var validYear = int.TryParse(YearFilter, out var year);
         FilterResults = Rows.Where(item => (CountryFilter.Length == 0 || item.CountryIds.Contains(CountryFilter, StringComparer.OrdinalIgnoreCase)) &&
             (CategoryFilter.Length == 0 || item.Category == CategoryFilter) &&
             (EvidenceFilter.Length == 0 || item.EvidenceStatus == EvidenceFilter) &&
-            (string.IsNullOrWhiteSpace(YearFilter) || validYear && item.StartYear is int start &&
+            (anyYear || validYear && item.StartYear is int start &&
                 year >= start && year <= (item.EndYear ?? start)) &&
-            (string.IsNullOrWhiteSpace(Search) || MatchesSearch(item))).ToArray();
+            (anyText || MatchesSearch(item))).ToArray();
         FilterKey = key;
         CurrentPage = 1;
         return FilterResults;

@@ -6,17 +6,17 @@
     <p class="eyebrow">World.GOV · .NET 10 · Blazor WebAssembly</p>
     <h1>@T("Engineering")</h1>
     <p>@T("Follow a record from review to publication, then inspect the projects behind each step.")</p>
+    @if (evidence != null && !Loading)
+    {
+        <nav class="service-links" aria-label="@T("Engineering")">
+            <a href="engineering#verification">@E("Build and test verification")</a>
+            <a href="engineering#inventory">@E("Source by language")</a>
+            <a href="engineering#research">@E("Static research selection")</a>
+        </nav>
+    }
     <RelatedPages Paths='@(["laboratory", "studio"])' />
 </header>
 <div class="engineering">
-    <section class="panel">
-        <h2>World.GOV.Experiments · @E("Static research selection")</h2>
-        @if (Data.HasResearch)
-        {
-            <p>@E("Local preview · expected pack") · @ResearchPack.Candidate · SHA-256 <code>@ResearchPack.PreviewDigest</code></p>
-        }
-        else { <p>@E("No research pack selected")</p> }
-    </section>
     <section class="panel">
         <h2>@E("Engineering status")</h2>
         @if (Loading)
@@ -116,11 +116,29 @@
         <a href="@Source("docs/engineering/README.md")">@T("Measurement method and results")</a> ·
         <a href="@Source("docs/engineering/original-inventory.cs.txt")">@E("Original project inventory")</a>
     </section>
+    <section id="research" class="panel">
+        <h2>World.GOV.Experiments · @E("Static research selection")</h2>
+        @if (Data.HasResearch)
+        {
+            <details><summary>@E("Local preview · expected pack") · @ResearchPack.Candidate</summary>
+                SHA-256 <code>@ResearchPack.PreviewDigest</code></details>
+        }
+        else { <p>@E("No research pack selected")</p> }
+        <a class="text-link" href="@Source("docs/development.md")">@T("Local preview guide")</a>
+    </section>
     @if (evidence is { } data && !Loading)
     {
-        <section class="panel">
+        <section id="verification" class="panel">
             <h2>@E("Build and test verification")</h2>
-            @if (data.Attempt is null) { <p>@E("Pending verification")</p> }
+            @if (data.Attempt is null)
+            {
+                <p>@T("This export contains inventory only. To include local test results, run verification and start the portal with receipts enabled.")</p>
+                <a class="text-link" href="@Source("docs/engineering/README.md")">@T("Measurement method and results")</a>
+            }
+            else if (data.Attempt.Source != data.Source)
+            {
+                <p class="notice notice-warning">@T("The latest run measured a different checkout. Verify this source before comparing coverage.")</p>
+            }
             @foreach (var run in new[] { data.Attempt, data.Previous }.OfType<RunEvidence>())
             {
                 <h3>@run.Source.Revision · @E(run.Channel) · @RunStatus(run)</h3>
@@ -162,7 +180,7 @@
             }
             <p>@T("Tests cover schemas, deterministic replay, isolated drafts and analyzer behavior. Fictional GOV findings cannot turn a failed build into a pass.")</p>
         </section>
-        <section class="panel">
+        <section id="inventory" class="panel">
             <h2>World.GOV · @data.Projects.Length @E("projects")</h2>
             @{ var totalLines = data.Languages.Sum(l => l.Total); }
             <h3>@E("Source by language") · @Number(totalLines) @E("Lines")</h3>

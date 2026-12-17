@@ -11,9 +11,21 @@ World.GOV is a history site and a fictional government written in C#. Follow a c
 
 **[Visit World.GOV](https://razorsixfive.github.io/World.GOV/) · [Take the four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Browse countries](https://razorsixfive.github.io/World.GOV/countries)**
 
-This guide describes the repository through [Revision 6.21](docs/specifications/revision-6.21-implementation.md). The live site can lag behind the source. The badges link to workflow results for main.
+The [Revision 6.22 review](docs/specifications/revision-6.22-implementation.md) describes the local candidate and outstanding release gates. The live site can lag behind the source. The badges link to workflow results for main.
 
 The [ecosystem guide](docs/architecture/ADR-053-ecosystem.md) connects Studio, editorial locks, the Community Hub, fictional reports and the Laboratory. Visit /laboratory locally for recorded trials when selected. The ordinary site works with neither sibling installed.
+
+## Where to start
+
+Choose **History** for sourced records and **Government** for satire. In **Community**, open [Content Studio](docs/content-studio.md) to draft a correction without a public profile. Save locally, check the evidence and download a proposal for human review. Public enrollment and reward issuance remain closed.
+
+**Developer** opens Engineering. Check the source identity before comparing test results, coverage or browser checks. Run the [local verification workflow](docs/engineering/README.md) to measure your checkout. **Laboratory** compares the administration's claims with an independent audit. Its ordinary empty selection is intentional.
+
+| Repository | Responsibility | How to use it |
+|---|---|---|
+| World.GOV | .NET 10 simulation, reference catalog, CLI, MCP, SDK, validator and static Blazor portal | Build and test here with no optional checkout |
+| World.GOV.Content | Independent German editorial candidate | [Validate an explicit selection](docs/development.md#ecosystem-rehearsal) against reviewed pins |
+| World.GOV.Experiments | Private CPU studies and compact research results | [Rehearse playback](docs/development.md#ecosystem-rehearsal) with the selected JSON. Python stays offline |
 
 ## Explore the portal
 
@@ -26,7 +38,7 @@ The [ecosystem guide](docs/architecture/ADR-053-ecosystem.md) connects Studio, e
 | [Government Bug Tracker](https://razorsixfive.github.io/World.GOV/government/bugs) | See how a closed case can stay unsolved. Inspect the [fictional register](docs/fictional-register.md) and its reports. |
 | [Engineering Portal](https://razorsixfive.github.io/World.GOV/engineering) | Inspect project dependencies, selected content, build evidence and the scope of each measurement. |
 
-![Local demonstration of the executive office, seven fictional agencies and four cases](docs/images/government-overview.jpg)
+![Local Content Studio with contribution choices, progress and draft privacy guidance](docs/images/studio-622.jpg)
 
 ### How the government runs itself
 

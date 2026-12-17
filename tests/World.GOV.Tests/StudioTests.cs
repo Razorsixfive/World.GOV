@@ -28,6 +28,26 @@ public class StudioTests
     }
 
     [Fact]
+    public void SuggestionsRespectPublishedIdsUnicodeAndExhaustion()
+    {
+        var item = Example("incident");
+        item.Values["year"] = "1990";
+        Assert.Equal("002", item.SuggestCode());
+        var full = Index with { Reserved = Enumerable.Range(1, 999).Select(n => $"DE-1940-{n:D3}").ToArray() };
+        Assert.Empty(Example("incident", full).SuggestCode());
+        var source = Example("source");
+        source.Values["title"] = "Øresund · 日本";
+        source.Values["code"] = source.SuggestCode();
+        var copy = StudioDraft.Decode(Index, Encoding.UTF8.GetBytes(source.Encode(true)));
+        Assert.Equal(source.Id, copy.Id);
+        Assert.Equal(source["code"], copy.SuggestCode());
+        var collision = Example("source", Index with { Reserved = [source.Id] });
+        collision.Values["title"] = source["title"];
+        Assert.Equal(source["code"] + "-1", collision.SuggestCode());
+        Assert.Empty(Example("correction").SuggestCode());
+    }
+
+    [Fact]
     public void GuidedFormsRoundTripAndDoNotIncludeUnrelatedContent()
     {
         Assert.Equal(11, StudioDraft.Categories.Count);

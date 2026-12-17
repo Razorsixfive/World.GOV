@@ -17,6 +17,7 @@ else if (Current is not null)
             <a href="@($"start?step={i + 1}")" aria-current="@(i == Index ? "step" : null)" class="@(i == Index ? "current" : "")"><span>@(i + 1)</span>@Entries[i].Date.StartYear?.ToString("D4")</a>
         }
     </nav>
+    <progress class="chapter-progress" aria-label="@T("Tour chapters")" value="@(Index + 1)" max="@Entries.Count"></progress>
     <article class="panel journey-card" aria-live="polite">
         <p class="eyebrow">@T("CHAPTER") @(Index + 1) @T("OF") @Entries.Count · @Current.Date</p>
         <h2>@IncidentLocalization.Title(Current, SelectedLocale)</h2>

@@ -1,10 +1,10 @@
 # Content Studio
 
-Open **Historical records → Content Studio** at `/studio` or follow the link beside an incident. The site language selector switches the guidance between English and Danish. A proposal remains local until you choose to share it.
+Open **Community → Content Studio** at `/studio` or follow the link beside an incident. The site language selector switches the guidance between English and Danish. A proposal remains local until you choose to share it.
 
 ## Your first draft
 
-1. Choose **Register a source**, choose its country and create a draft. Give the proposed ID a short unused ending. The Studio supplies the registry prefix. Copy the work's original title and public HTTPS address. Add the publisher and exact page or supporting passage if known. Check existing titles before proposing another entry.
+1. Choose **Register a source**, choose its country and create a draft. The Studio derives a provisional ID while you type. Open **Provisional identifier** to adjust it. Saving or downloading fixes the suggestion. Restoring a draft preserves its ID. A simultaneous proposal may still use the same ID. Recheck availability at intake. Copy the work's original title and public HTTPS address. Add the publisher and exact page or supporting passage if known. Check existing titles before proposing another entry.
 2. Select **Check and preview**. Use the error links to reach incomplete fields. Compare the preview against the work. Browser checks can catch a duplicate ID but cannot establish support for a claim or verify a link.
 3. Download the proposal or copy it. Give the JSON to the appropriate maintainer for independent review. The file is never automatically uploaded. For a small engine-owned correction you can also expand the GitHub option, review the disclosure and explicitly open the public form. Inspect its fields before submitting. URL parameters may remain in history. If prefill is unavailable, use the downloaded file.
 4. To work on an incident, follow its Studio link. Read the original in another tab, then choose the contribution type. For example, a title translation changes only the proposed Danish title. A historical correction needs the exact claim, a supporting passage and the registered source. Explain disputed, uncertain or interpretive evidence. Register missing sources separately and wait for admission before citing them. Fiction and technical analogies never substantiate a claim.

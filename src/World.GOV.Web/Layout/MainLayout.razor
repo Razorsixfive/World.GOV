@@ -19,6 +19,12 @@
         <NavLink href="" Match="NavLinkMatch.All">@T("Overview")</NavLink>
         @foreach (var section in PortalNavigation.Sections)
         {
+            @if (section.Groups is [{ Links.Length: 1 }])
+            {
+                <a class="@(Current?.Section == section ? "active" : null)" href="@section.Landing"
+                   aria-current="@(Current?.Section == section ? "page" : null)" @onclick="CloseNavigation">@SectionLabel(section)</a>
+                continue;
+            }
             var expanded = OpenNavigation == section.Id;
             var technical = section.Id == "developer";
             <div class="nav-group">

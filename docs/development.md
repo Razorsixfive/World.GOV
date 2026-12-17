@@ -355,3 +355,7 @@ dotnet examples/HistoryClient/bin/Release/net10.0/HistoryClient.dll read .artifa
 ~~~
 
 Build examples/HistoryClient in Release first. The reader verifies the API and never learns from research records. For Studio, use the publication ID from this exact manifest and append development, plan, lock, source and descriptor in that order to [submission inspect](community-submissions.md). Preserve original bytes. Refresh [MCP](mcp.md) selection and revalidate staged changes after any base drift. A duplicate URL requires a human decision. No draft can self-approve. Follow [ADR 053](architecture/ADR-053-ecosystem.md) for custody and withdrawal.
+
+## Portal review
+
+Use the Pages rehearsal and the browser command above with WORLDGOV_BROWSER_AUDIT=1 for the populated archive. Pass a third argument to Test-InstitutionalPortal.mjs for private screenshots. Use WORLDGOV_BROWSER_AUDIT=selected for the optional Studio, Community, Laboratory and Engineering views. Clear the variable before running the full suite. Keep the audit separate from the interaction tests. The [route inventory](specifications/revision-6.22-inventory.md) records the starting point.

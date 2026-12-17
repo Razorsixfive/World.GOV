@@ -1,0 +1,13 @@
+<ol class="progress-steps">
+    @for (var i = 0; i < Labels.Length; i++)
+    {
+        <li aria-current="@(i == Current ? "step" : null)" class="@(i < Current ? "completed" : null)">
+            <span>@(i < Current ? "✓" : (i + 1).ToString())</span> @Labels[i]
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public string[] Labels { get; set; } = [];
+    [Parameter, EditorRequired] public int Current { get; set; }
+}

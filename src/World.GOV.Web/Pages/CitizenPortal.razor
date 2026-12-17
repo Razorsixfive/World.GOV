@@ -17,7 +17,18 @@
     <section class="panel">
         <p class="eyebrow">BPA · @CitizenSession.Reference</p>
         <h2>@T("Fictional building permit")</h2>
-        <div role="status" aria-atomic="true" tabindex="-1" @ref="Status" class="notice notice-info">
+        @{
+            var phase = desk.Stage switch
+            {
+                CitizenStage.Ready => 0,
+                CitizenStage.Missing or CitizenStage.Deferred or CitizenStage.Extended or CitizenStage.Exhausted => 1,
+                CitizenStage.Referred or CitizenStage.Paid or CitizenStage.Refused or CitizenStage.Complaint => 2,
+                CitizenStage.Approved => 4,
+                _ => 3
+            };
+        }
+        <ProgressSteps Labels='@([T("Application"), T("Certificates"), T("Review"), T("Forms"), T("Approved")])' Current="phase" />
+        <div role="status" aria-atomic="true" tabindex="-1" @ref="Status" class="notice @(desk.Stage is CitizenStage.Refused or CitizenStage.Exhausted ? "notice-warning" : "notice-info")">
             @Result(desk.Stage)
         </div>
         <dl>
@@ -51,7 +62,7 @@
                 @Download(false)
                 <button class="button-secondary" type="button" @onclick="Reset">@T("Reset case")</button>
             </div>
-            <ol>
+            <ol class="case-journal">
                 @foreach (var receipt in desk.Receipts)
                 {
                     <li><strong>@Label(receipt.Action)</strong><br />@Result(receipt.Result)<br />
