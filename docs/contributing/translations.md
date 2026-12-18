@@ -7,7 +7,7 @@ Pick a page or an incident you know well. English is the source text, and missin
 - Public website navigation, filters, instructions, accessibility labels, evidence explanations, and project information: `locales/<locale>.json`.
 - Historical titles, factual summaries, uncertainty notes, relationship labels, and public administrative memos: the incident's existing `translations` object in `countries/<country>/incidents/<id>.json`.
 
-The following always stay in English: **Developer view**, **SATIRICAL IMPLEMENTATION · FICTION**, code and comments, simulated commits, diagnostic messages and severities, build/terminal output, technical status panels, and GOV standards. Brand names, incident IDs, country IDs, JSON property names, source IDs, routes, and filenames stay unchanged. Keep source titles in their original language.
+The following always stay in English: **Developer view**, **SATIRICAL IMPLEMENTATION · FICTION**, code and comments, simulated commits, diagnostic messages and severities, build/terminal output, technical status values, and GOV standards. Brand names, incident IDs, country IDs, JSON property names, source IDs, routes, and filenames stay unchanged. Keep source titles in their original language.
 
 ![Danish public interface with the English-only developer panel](../images/danish-developer-view.jpg)
 
@@ -69,3 +69,11 @@ For an incident with a fictional `satire.archive`, you can also add `translation
 Website code calls `T("English source text")`. Add the identical key and value to `locales/en-US.json` when introducing a new public label. Tests require every literal call to exist in that baseline. Dynamic category/evidence/region keys also belong in the baseline. When English wording changes, update the English key and value. Old community entries are reported as unused warnings and ignored; the new wording falls back to English immediately. Publishing an English change does not require translating or cleaning up every other language first. Contributors can remove or re-review outdated entries later.
 
 CI checks JSON shape, locale filenames, English baseline values, and formatting slots for active translations. Unknown keys are warnings, so check them for typos when contributing. Only active keys count toward coverage. CI cannot verify translation quality or historical accuracy. The About page shows website-string coverage; this does not claim that every incident is translated.
+
+## Website translation workflow in 6.23
+
+Use one file per language, including shell, navigation, build labels, Studio, Community, Laboratory and Engineering. Do not create a feature resource. Use plain text without markup, control overrides or angle brackets. Keep each numbered slot with the same multiplicity. Metadata supplies names and ltr or rtl. Test native language selection, reload, keyboard navigation, partial values, narrow screens and failure states. English supplies missing labels.
+
+On a publication with a Studio index, open Content Studio and expand Website translations. Select an existing language and exact English key, edit the proposed value and download the review file. This is a proposed locale fragment tied to a publication. Do not import it as a historical submission. Compare its publicationId against the current manifest, review the one strings entry, then apply the reviewed change to the matching locale. A new locale starts with the CLI template. The historical title form is separate.
+
+Use get_translation_status with view set to strings for paged MCP discovery. Stage the exact key with draft_translation and inspect validation before sharing. The [identity decision](../architecture/ADR-055-ecosystem-release.md) explains the separation from history.

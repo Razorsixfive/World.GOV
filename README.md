@@ -66,7 +66,9 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 | **World.GOV.Content** | Independent editorial review copy with a versioned German data candidate. The engine explicitly selects and validates it. The bundled records remain available offline. |
 | **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. Production selection remains empty. |
 
-Neither sibling is required or discovered by directory proximity. Neither has a configured public submission remote in this workspace.
+[World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content) and [World.GOV.Experiments](https://github.com/Razorsixfive/World.GOV.Experiments) are independently versioned repositories. Neither is required or automatically discovered. Keep historical translations inline and all interface text in [one website file per locale](docs/contributing/translations.md). Hosting does not open submissions or approve publication.
+
+Follow the [four local configurations](docs/development.md#ecosystem-rehearsal) and [release checklist](docs/ecosystem-release.md) for immutable pins, independent review, CI, Pages and withdrawal. Both release slots start empty. Roll back with a matched site bundle and retain newer trusted government state. [Revision 6 handoff](docs/specifications/revision-6.23-implementation.md).
 
 - [Core](src/World.GOV.Core) defines domain and publication contracts. [Tooling](src/World.GOV.Tooling) loads JSON, validates references, runs simulations and exports [route-specific static data](docs/architecture/ADR-007-route-specific-static-publication.md).
 - [CLI](src/World.GOV.Cli), [Web](src/World.GOV.Web) and [MCP](src/World.GOV.Mcp) expose different parts of that model. The [static history API](docs/public-api.md) also supports .NET clients. An optional [Roslyn analyzer](src/World.GOV.Analyzers/README.md) issues fictional diagnostics.

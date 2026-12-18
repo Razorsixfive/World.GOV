@@ -34,7 +34,7 @@
     }
     else
     {
-        <p><strong>@T("Local preview · executed and replay verified")</strong> · @pack.Revision · @pack.Attribution</p>
+        <p><strong>@(Data.Manifest?.Research is null ? T("Local preview · executed and replay verified") : T("Recorded research"))</strong> · @pack.Revision · @pack.Attribution</p>
         @if (selected is { } trial)
         {
             var frame = trial.Frames[index];
@@ -169,15 +169,14 @@
     private ResearchTrial? selected;
     private int index, registrationIndex, seed;
     private ResearchRegistration? registration => registrationIndex < 0 ? null : pack?.Registrations[registrationIndex];
-    private string T(string key) => SelectedLocale == "da-DK" && ResearchText.Danish.TryGetValue(key, out var translation)
-        ? translation : key switch
+    private string T(string key) => Data.Translate(key switch
         {
             "random" => "Uniform random", "first" => "First legal", "official" => "Official Q", "revised" => "Service Q",
             "rotation" => "Mixed rotation", "consent" => "Mixed consent", "joint-report" => "Joint reporting",
             "joint-service" => "Joint service", "strategic" => "Strategic rotation", "adversarial" => "Adversarial rotation",
             "council" => "Reference", "expanded" => "With MOTEST", "step-limit" => "Window ended",
-            "council-deadlock" => "Failed vote", _ => Data.Translate(key, SelectedLocale)
-        };
+            "council-deadlock" => "Failed vote", _ => key
+        }, SelectedLocale);
     protected override string RequestKey => $"{EnvironmentId}/{TrialSeed}/{Arm}";
 
     protected override async Task LoadAsync(CancellationToken token)

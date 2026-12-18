@@ -50,8 +50,13 @@ public static class StaticSiteExporter
             stage => ExportCore(catalog, stage, null, null, true, research));
     }
 
+    internal static string ExportReviewed(ContentCatalog catalog, string output, string? state, string? buildStatus,
+        ReviewedPack? editorial, ReviewedPack? study, byte[]? research) =>
+        ContentProfiles.StagePreview(catalog, output, default,
+            stage => ExportCore(catalog, stage, buildStatus, state, true, research, editorial, study));
+
     private static string ExportCore(ContentCatalog catalog, string? outputPath, string? buildStatus,
-        string? governmentStatePath, bool engineering, byte[]? research)
+        string? governmentStatePath, bool engineering, byte[]? research, ReviewedPack? editorial = null, ReviewedPack? study = null)
     {
         if (catalog.IsFixture)
             throw new InvalidOperationException("The standard export refuses synthetic fixture catalogs. Use the isolated content benchmark.");
@@ -72,7 +77,7 @@ public static class StaticSiteExporter
         var state = governmentStatePath is null ? new GovernmentState() :
             new GovernmentStateStore(governmentStatePath, Path.Combine(catalog.RepositoryRoot, "schemas", "government-state-v1.schema.json"), government).Load();
         if (engineering) ContentFixture.RequirePlainDirectories(outputRoot);
-        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus, engineering: engineering, research: research);
+        return WriteExport(catalog, government, state, outputRoot, GetGeneratedAt(), buildStatus, engineering: engineering, research: research, editorial: editorial, study: study);
     }
 
     internal static string ExportFixture(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
@@ -86,7 +91,7 @@ public static class StaticSiteExporter
 
     private static string WriteExport(ContentCatalog catalog, GovernmentCatalog government, GovernmentState state,
         string outputRoot, DateTimeOffset generatedAt, string? buildStatus, Action<double, double>? measureIndexes = null,
-        bool engineering = false, byte[]? research = null)
+        bool engineering = false, byte[]? research = null, ReviewedPack? editorial = null, ReviewedPack? study = null)
     {
         var fixture = catalog.IsFixture;
         var researchPath = Path.Combine(outputRoot, ResearchPack.Dataset);
@@ -158,6 +163,7 @@ public static class StaticSiteExporter
             fixture ? null : GetRepositoryUrl(),
             fixture ? null : Environment.GetEnvironmentVariable("GITHUB_REF_NAME"))
         {
+            Editorial = editorial, Research = study,
             IncidentLocales = orderedIncidents.SelectMany(item => item.Translations.Keys)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToArray()
         };

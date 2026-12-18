@@ -44,6 +44,17 @@ public sealed partial class PortalDataService(HttpClient http)
                 manifest.PublicationId is { } id && !Regex.IsMatch(id, @"\A[0-9a-f]{64}\z"))
                 throw new JsonException("Invalid publication manifest.");
 
+            if (manifest.Editorial is { } editorial && !ValidReview(editorial, "World.GOV.Content") ||
+                manifest.Research is { } study && (!ValidReview(study, "World.GOV.Experiments") ||
+                    !manifest.Datasets.Contains(ResearchPack.Dataset) || study.Sha256 != ResearchPack.PreviewDigest ||
+                    study.Version != ResearchPack.Candidate))
+                throw new JsonException("Invalid selection metadata.");
+
+            static bool ValidReview(ReviewedPack item, string name) =>
+                item.Repository == "Razorsixfive/" + name && Regex.IsMatch(item.Revision ?? "", @"\A[a-f0-9]{40}\z") &&
+                Regex.IsMatch(item.Sha256 ?? "", @"\A[a-f0-9]{64}\z") &&
+                Regex.IsMatch(item.DecisionSha256 ?? "", @"\A[a-f0-9]{64}\z");
+
             // Repository metadata is optional. Only link to the form emitted by the Pages exporter.
             if (manifest.RepositoryUrl is { } repository &&
                 (!Regex.IsMatch(repository, @"\Ahttps://github\.com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+/?\z") ||
@@ -99,28 +110,22 @@ public sealed partial class PortalDataService(HttpClient http)
     private async Task<T> ReadJsonAsync<T>(string path, JsonSerializerOptions options, CancellationToken token) where T : class =>
         await http.GetFromJsonAsync<T>(path, options, token) ?? throw new JsonException($"Missing published data: {path}.");
 
-    // Shell strings evolve independently from the historical pack and its locale lock.
-    private static readonly Dictionary<string, string> PortalEnglish = PortalStrings("portal.en");
-    private static readonly Dictionary<string, string> PortalDanish = PortalStrings("portal.da");
-
-    private static Dictionary<string, string> PortalStrings(string name) =>
-        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(
-            typeof(PortalDataService).Assembly.GetManifestResourceStream(name)!)!;
+    public static CultureInfo CultureFor(string? locale)
+    {
+        try { return CultureInfo.GetCultureInfo(locale ?? "en-US"); }
+        catch (CultureNotFoundException) { return CultureInfo.GetCultureInfo("en-US"); }
+    }
 
     public string Translate(string english, string? locale, params object?[] arguments)
     {
-        if (locale == "da-DK" && english is "Laboratory" or "Recorded trial" && ResearchText.Danish.TryGetValue(english, out var research)) return research;
-        if (locale == "da-DK" && english is "Content Studio" or "Community Hub") return StudioText.Danish[english];
-        if (PortalEnglish.ContainsKey(english))
-            return locale == "da-DK" ? PortalDanish.GetValueOrDefault(english, english) : english;
         var catalog = WebsiteLocales.FirstOrDefault(item => string.Equals(item.Locale, locale, StringComparison.OrdinalIgnoreCase));
         var knownEnglish = WebsiteLocales.FirstOrDefault(item => item.Locale == "en-US")?.Strings.ContainsKey(english) == true;
         var text = knownEnglish && !string.Equals(locale, "en-US", StringComparison.OrdinalIgnoreCase) &&
             catalog?.Strings.TryGetValue(english, out var translated) == true && !string.IsNullOrWhiteSpace(translated)
             ? translated : english;
         if (arguments.Length == 0) return text;
-        try { return string.Format(CultureInfo.InvariantCulture, text, arguments); }
-        catch (FormatException) { return string.Format(CultureInfo.InvariantCulture, english, arguments); }
+        try { return string.Format(CultureFor(locale), text, arguments); }
+        catch (FormatException) { return string.Format(CultureFor(locale), english, arguments); }
     }
 
     public int TranslatedStringCount(WebsiteLocale locale)

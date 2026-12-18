@@ -359,3 +359,9 @@ Build examples/HistoryClient in Release first. The reader verifies the API and n
 ## Portal review
 
 Use the Pages rehearsal and the browser command above with WORLDGOV_BROWSER_AUDIT=1 for the populated archive. Pass a third argument to Test-InstitutionalPortal.mjs for private screenshots. Use WORLDGOV_BROWSER_AUDIT=selected for the optional Studio, Community, Laboratory and Engineering views. Clear the variable before running the full suite. Keep the audit separate from the interaction tests. The [route inventory](specifications/revision-6.22-inventory.md) records the starting point.
+
+## Release integration in 6.23
+
+The mixed checkout example above uses old.lock. For a clean Git LF input tree add --lf to the Python matrix to select the independently checked LF candidate. Never switch profiles to excuse drift. See [ADR 055](architecture/ADR-055-ecosystem-release.md). Run the optional repositories as separate checkouts. On the engine side run the [operator rehearsal](ecosystem-release.md). No state or successful build report is implied when running ecosystem export without options.
+
+On a populated disposable Pages rehearsal set WORLDGOV_BROWSER_CANONICAL_PAGES=1 and WORLDGOV_BROWSER_AUDIT=locales for the full bilingual route sweep and partial French injection. Clear AUDIT for the interactive modes. With a selected preview and Studio index use WORLDGOV_BROWSER_STUDIO=translation to test the one-key proposal, placeholder errors and browser download. Clear these variables after testing.

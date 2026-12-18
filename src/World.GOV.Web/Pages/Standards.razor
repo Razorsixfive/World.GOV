@@ -1,10 +1,10 @@
 @page "/standards"
 @inherits PublicationPage
 
-<div lang="en" dir="ltr">
-<PageTitle>GOV Standards · World.GOV</PageTitle>
+<div>
+<PageTitle>@T("GOV standards") · World.GOV</PageTitle>
 
-<section class="page-intro"><p class="eyebrow">DOMAIN CONTROL REGISTER</p><h1>GOV standards</h1><p>Fictional standards used to describe governance-domain diagnostics. These records never change compiler or CI results.</p></section>
+<section class="page-intro"><p class="eyebrow">@T("DOMAIN CONTROL REGISTER")</p><h1>@T("GOV standards")</h1><p>@T("Fictional standards used to describe governance-domain diagnostics. These records never change compiler or CI results.")</p></section>
 
 @if (Loading || Failed)
 {
@@ -13,25 +13,25 @@
 else
 {
 <div class="standards-layout">
-    <nav class="panel standards-index" aria-label="Standards">
-        <p class="eyebrow">INDEX</p>
+    <nav class="panel standards-index" aria-label="@T("Standards")">
+        <p class="eyebrow">@T("INDEX")</p>
         @foreach (var standard in StandardRows)
         {
             <a class="standard-choice @(Selected == standard ? "active" : "")" href="@($"standards?id={standard.Id}&country={standard.Country}")" aria-current="@(Selected == standard ? "page" : null)"><span>@standard.Id</span><strong>@standard.Title</strong><small>@standard.Country</small></a>
         }
-        @if (StandardRows.Length == 0){<p class="muted">No standards have been published.</p>}
+        @if (StandardRows.Length == 0){<p class="muted">@T("No standards have been published.")</p>}
     </nav>
     <section class="panel standard-detail">
         @if (Selected is null)
         {
-            <p class="eyebrow">GOV STANDARDS</p><h2>Select a standard</h2><p>Standards define the fictional domain rules referenced by incident diagnostics.</p>
+            <p class="eyebrow">@T("GOV standards")</p><h2>@T("Select a standard")</h2><p>@T("Standards define the fictional domain rules referenced by incident diagnostics.")</p>
         }
         else
         {
             <p class="eyebrow">@Selected.Id · @Selected.Country</p><h2>@Selected.Title</h2>
             @if (StandardContent is not null)
             {
-                <div class="standard-content">
+                <div class="standard-content" lang="en" dir="ltr">
                     @foreach (var line in StandardContent.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0))
                     {
                         if (line.StartsWith("# ")) { continue; }
@@ -48,6 +48,8 @@ else
 </div>
 
 @code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
     private StandardIndexEntry? Selected { get; set; }
     private string? StandardContent { get; set; }
     private StandardIndexEntry[] StandardRows = [];

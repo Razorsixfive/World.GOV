@@ -17,14 +17,15 @@
         <noscript>World.GOV needs JavaScript to load the interactive historical record.</noscript>
         <div class="boot-screen" role="status" aria-live="polite">
             <span class="brand-seal" aria-hidden="true">WG</span>
-            <p>Loading the public record…</p>
+            <progress aria-label="World.GOV"></progress>
         </div>
     </div>
     <div id="blazor-error-ui" role="alert">
-        The portal encountered a technical error.
+        <span class="error-message">The portal encountered a technical error.</span>
         <a href="." class="reload">Reload</a>
         <span class="dismiss" aria-label="Dismiss">×</span>
     </div>
+    <script src="js/shell.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 </html>

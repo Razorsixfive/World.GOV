@@ -118,3 +118,7 @@ Review historical verification, benchmark and research aggregates separately. Ad
 The [optional rehearsal](../development.md#ecosystem-rehearsal) records a measured UTC time, whole engine identity, CLI digest, descriptor, plan, lock, registered study inputs, exact compact artifact and per-output inventories. The manifest clock can be deliberately fixed. Use the receipt clock for the execution date. A publication ID alone cannot distinguish two selectors producing identical public records. Preserve both the lock digest and the complete inventory.
 
 The portal distinguishes advertised static research from separately admitted source observations. The latter remain absent until independently reviewed. Do not copy candidate measurements into admission.json. Current sibling inventories and scope are recorded in the [implementation report](../specifications/revision-6.21-implementation.md). CI refuses a preview manifest or remaining research data including compressed variants.
+
+### Revision 6.23
+
+The export manifest supplies signed selection metadata to the same Engineering view as the publication-bound evidence. The browser counts current locale keys directly. Local selections and registered measurements remain separate. A missing review means no reviewed selection. CI and Pages compare the decision SHA, expiry, revocation, lock and exact research bytes against the trusted selection and reject residual variants. A completed delivery still requires a matching Pages receipt. See [release operations](../ecosystem-release.md).

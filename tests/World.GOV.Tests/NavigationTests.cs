@@ -37,27 +37,10 @@ public sealed partial class ContentPipelineTests
                     Assert.Equal(section, PortalNavigation.Resolve(link.Path + "/?q=x#y")?.Section);
                     foreach (var locale in locales)
                     {
-                        if (section.Id is "community" or "laboratory")
-                        {
-                            using var shell = new HttpClient();
-                            var expected = section.Id == "community" ? "Fællesskab" : "Laboratorium";
-                            Assert.Equal(locale.Locale == "da-DK" ? expected : section.Label,
-                                new PortalDataService(shell).Translate(section.Label, locale.Locale));
-                            Assert.Equal(section.Label, group.Label);
-                        }
-                        else
-                        {
-                            if (section.Id != "developer") Assert.Contains(section.Label, locale.Strings.Keys);
-                            if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
-                        }
-                        if (link.Path is "studio" or "community" or "laboratory")
-                        {
-                            using var http = new HttpClient();
-                            Assert.Equal(locale.Locale == "da-DK" ?
-                                (link.Path switch { "studio" => "Indholdsværksted", "laboratory" => "Laboratorium", _ => "Fællesskab" }) : link.Label,
-                                new PortalDataService(http).Translate(link.Label, locale.Locale));
-                        }
-                        else if (!link.English) Assert.Contains(link.Label, locale.Strings.Keys);
+                        Assert.Contains(section.Label, locale.Strings.Keys);
+                        if (group.Label != null) Assert.Contains(group.Label, locale.Strings.Keys);
+                        Assert.Contains(link.Label, locale.Strings.Keys);
+                        Assert.False(link.English);
                     }
                 }
             }

@@ -21,6 +21,15 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            if (command == "ecosystem")
+            {
+                if (args is not ["ecosystem", "export", _] and not ["ecosystem", "export", _, "--government-state", _]
+                    and not ["ecosystem", "export", _, "--build-status", "succeeded"]
+                    and not ["ecosystem", "export", _, "--build-status", "succeeded", "--government-state", _])
+                    throw new ArgumentException("Expected ecosystem export NAME [--build-status succeeded] [--government-state FILE].");
+                Console.WriteLine(EcosystemRelease.Export(root, args[2], ReadOption(args, "--government-state"), ReadOption(args, "--build-status")));
+                return Task.FromResult(0);
+            }
             if (command == "research")
             {
                 if (args is ["research", "validate", var file])
@@ -444,6 +453,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government verify-publication --state PATH --data DIRECTORY [--demonstration]");
         Console.WriteLine("  worldgov government cases list|case show ID|reports list|investigations list|state inspect|payloads list [--state PATH]");
         Console.WriteLine("  worldgov export --government-state PATH --output PATH");
+        Console.WriteLine("  worldgov ecosystem export NAME [--build-status succeeded] [--government-state FILE]");
         Console.WriteLine("  worldgov research validate FILE | research preview FILE NAME [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]]");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");
     }

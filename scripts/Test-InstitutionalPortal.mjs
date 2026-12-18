@@ -74,6 +74,13 @@ const server = http.createServer(async (request, response) => {
     const route = new URL(request.url, "http://localhost").pathname;
     if (!route.startsWith(prefix)) { response.writeHead(404).end(); return; }
     const asset = route.slice(prefix.length);
+    if (asset === "data/locales/index.json" && process.env.WORLDGOV_BROWSER_AUDIT === "locales") {
+        const locales = json("locales/index.json");
+        locales.push({ schemaVersion: 1, locale: "fr-FR", nativeName: "Français", englishName: "French",
+            direction: "ltr", strings: { Laboratory: "Laboratoire" } });
+        response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(locales));
+        return;
+    }
     if (asset === "data/research-v1.json" && fixtureMode === "research-drift") {
         response.writeHead(200, { "Content-Type": "application/json" }).end('{"version":2}');
         return;
@@ -538,6 +545,33 @@ async function check() {
             }
         }
         assert.deepEqual(javascriptErrors, []);
+        return;
+    }
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "translation") {
+        const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-translation-"));
+        try {
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads }, null);
+            await go("studio");
+            await field("#site-language", "da-DK");
+            await waitFor("document.querySelector('.studio details summary')?.textContent === 'Oversættelser af webstedet'");
+            await open(".studio details summary");
+            await field(".studio details label:first-of-type select", "da-DK");
+            await field(".studio details label:nth-of-type(2) select", "Page {0} of {1}");
+            await waitFor("document.querySelector('.studio details textarea')");
+            await field(".studio details textarea", "Side {0}", "input");
+            await waitFor("document.querySelector('.studio details button').disabled");
+            await field(".studio details textarea", "Side {0} af {1}", "input");
+            await waitFor("!document.querySelector('.studio details button').disabled");
+            await dimensions(375, 860);
+            assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            await open(".studio details button");
+            const file = path.join(downloads, "worldgov-proposal.json");
+            for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
+            assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {locale: "da-DK",
+                publicationId: json("manifest.json").publicationId, strings: { "Page {0} of {1}": "Side {0} af {1}" }});
+            assert.deepEqual(javascriptErrors, []);
+            console.log("Website translation draft passed");
+        } finally { await rm(downloads, { recursive: true, force: true }); }
         return;
     }
     if (process.env.WORLDGOV_BROWSER_STUDIO === "1") {
@@ -1539,18 +1573,36 @@ async function check() {
         "government/patterns", "government/constitutions", "government/cases/NO-SUCH-CASE", "not-found"];
     if (process.env.WORLDGOV_BROWSER_AUDIT) {
         const picks = ["", "studio", "community", "laboratory", "engineering", "history/postmortems", "museum", "history/library", "start", "government/citizen", "government", "history", "community#leaderboard"];
-        for (const route of new Set([...picks, ...routes, "government/operations", "government/trace/" + publishedCase.id, "government/status", "government/jobs", "government/gazette", "government/press", "government/sandbox", "history/what-if"])) {
-            const start = Date.now(), index = received.length;
-            await go(route);
-            for (const width of [1280,768,375]) {
-                await dimensions(width, 860);
-                await delay(55);
-                const result = await evaluate(`[document.querySelector("main h1")?.innerText,document.documentElement.scrollWidth,document.querySelectorAll("main a").length,document.querySelectorAll("main select").length]`);
-                console.log(JSON.stringify({route,width,result,elapsed:Date.now()-start,requests:received.length-index}));
-                if (picks.includes(route)) await screenshot((route || "overview").replace(/[/#]/g,"-")+"-"+width);
-                assert.ok(result[1] <= width);
+        const languages = process.env.WORLDGOV_BROWSER_AUDIT === "locales" ? ["fr-FR", "da-DK", "en-US"] : [null];
+        for (const language of languages) {
+            if (language) {
+                await go("laboratory");
+                await field("#site-language", language);
+                await waitFor("document.querySelector('main').lang === " + JSON.stringify(language));
+                if (language === "fr-FR") {
+                    await go("laboratory");
+                    assert.equal(await evaluate("document.querySelector('main h1').innerText"), "Laboratoire");
+                    await go("engineering");
+                    assert.equal(await evaluate("document.querySelector('main h1').innerText"), "Engineering");
+                    assert.match(await evaluate("document.querySelector('main').innerText"), /Français · fr-FR\s+1 \/ /);
+                    continue;
+                }
+            }
+            for (const route of new Set([...picks, ...routes, "government/operations", "government/trace/" + publishedCase.id, "government/status", "government/jobs", "government/gazette", "government/press", "government/sandbox", "history/what-if"])) {
+                const start = Date.now(), index = received.length;
+                await go(route);
+                if (language) assert.equal(await evaluate("document.querySelector('main').lang"), language, route);
+                for (const width of [1280,768,375]) {
+                    await dimensions(width, 860);
+                    await delay(55);
+                    const result = await evaluate(`[document.querySelector("main h1")?.innerText,document.documentElement.scrollWidth,document.querySelectorAll("main a").length,document.querySelectorAll("main select").length]`);
+                    console.log(JSON.stringify({route,language,width,result,elapsed:Date.now()-start,requests:received.length-index}));
+                    if (picks.includes(route)) await screenshot((route || "overview").replace(/[/#]/g,"-")+"-"+width);
+                    assert.ok(result[1] <= width, language + " " + route + " " + width + " " + result);
+                }
             }
         }
+        assert.deepEqual(javascriptErrors, []);
         return;
     }
     const checkWidths = async (route, locale, variant = "") => {

@@ -1,3 +1,7 @@
 docs/specifications/revision-6.3-pack.json text eol=lf
 scripts/rehearsal/* text eol=lf
 scripts/*.sh text eol=lf
+release/*.json text eol=lf
+release/*.lock text eol=lf
+release/*.pub text eol=lf
+release/*.sig binary

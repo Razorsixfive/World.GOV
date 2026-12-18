@@ -45,6 +45,15 @@ public sealed partial class DraftCatalog
         // The override is pinned separately. Retain the trusted manifest bytes used to constrain it too.
         if (Profile?.Manifest is not null) scope.ReadText(Path.Combine(root, "countries/germany/country.json"));
         _authored = Profile?.Catalog ?? ContentCatalog.Load(scope);
+        if (Profile is not null)
+        {
+            // Profile identities deliberately omit current UI translations.
+            var errors = new List<ValidationIssue>();
+            var current = WebsiteTranslations.Load(root, errors, scope);
+            if (errors.Count != 0 || !JsonSerializer.SerializeToUtf8Bytes(current).AsSpan()
+                .SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(_authored.WebsiteLocales)))
+                throw new InvalidDataException("Website translations changed during draft discovery.");
+        }
         var issues = new List<ValidationIssue>();
         _patterns = GovernmentCatalog.LoadPatterns(scope, issues);
         _agencyIds = GovernmentCatalog.ReadScopedRecords<AgencyManifest>(scope, issues, "agencies", "agency.json", "agency-v1.schema.json")

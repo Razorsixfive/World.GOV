@@ -71,7 +71,7 @@ The original 17 read operations are available on a profile together with profile
 | `search_sources`, `get_source` | Find original source titles and URLs, then inspect a bounded page of the incidents citing a source. |
 | `search_standards`, `get_standard` | Find a standard by country and ID or title, or retrieve its Markdown. |
 | `search_patterns`, `get_pattern` | Find and inspect fictional administrative patterns and their authored references. |
-| `get_translation_status` | Check website string coverage and count incident translation entries for a selected country. Missing public strings fall back to English. Developer output is in English. |
+| `get_translation_status` | Check website coverage and incident translation counts. With view set to strings, page through exact English recordId keys and translated flags for the requested locale. Missing public strings fall back to English. Developer output is in English. |
 | `get_historical_projection`, `compare_historical_periods` | Inspect an evidence-backed year, month or date. Page through the `periods`, `incidents`, `transitions`, `previous` or `next` section. Compare dates for changes in arrangement support. |
 | `research_history` | Page through coverage, research tasks, claims, relationships, report summaries, achievements and constructive patterns. [Research workflow](historical-research.md) |
 | `validate_content` | Page through authored validation findings. The optional country limits incident and history checks. Shared catalog checks and pattern structure still apply. |

@@ -1,0 +1,53 @@
+name: Ecosystem compatibility
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: engine
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: editorial
+          repository: Razorsixfive/World.GOV.Content
+          ref: 70255df6e2401b75bb12222596a0809e5cc08450
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /countries/
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: study
+          repository: Razorsixfive/World.GOV.Experiments
+          ref: 25b38a03bf010cfb271600aaf8e36a8db4793f75
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/council-1.0.0.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build World.GOV.sln -c Release
+        working-directory: engine
+      - name: Compare four selections, repeated exports, refusals and withdrawal
+        working-directory: engine
+        run: python3 -B scripts/rehearse_ecosystem.py ../editorial ../study/research/council-1.0.0.json --lf
+      - name: Exercise signed decisions with disposable keys and an offline transport
+        working-directory: engine
+        run: |
+          export WORLDGOV_TEST_RESEARCH="$GITHUB_WORKSPACE/study/research/council-1.0.0.json"
+          dotnet test tests/World.GOV.Tests -c Release --no-build --filter FullyQualifiedName~SignedSelection
+      - name: Verify the engine-owned release selection separately
+        working-directory: engine
+        run: dotnet src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll ecosystem export integration

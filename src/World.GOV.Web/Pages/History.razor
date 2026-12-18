@@ -37,10 +37,10 @@
                 <div class="timeline-marker" aria-hidden="true"></div>
                 <div class="timeline-date">@commit.Date</div>
                 <div class="timeline-body">
-                    <span class="simulation-label" lang="en" dir="ltr">@(isSharedEvent ? "SHARED HISTORICAL EVENT" : commit.Hash is null ? "" : VirtualCommit.SimulationLabel)</span>
+                    <span class="simulation-label">@(isSharedEvent ? T("SHARED HISTORICAL EVENT") : commit.Hash is null ? "" : VirtualCommit.SimulationLabel)</span>
                     <h3>@commit.TitleFor(SelectedLocale)</h3>
                     @if (commit.Message is not null) { <p class="timeline-message" lang="en" dir="ltr">@commit.Message</p> }
-                    <div class="timeline-meta"><code lang="en" dir="ltr">@commit.Hash</code>@foreach (var perspective in perspectives){var perspectiveCountry = perspective.Countries[0];<a href="@($"incident/{perspective.IncidentId}")">@(isSharedEvent ? T("{0} perspective", CountryNames.GetValueOrDefault(perspectiveCountry, perspectiveCountry)) : T("Open incident"))</a>}</div>
+                    <div class="timeline-meta"><code>@commit.Hash</code>@foreach (var perspective in perspectives){var perspectiveCountry = perspective.Countries[0];<a href="@($"incident/{perspective.IncidentId}")">@(isSharedEvent ? T("{0} perspective", CountryNames.GetValueOrDefault(perspectiveCountry, perspectiveCountry)) : T("Open incident"))</a>}</div>
                 </div>
             </article>
         }
@@ -51,10 +51,10 @@
         }
     </section>
     <aside class="panel history-side">
-        <p class="eyebrow">TRACE / BLAME</p><h2>@T("Interpretive links")</h2>
+        <p class="eyebrow">@T("TRACE / BLAME")</p><h2>@T("Interpretive links")</h2>
         <p>@T("Virtual blame connects an event to related records, standards, and source files. It does not claim authorship of actual code lines.")</p>
-        <div class="terminal-card" lang="en" dir="ltr"><span>$ worldgov history DK</span><strong>Historical simulation</strong><small>Dates represent events, not software commits.</small></div>
-        <div class="terminal-card" lang="en" dir="ltr"><span>$ worldgov real-history</span><strong>Authentic Git log</strong><small>Uses the repository's actual Git metadata.</small></div>
+        <div class="terminal-card"><span>$ worldgov history DK</span><strong>@T("Historical simulation")</strong><small>@T("Dates represent events, not software commits.")</small></div>
+        <div class="terminal-card"><span>$ worldgov real-history</span><strong>@T("Authentic Git log")</strong><small>@T("Uses the repository's actual Git metadata.")</small></div>
         <p class="muted">@T("A terminal shown in this portal is read-only. It does not run commands in the visitor's browser.")</p>
     </aside>
 </div>

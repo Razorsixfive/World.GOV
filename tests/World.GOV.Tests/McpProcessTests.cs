@@ -60,6 +60,8 @@ public sealed partial class McpProcessTests : IDisposable
         Assert.Equal("ADP-901", Id(await server.Tool("search_patterns")));
         Assert.Equal("ADP-901", (await server.Tool("get_pattern", new { id = "ADP-901" })).GetProperty("id").GetString());
         var translation = await server.Tool("get_translation_status", new { country = "QAA", locale = "da-DK" });
+        var inventory = await server.Tool("get_translation_status", new { view = "strings", locale = "da-DK", limit = 1 });
+        Assert.Equal("Synthetic fixture", inventory.GetProperty("items")[0].GetProperty("recordId").GetString());
         Assert.Equal("en-US", translation.GetProperty("developerLocale").GetString());
         Assert.True(translation.GetProperty("locales").GetProperty("items")[0].GetProperty("incidentTranslationEntries").GetInt32() > 0);
 

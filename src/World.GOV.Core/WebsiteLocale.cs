@@ -1,7 +1,29 @@
 namespace World.GOV.Core;
 
-public sealed record WebsiteLocale
+public sealed partial record WebsiteLocale
 {
+    public static bool SafeText(string value) =>
+        !value.Any(c => c is '<' or '>' or >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069' ||
+            char.IsControl(c) && c is not ('\r' or '\n' or '\t'));
+
+    public static bool Compatible(string source, string value)
+    {
+        if (!SafeText(value) || !SafeText(source)) return false;
+        try
+        {
+            System.Text.CompositeFormat.Parse(source);
+            System.Text.CompositeFormat.Parse(value);
+            return Slots(source).SequenceEqual(Slots(value));
+        }
+        catch (FormatException) { return false; }
+    }
+
+    private static IEnumerable<string> Slots(string value) =>
+        PlaceholderPattern().Matches(value).Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\{)(?:\{\{)*\{(\d+)")]
+    private static partial System.Text.RegularExpressions.Regex PlaceholderPattern();
+
     public int SchemaVersion { get; init; } = 1;
     public required string Locale { get; init; }
     public required string NativeName { get; init; }

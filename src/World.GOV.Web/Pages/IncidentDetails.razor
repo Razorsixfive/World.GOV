@@ -134,7 +134,7 @@ else
             <section class="panel"><p class="eyebrow">@T("RECORD REVIEW")</p><h2>@T("Spotted a mistake?")</h2><p>@T("Include this incident ID and a source supporting your correction.")</p><a class="text-link" href="@CorrectionUrl">@T("Suggest a correction →")</a></section>
             @if (Incident.HasDeveloperView && (!MuseumVisit || MuseumView == "developer"))
             {
-                <section class="panel trace-card" lang="en" dir="ltr"><p class="eyebrow">VIRTUAL TRACE</p><p>Related historical records are interpretive links, not line-by-line source code authorship.</p><a class="text-link" href="history">Open timeline <span aria-hidden="true">→</span></a></section>
+                <section class="panel trace-card"><p class="eyebrow">@T("VIRTUAL TRACE")</p><p>@T("Related historical records are interpretive links, not line-by-line source code authorship.")</p><a class="text-link" href="history">@T("Open timeline") <span aria-hidden="true">→</span></a></section>
             }
         </aside>
     </div>

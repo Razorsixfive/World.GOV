@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using World.GOV.Core;
@@ -69,9 +68,16 @@ public static partial class WebsiteTranslations
 
         foreach (var locale in locales)
         {
+            if (!WebsiteLocale.SafeText(locale.NativeName) || !WebsiteLocale.SafeText(locale.EnglishName))
+                issues.Add(new("ERROR", "GOVI18N006", $"Unsafe language metadata in {locale.Locale}."));
             foreach (var (key, value) in locale.Strings)
             {
                 var path = $"locales/{locale.Locale}.json";
+                if (!WebsiteLocale.SafeText(value) || !WebsiteLocale.SafeText(key))
+                {
+                    issues.Add(new("ERROR", "GOVI18N005", "Website text must be safe plain text.", path));
+                    continue;
+                }
                 if (!english.Strings.ContainsKey(key))
                 {
                     issues.Add(new("WARNING", "GOVI18N003", $"Unused or misspelled English text; ignored until updated: {key}", path));
@@ -80,17 +86,8 @@ public static partial class WebsiteTranslations
                 if (locale.Locale == EnglishLocale && key != value)
                     issues.Add(new("ERROR", "GOVI18N004", $"The English value must match its source text: {key}", path));
                 if (string.IsNullOrWhiteSpace(value)) continue; // Empty translations deliberately fall back to English.
-                try
-                {
-                    CompositeFormat.Parse(value);
-                    CompositeFormat.Parse(key);
-                    if (!Placeholders(key).SequenceEqual(Placeholders(value)))
-                        throw new FormatException("Numbered placeholders must match the English text.");
-                }
-                catch (FormatException exception)
-                {
-                    issues.Add(new("ERROR", "GOVI18N005", $"Invalid translation of '{key}': {exception.Message}", path));
-                }
+                if (!WebsiteLocale.Compatible(key, value))
+                    issues.Add(new("ERROR", "GOVI18N005", $"Invalid plain text or formatting slots for '{key}'.", path));
             }
         }
         return issues;
@@ -100,7 +97,7 @@ public static partial class WebsiteTranslations
     {
         if (!LocalePattern().IsMatch(locale) || locale == EnglishLocale)
             throw new ArgumentException("Choose a language code such as de-DE, fr-FR, or zh-Hant-TW; en-US is the English baseline.");
-        if (string.IsNullOrWhiteSpace(nativeName) || string.IsNullOrWhiteSpace(englishName) || direction is not ("ltr" or "rtl"))
+        if (!WebsiteLocale.SafeText(nativeName) || !WebsiteLocale.SafeText(englishName) || string.IsNullOrWhiteSpace(nativeName) || string.IsNullOrWhiteSpace(englishName) || direction is not ("ltr" or "rtl"))
             throw new ArgumentException("A native name, English name, and ltr or rtl direction are required.");
         var english = catalog.WebsiteLocales.Single(item => item.Locale == EnglishLocale);
         var template = new WebsiteLocale
@@ -113,12 +110,6 @@ public static partial class WebsiteTranslations
         JsonSerializer.Serialize(file, template, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
         return path;
     }
-
-    private static IEnumerable<string> Placeholders(string value) => PlaceholderPattern().Matches(value)
-        .Select(match => match.Groups[1].Value).Distinct().Order(StringComparer.Ordinal);
-
-    [GeneratedRegex("(?<!\\{)\\{(\\d+)")]
-    private static partial Regex PlaceholderPattern();
 
     [GeneratedRegex("^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$")]
     private static partial Regex LocalePattern();

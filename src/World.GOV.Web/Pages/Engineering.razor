@@ -116,11 +116,36 @@
         <a href="@Source("docs/engineering/README.md")">@T("Measurement method and results")</a> ·
         <a href="@Source("docs/engineering/original-inventory.cs.txt")">@E("Original project inventory")</a>
     </section>
+    <section class="panel">
+        <h2>@T("Website translations")</h2>
+        <dl>
+            @foreach (var language in Data.WebsiteLocales)
+            {
+                <dt>@language.NativeName · @language.Locale</dt>
+                <dd>@Number(Data.TranslatedStringCount(language)) / @Number(Data.WebsiteLocales.FirstOrDefault(l => l.Locale == "en-US")?.Strings.Count ?? 0)</dd>
+            }
+        </dl>
+        <h2>@T("Reviewed selection")</h2>
+        <p><a href="https://github.com/Razorsixfive/World.GOV">World.GOV</a> · <code>@Data.Manifest?.PublicationId</code></p>
+        @foreach (var (repository, pack) in new[] { ("World.GOV.Content", Data.Manifest?.Editorial), ("World.GOV.Experiments", Data.Manifest?.Research) })
+        {
+            var url = "https://github.com/Razorsixfive/" + repository;
+            <h3><a href="@url">@repository</a></h3>
+            @if (pack == null) { <p>@E("Not selected")</p> }
+            else
+            {
+                <p>@pack.Version · @T("Compatible at export") · <a href="@(url + "/commit/" + pack.Revision)">@pack.Revision</a></p>
+                <p>SHA-256 <code>@pack.Sha256</code></p>
+                <p>@T("Reviewed selection") · SHA-256 <code>@pack.DecisionSha256</code></p>
+            }
+        }
+        <p>@T("Selection does not confirm deployment.")</p>
+    </section>
     <section id="research" class="panel">
         <h2>World.GOV.Experiments · @E("Static research selection")</h2>
         @if (Data.HasResearch)
         {
-            <details><summary>@E("Local preview · expected pack") · @ResearchPack.Candidate</summary>
+            <details><summary>@(Data.Manifest?.Research is null ? E("Local preview · expected pack") : T("Reviewed selection")) · @ResearchPack.Candidate</summary>
                 SHA-256 <code>@ResearchPack.PreviewDigest</code></details>
         }
         else { <p>@E("No research pack selected")</p> }
@@ -385,7 +410,7 @@
     }
 
     private System.Globalization.CultureInfo Culture =>
-        System.Globalization.CultureInfo.GetCultureInfo(SelectedLocale == "da-DK" ? "da-DK" : "en-US");
+        PortalDataService.CultureFor(SelectedLocale);
     private string Number(long value) => value.ToString("N0", Culture);
     private string Size(long bytes)
     {
@@ -433,7 +458,7 @@
     private string Results(SuiteEvidence suite) => T("{0} passed · {1} failed · {2} skipped", suite.Passed, suite.Failed, suite.Skipped);
     private string Identity(SourceIdentity source) => source.Dirty
         ? $"{source.Commit} · {E("Modified worktree")} · {source.Fingerprint}" : source.Commit;
-    private string E(string key) => SelectedLocale == "da-DK" && EngineeringEvidence.Danish.TryGetValue(key, out var value) ? value : key;
+    private string E(string key) => Data.Translate(key, SelectedLocale);
     private string Status(EngineeringEvidence data)
     {
         if (data.Browser is { Passed: false }) return E("Failed");

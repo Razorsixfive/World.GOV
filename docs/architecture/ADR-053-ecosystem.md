@@ -1,5 +1,7 @@
 # ADR 053 · Composing independent static selections
 
+> Supersession for 6.23 — [ADR 055](ADR-055-ecosystem-release.md) replaces the temporary shell catalogs and adds a separately signed release path. The historical decisions and private preview restrictions below remain the baseline.
+
 16 December 2026 · Revision 6.21 · Local verification only
 
 ```mermaid

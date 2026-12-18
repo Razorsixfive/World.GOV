@@ -16,10 +16,15 @@ class EvidenceTests(unittest.TestCase):
         self.root = Path(temp.name).resolve().relative_to(Path.cwd())
 
     def test_ci_refuses_preview_and_unadvertised_research(self):
-        manifest = {"datasets": []}
+        policy = dict(content=None, research=None, revoked=[])
+        content = dict(publicationId="site", profile="reference", selectionDigest=None, externalVersion=None)
+        stub = patch.object(e, "load", side_effect=lambda path: policy if path.name == "selection.json" else content)
+        stub.start()
+        self.addCleanup(stub.stop)
+        manifest = {"datasets": [], "publicationId": "site"}
         e.require_no_preview(self.root, manifest)
         with self.assertRaises(ValueError):
-            e.require_no_preview(self.root, {"datasets": ["research-v1.json"]})
+            e.require_no_preview(self.root, {"datasets": ["research-v1.json"], "publicationId": "site"})
         for suffix in ("", ".br", ".gz"):
             path = self.root / ("research-v1.json" + suffix)
             path.touch()
@@ -27,10 +32,93 @@ class EvidenceTests(unittest.TestCase):
                 e.require_no_preview(self.root, manifest)
             path.unlink()
 
+    def test_ci_binds_editorial_decision_to_exact_publication_profile_and_lock(self):
+        import hashlib
+
+        summary = dict(repository="fixture", version="1.0.0", revision="fixture", sha256="inventory")
+        decision = dict(summary, expires="2099-01-01T00:00:00Z", lockSha256="lock")
+        approval = hashlib.sha256(e.encode(decision)).hexdigest()
+        policy = dict(research=None, content=approval, revoked=[])
+        content = dict(publicationId="site", profile="development", selectionDigest="lock", externalVersion="1.0.0")
+        manifest = dict(publicationId="site", editorial=dict(summary, decisionSha256=approval), datasets=[])
+        inputs = {"selection.json": policy, "content.json": decision, "engineering-content.json": content}
+        with patch.object(e, "read", side_effect=lambda path: e.encode(inputs[path.name])):
+            e.require_no_preview(self.root, manifest)
+            for field in content:
+                with self.subTest(field=field), patch.dict(content, {field: "changed"}), self.assertRaises(ValueError):
+                    e.require_no_preview(self.root, manifest)
+            policy["content"] = None
+            del manifest["editorial"]
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+
+    def test_selected_projection_checks_policy_bytes_and_compressed_siblings(self):
+        import hashlib
+
+        payload = self.root / "research-v1.json"
+        payload.write_bytes(b"opaque")
+        summary = dict(sha256=hashlib.sha256(b"opaque").hexdigest(), repository="fixture", version="1", revision="fixture")
+        decision = dict(summary, expires="2099-01-01T00:00:00Z")
+        approval = hashlib.sha256(e.encode(decision)).hexdigest()
+        policy = dict(research=approval, content=None, revoked=[])
+        (self.root / "engineering-content.json").write_bytes(e.encode(dict(
+            publicationId="site", profile="reference", selectionDigest=None, externalVersion=None)))
+        manifest = dict(publicationId="site", research=dict(summary, decisionSha256=approval), datasets=["research-v1.json"])
+        original = e.read
+
+        def inputs(path):
+            if path.name == "selection.json":
+                return e.encode(policy)
+            if path.name == "research.json":
+                return e.encode(decision)
+            return original(path)
+
+        with patch.object(e, "read", side_effect=inputs):
+            e.require_no_preview(self.root, manifest)
+            policy["revoked"].append(approval)
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+            policy["revoked"].clear()
+            payload.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+            payload.write_bytes(b"opaque")
+            (self.root / "research-v1.json.br").touch()
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+
+    def test_public_razor_labels_use_the_catalog(self):
+        # Catch plain labels that would be invisible to the T/E literal inventory.
+        # The following are specific brand names and technical output, never a page exemption
+        # for mixed public/technical routes.
+        fixed = {
+            "WG", "WORLD.GOV", "World.GOV", "WORLD.GOV / DENMARK.NET", "Clean code.",
+            "Clean code. Broken politics.", "World.GOV · .NET 10 · Blazor WebAssembly",
+            "World.GOV.Content", "World.GOV.Experiments", "GitHub Pages", "SHA-256",
+        }
+        developer = {
+            "HistoricalStateResult": {"Historical checkout", "Read-only projection from published historical records."},
+            "BuildConsole": {"OPERATIONAL", "UNKNOWN", "SIMULATED CMD"},
+            "Government": {"Canonical ID:"},
+            "InstitutionalRegister": {
+                "GovernmentRedTeam.Investigate · reference · administrative-closure · seed 4202 · 64 steps max · 1 path",
+                "CASE-00001 · 2000 approved · 4500 spent · reporting baseline raised to 4500",
+            },
+        }
+        label = e.re.compile(r'<(?:button|label|option|h[1-6]|a|p|summary|dt|legend|th|strong|small|span)\b'
+                             r'[^<>\n]*>\s*([A-Za-z][^<>{}@\n]*)<')
+        for folder in ("Pages", "Layout", "Components"):
+            for path in (Path("src/World.GOV.Web") / folder).rglob("*.razor"):
+                if path.stem == "DeveloperImplementation":
+                    continue
+                markup = path.read_text(encoding="utf-8-sig").split("@code {")[0]
+                literals = {text.strip() for text in label.findall(markup)}
+                self.assertFalse(literals - fixed - developer.get(path.stem, set()), str(path))
+
     def test_schema_matches_reader_and_danish_labels(self):
         self.assertEqual(e.wire.schema, e.load(e.REVIEW / "schema-v1.json"))
         page = Path("src/World.GOV.Web/Pages/Engineering.razor").read_text(encoding="utf8")
-        labels = e.load(Path("src/World.GOV.Web/Services/Engineering.da-DK.json"))
+        labels = json.loads(e.read(Path("locales/da-DK.json"), 1048576))["strings"]
         self.assertFalse(set(e.re.findall(r'\bE\("([^"]+)"', page)) - labels.keys())
 
     def test_discovery_uses_solution_and_references(self):

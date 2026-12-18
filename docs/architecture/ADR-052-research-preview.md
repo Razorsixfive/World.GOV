@@ -1,5 +1,7 @@
 # ADR 052 · Static research evidence
 
+> Supersession for 6.23 — [ADR 055](ADR-055-ecosystem-release.md) replaces the temporary shell catalogs and adds a separately signed release path. The historical decisions and private preview restrictions below remain the baseline.
+
 16 December 2026 · [Revision 6.20](../specifications/revision-6.0.md#27-revision-620--research-publication-and-experiment-explorer) · [Council](ADR-051-dispatch-council.md)
 
 ## Decision

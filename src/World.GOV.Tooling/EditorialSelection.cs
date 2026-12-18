@@ -62,7 +62,7 @@ internal static class EditorialSelection
                 var name = parent + Path.GetFileName(path);
                 if (source.DirectoryExists(path))
                 {
-                    if (!installed && name == ".git") continue;
+                    if (!installed && name is ".git" or ".github") continue; // Checkout metadata is never part of a pack.
                     if (name is not ("countries" or "countries/germany" or "countries/germany/incidents" or "countries/germany/standards"))
                         throw new InvalidDataException($"Unexpected editorial directory: {name}");
                     Visit(name + "/");

@@ -19,8 +19,34 @@ internal sealed class CatalogReadSnapshot(string root)
     public void ObserveBytes(string path, ReadOnlySpan<byte> bytes) =>
         Observe(path, CatalogReadKind.Contents, Convert.ToHexString(SHA256.HashData(bytes)));
 
-    public string Revision => EntryDigest(_reads.Select(read =>
-        $"{read.Key.Path}\0{read.Key.Kind}\0{read.Key.Pattern}\0{read.Value}"));
+    public string Revision => Digest(_reads);
+
+    // V1 included two website files. Reconstruct just those archived observations
+    // from 1456d7ea (ADR 055). All live reads remain in Revision and IsCurrent.
+    public string HistoricalRevision
+    {
+        get
+        {
+            var historical = _reads.Where(row => row.Key.Path != "locales" &&
+                !row.Key.Path.StartsWith("locales/", StringComparison.Ordinal)).ToDictionary();
+            var crlf = historical[("schemas/website-locale-v1.schema.json", CatalogReadKind.Contents, "")] ==
+                "DDB15DF6085C58EC37DA7BB261BB7560BD57FCEF74DC940E831A466F1522E756";
+            historical[("locales", CatalogReadKind.Directory, "")] = "True";
+            historical[("locales", CatalogReadKind.Files, "*.json")] = EntryDigest(["da-DK.json", "en-US.json"]);
+            foreach (var path in new[] { "locales/da-DK.json", "locales/en-US.json" })
+                historical[(path, CatalogReadKind.File, "")] = "True";
+            historical[("locales/da-DK.json", CatalogReadKind.Contents, "")] = crlf
+                ? "769190B73D2E683486376BF9D19E5328591E67BDC0B7419972986323433DF9C9"
+                : "0C7F1E6EFA49A624C5CBDF2B49870416D47449C1DE8FC09B3A1F2F241F554B9B";
+            historical[("locales/en-US.json", CatalogReadKind.Contents, "")] = crlf
+                ? "D2C228A5F032D5A5EA23B663ED667C133BF601977DA3635DBA4114CA89D53FC8"
+                : "700EE981BA161ACC061257B168B45A3AADD40955C991AF17B02FAFBA3F0AEEE1";
+            return Digest(historical);
+        }
+    }
+
+    private static string Digest(Dictionary<(string Path, CatalogReadKind Kind, string Pattern), string> rows) =>
+        EntryDigest(rows.Select(read => $"{read.Key.Path}\0{read.Key.Kind}\0{read.Key.Pattern}\0{read.Value}"));
 
     public bool IsCurrent(CancellationToken token)
     {

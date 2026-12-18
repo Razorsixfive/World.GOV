@@ -4,12 +4,6 @@ using World.GOV.Core;
 
 namespace World.GOV.Web.Services;
 
-internal static class ResearchText
-{
-    internal static readonly Dictionary<string, string> Danish = JsonSerializer.Deserialize<Dictionary<string, string>>(
-        typeof(ResearchText).Assembly.GetManifestResourceStream("research.da")!)!;
-}
-
 public sealed partial class PortalDataService
 {
     public bool HasResearch => Advertises(ResearchPack.Dataset);

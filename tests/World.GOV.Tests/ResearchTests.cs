@@ -43,7 +43,7 @@ public sealed partial class ContentPipelineTests
         var service = new PortalDataService(http);
         Assert.Null(await service.ResearchAsync(default));
         Assert.Equal("Laboratory", service.Translate("Laboratory", "fr-FR"));
-        Assert.Equal("Registreret forsøg", service.Translate("Recorded trial", "da-DK"));
+        Assert.Equal("Recorded trial", service.Translate("Recorded trial", "da-DK"));
     }
 
     [Fact]

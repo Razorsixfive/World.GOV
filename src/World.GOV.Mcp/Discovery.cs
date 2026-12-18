@@ -70,7 +70,8 @@ internal sealed partial class Workspace
             }, [Id("Pattern ID.", PatternId), RecordDetail]);
         yield return Define("get_translation_status", "Read website string coverage and, for a selected country, incident translation presence.",
             (args, token) => TranslationStatus(args, Catalog(token)),
-            [CountryFilter, new("locale", "Filter by locale code.", Pattern: LocaleId)], paged: true);
+            [CountryFilter, new("locale", "Filter by locale code.", Pattern: LocaleId),
+                new("view", "List coverage or page through exact English draft keys.", Choices: ["coverage", "strings"])], paged: true);
         yield return Define("get_historical_projection", "Project evidence-backed historical state at a date. Page through one result section.",
             (args, token) => Project(args, token), [RequiredCountry, DateParameter("at"),
                 new("section", "Defaults to periods.", Choices: ["periods", "incidents", "transitions", "previous", "next"])],
@@ -215,6 +216,15 @@ internal sealed partial class Workspace
         var country = Country(catalog, args.Text("country"));
         var locale = args.Text("locale");
         var incidents = country is null ? [] : catalog.GetByCountry(country.Id);
+        if (args.Text("view") == "strings")
+        {
+            var english = catalog.WebsiteLocales.Single(row => row.Locale == WebsiteTranslations.EnglishLocale);
+            var target = catalog.WebsiteLocales.FirstOrDefault(row => Same(row.Locale, locale ?? WebsiteTranslations.EnglishLocale));
+            return Page(english.Strings.Keys.Order(StringComparer.Ordinal), args, key => new
+            {
+                recordId = key, translated = !string.IsNullOrWhiteSpace(target?.Strings.GetValueOrDefault(key))
+            });
+        }
         var statuses = WebsiteTranslations.GetStatus(catalog.WebsiteLocales).Where(row => locale is null || Same(locale, row.Locale));
         return new
         {

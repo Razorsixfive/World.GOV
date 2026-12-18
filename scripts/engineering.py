@@ -646,6 +646,32 @@ def record_receipt(file, value):
 
 
 def require_no_preview(data, manifest):
+    policy = load(Path("release/selection.json"))
+    content = load(data / "engineering-content.json")
+    require(content["publicationId"] == manifest["publicationId"])
+    for slot, field in (("content", "editorial"), ("research", "research")):
+        selected = policy[slot]
+        if selected is None:
+            require(field not in manifest)
+            if slot == "content":
+                require(content["profile"] == "reference" and content["selectionDigest"] is None
+                        and content["externalVersion"] is None)
+            continue
+        path = Path("release") / (slot + ".json")
+        require(hashlib.sha256(read(path)).hexdigest() == selected and selected not in policy["revoked"])
+        decision = load(path)
+        require(dt.datetime.fromisoformat(decision["expires"]) > dt.datetime.now(dt.timezone.utc))
+        require(manifest[field] == dict(decisionSha256=selected, **{
+            k: decision[k] for k in ("repository", "version", "revision", "sha256")}))
+        if slot == "content":
+            require(content["profile"] == "development" and content["selectionDigest"] == decision["lockSha256"]
+                    and content["externalVersion"] == decision["version"])
+    if policy["research"] is not None:
+        require("research-v1.json" in manifest["datasets"])
+        require(hashlib.sha256(read(data / "research-v1.json")).hexdigest() == manifest["research"]["sha256"])
+        for suffix in (".br", ".gz"):
+            require(not plain(data / ("research-v1.json" + suffix)).exists())
+        return
     require("research-v1.json" not in manifest["datasets"])
     for suffix in ("", ".br", ".gz"):
         require(not plain(data / ("research-v1.json" + suffix)).exists())
@@ -691,8 +717,7 @@ def generate(data, receipts=False, ci=False):
         result.update(pagesRun=os.environ["GITHUB_RUN_ID"], pagesAttempt=os.environ["GITHUB_RUN_ATTEMPT"])
     if ci:
         require(receipts and attempt["channel"] == "ci" and successful(attempt) and attempt["source"] == source
-                and not source["dirty"] and source["commit"] == os.getenv("GITHUB_SHA")
-                and content["profile"] == "reference" and content["selectionDigest"] is None)
+                and not source["dirty"] and source["commit"] == os.getenv("GITHUB_SHA"))
     elif receipts and plain(PRIVATE / "browser.json").exists():
         browser = receipt("browser.json")
         if browser.pop("digest") == hashlib.sha256(encode(result)).hexdigest():

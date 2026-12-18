@@ -85,7 +85,6 @@ internal sealed record EngineeringEvidence(SourceIdentity Source, string Measure
     }
 
     private static readonly JsonElement Schema = Resource<JsonElement>("schema");
-    internal static readonly Dictionary<string, string> Danish = Resource<Dictionary<string, string>>("da");
 
     // The closed subset emitted by engineering_contract.py. Never interpret a schema from HTTP.
     private static bool Valid(JsonElement rule, JsonElement value)

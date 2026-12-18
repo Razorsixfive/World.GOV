@@ -191,7 +191,7 @@ public static class ContentProfiles
         var catalog = pack?.Catalog ?? ContentCatalog.ValidateSelection(scope);
         if (catalog.Countries.Count != 2 || !catalog.Countries.Any(c => c.Id == "DK") || reads.Changed)
             throw new InvalidDataException("Expected stable DK and DE inputs.");
-        var digest = reads.Revision;
+        var digest = reads.HistoricalRevision;
         // ddf454a, in Git LF, Git autocrlf and the retained mixed checkout respectively.
         // Changes to reviewed content require an independent review of these pins.
         if (profile == "production" && digest is not

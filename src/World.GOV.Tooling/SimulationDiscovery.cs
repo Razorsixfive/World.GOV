@@ -21,7 +21,7 @@ public sealed partial class SimulationEnvironment
         var content = locked?.Catalog ?? ContentCatalog.Load(scope);
         if (ContentValidator.Validate(content, cancellationToken: timeout.Token).Any(i => i.Severity == "ERROR"))
             throw new InvalidDataException("Invalid simulation content.");
-        var revision = locked?.Revision ?? reads.Revision;
+        var revision = locked?.Revision ?? reads.HistoricalRevision;
         var catalog = GovernmentCatalog.LoadSimulation(content, scope);
         if (!reads.IsCurrent(timeout.Token)) throw new InvalidDataException("Simulation inputs changed during discovery.");
         var environment = new SimulationEnvironment(catalog, content, revision);

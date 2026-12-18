@@ -1,5 +1,7 @@
 # ADR 054 · Portal composition and release evidence
 
+> Supersession for 6.23 — [ADR 055](ADR-055-ecosystem-release.md) replaces the temporary shell catalogs and adds a separately signed release path. The historical decisions and private preview restrictions below remain the baseline.
+
 ## Context
 
 The historical catalog includes the website translations in its locked inputs. A rehearsal with additional UI phrases in those files correctly rejected the selection. Changing the editorial lock to ship navigation would also invalidate reviewed inputs.

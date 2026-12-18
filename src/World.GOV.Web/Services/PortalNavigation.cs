@@ -48,8 +48,8 @@ public static class PortalNavigation
         new("community", "Community", "community",
             new Group("Community", new Link("community", "Community Hub"), new("studio", "Content Studio"))),
         new("developer", "Developer", "engineering",
-            new Group(null, new Link("engineering", "Engineering"), new("standards", "Standards", true),
-                new("build", "Build console", true))),
+            new Group(null, new Link("engineering", "Engineering"), new("standards", "Standards"),
+                new("build", "Build console"))),
         new("laboratory", "Laboratory", "laboratory",
             new Group("Laboratory", new Link("laboratory", "Laboratory")))
     ];

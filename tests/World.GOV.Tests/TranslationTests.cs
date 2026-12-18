@@ -46,8 +46,11 @@ public sealed partial class ContentPipelineTests
     public async Task EngineeringEscapesLabelsAndSeparatesArchivedMeasurements()
     {
         Change("locales/da-DK.json", json => json["strings"]!["How records move"] = "<script>bad()</script>");
+        Assert.Contains(ContentValidator.Validate(Load()), issue => issue.Code == "GOVI18N005");
+        Assert.Throws<InvalidOperationException>(() => StaticSiteExporter.Export(Load()));
+        Change("locales/da-DK.json", json => json["strings"]!["How records move"] = "A & B");
         var html = await RenderPortalPageAsync<Engineering>(await LoadPortalAsync(), locale: "da-DK");
-        Assert.Contains("&lt;script&gt;bad()&lt;/script&gt;", html);
+        Assert.Contains("A &amp; B", html);
         Assert.DoesNotContain("<script>", html);
         Assert.Contains("Teknisk dokumentation", html);
         Assert.DoesNotContain("Arkiveret lokal kontrol", html);
@@ -59,45 +62,42 @@ public sealed partial class ContentPipelineTests
     {
         var english = Load().WebsiteLocales.Single(locale => locale.Locale == "en-US");
         var webRoot = Path.Combine(ContentCatalog.FindRepositoryRoot(), "src", "World.GOV.Web");
-        var shell = JsonSerializer.Deserialize<Dictionary<string, string>>(
-            File.ReadAllText(Path.Combine(webRoot, "Services", "Portal.en-US.json")))!;
-        var danish = JsonSerializer.Deserialize<Dictionary<string, string>>(
-            File.ReadAllText(Path.Combine(webRoot, "Services", "Portal.da-DK.json")))!;
-        Assert.Equal(shell.Keys.Order(), danish.Keys.Order());
-        foreach (var (key, value) in shell)
-        {
-            Assert.Equal(key, value);
-            Assert.False(string.IsNullOrWhiteSpace(danish[key]));
-        }
-        // Studio and Community share a catalog outside pinned editorial inputs.
-        var studio = JsonSerializer.Deserialize<Dictionary<string, string>>(
-            File.ReadAllText(Path.Combine(webRoot, "Services", "Studio.da-DK.json")))!;
-        var research = JsonSerializer.Deserialize<Dictionary<string, string>>(
-            File.ReadAllText(Path.Combine(webRoot, "Services", "Research.da-DK.json")))!;
+        Assert.Empty(Directory.GetFiles(Path.Combine(webRoot, "Services"), "*.json"));
+        Assert.DoesNotMatch(@"EmbeddedResource[^>]*\.json", File.ReadAllText(Path.Combine(webRoot, "World.GOV.Web.csproj"))
+            .Replace("schema-v1.json", "schema"));
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(webRoot, "Services"), "*.cs", SearchOption.AllDirectories))
+            Assert.DoesNotMatch("""[!=]=\s*"(?!en-US)[a-z]{2}-[A-Z]{2}""", File.ReadAllText(file));
+        var danish = Load().WebsiteLocales.Single(locale => locale.Locale == "da-DK");
+        foreach (var key in new[] { "Recorded trial", "Content Studio", "Engineering status", "Community Hub", "Build console" })
+            Assert.False(string.IsNullOrWhiteSpace(danish.Strings.GetValueOrDefault(key)), key);
         foreach (var path in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories)
             .Where(path => !Path.GetRelativePath(webRoot, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")))
         {
-            foreach (Match match in Regex.Matches(File.ReadAllText(path), "\\bT\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
+            var markup = File.ReadAllText(path);
+            Assert.DoesNotContain("da-DK", markup);
+            Assert.DoesNotMatch("""(?:aria-label|title)="[A-Za-z]""", markup);
+            foreach (Match state in Regex.Matches(markup, "LoadingText=\"([^\"]+)\""))
+                Assert.Contains(state.Groups[1].Value, english.Strings.Keys);
+            foreach (Match match in Regex.Matches(markup, "\\b[TE]\\(\\s*(\"(?:[^\"\\\\]|\\\\.)*\")"))
             {
                 var text = JsonSerializer.Deserialize<string>(match.Groups[1].Value)!;
-                if (shell.ContainsKey(text)) continue;
-                if (Path.GetFileName(path) == "Laboratory.razor")
-                {
-                    Assert.False(string.IsNullOrWhiteSpace(research.GetValueOrDefault(text)), text);
-                    continue;
-                }
-                if (Path.GetFileName(path) == "Studio.razor" || text is "Content Studio" or "Community Hub" ||
-                    (Path.GetFileName(path) == "CommunityHub.razor" && text != "Supreme Dictator"))
-                {
-                    Assert.False(string.IsNullOrWhiteSpace(studio.GetValueOrDefault(text)), text);
-                    continue;
-                }
                 Assert.True(english.Strings.ContainsKey(text), $"English text is missing from locales/en-US.json: {text} ({path})");
             }
         }
         Assert.DoesNotContain("Developer view", english.Strings.Keys);
         Assert.DoesNotContain("SATIRICAL IMPLEMENTATION · FICTION", english.Strings.Keys);
         Assert.All(english.Strings, item => Assert.Equal(item.Key, item.Value));
+    }
+
+    [Fact]
+    public void DuplicateLabelsAndUnsafeInputCannotReachExport()
+    {
+        var path = Path.Combine(_root, "locales/da-DK.json");
+        var json = File.ReadAllText(path);
+        File.WriteAllText(path, json.Replace("\"strings\": {", "\"strings\": {\"Overview\":\"Duplicate\","));
+        Assert.Contains(ContentValidator.Validate(Load()), issue => issue.Severity == "ERROR");
+        Assert.False(WebsiteLocale.Compatible("One {0}", "Two {0} {0}"));
+        Assert.False(WebsiteLocale.Compatible("Overview", "\u202Ehidden"));
     }
 
     [Theory]

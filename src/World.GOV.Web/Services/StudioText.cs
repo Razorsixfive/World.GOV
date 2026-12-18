@@ -4,12 +4,6 @@ using World.GOV.Core;
 
 namespace World.GOV.Web.Services;
 
-internal static class StudioText
-{
-    internal static readonly Dictionary<string, string> Danish = JsonSerializer.Deserialize<Dictionary<string, string>>(
-        typeof(StudioText).Assembly.GetManifestResourceStream("studio.da")!)!;
-}
-
 public sealed partial class PortalDataService
 {
     public async Task<StudioIndex> StudioAsync(CancellationToken token)

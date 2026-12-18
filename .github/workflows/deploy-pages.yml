@@ -73,7 +73,9 @@ jobs:
           if [[ -f .artifacts/government-state.json ]]; then
             STATE_ARGS=(--government-state .artifacts/government-state.json)
           fi
-          dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded --engineering v1 "${STATE_ARGS[@]}"
+          dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- ecosystem export pages-candidate --build-status succeeded "${STATE_ARGS[@]}"
+          test ! -e src/World.GOV.Web/wwwroot/data
+          mv -T .artifacts/pages-candidate src/World.GOV.Web/wwwroot/data
 
       - name: Bind verification to the exported publication
         id: candidate
@@ -102,6 +104,13 @@ jobs:
           cp "$SITE_ROOT/index.html" "$SITE_ROOT/404.html"
           echo "SITE_ROOT=$SITE_ROOT" >> "$GITHUB_ENV"
 
+
+      - name: Serve only the digest-verified research representation
+        run: |
+          cd .artifacts/web/wwwroot/data
+          if [[ -f research-v1.json ]]; then
+            rm -f -- research-v1.json.br research-v1.json.gz
+          fi
 
       - name: Verify candidate and finalized Engineering dashboard
         timeout-minutes: 13

@@ -29,6 +29,38 @@ else if (!Loading && index != null)
     @if (draft == null)
     {
         <h2>@T("Start a contribution")</h2>
+        @if (Data.WebsiteLocales.FirstOrDefault(l => l.Locale == "en-US") is { } source)
+        {
+            <details>
+                <summary>@T("Website translations")</summary>
+                <label>@T("Language")
+                    <select @bind="targetLanguage" @bind:after="ResetTranslation">
+                        <option value="">—</option>
+                        @foreach (var language in Data.WebsiteLocales.Where(l => l.Locale != "en-US"))
+                        {
+                            <option value="@language.Locale">@language.NativeName</option>
+                        }
+                    </select>
+                </label>
+                <label>@T("English source")
+                    <select @bind="sourceText" @bind:after="ResetTranslation">
+                        <option value="">—</option>
+                        @foreach (var key in source.Strings.Keys.Order(StringComparer.Ordinal))
+                        {
+                            <option value="@key" lang="en" dir="ltr">@key</option>
+                        }
+                    </select>
+                </label>
+                @if (targetLanguage.Length > 0 && sourceText.Length > 0)
+                {
+                    <label>@T("Proposed translation")
+                        <textarea @bind="translation" @bind:event="oninput" maxlength="4096" dir="auto" lang="@targetLanguage"></textarea>
+                    </label>
+                    <p>@T("Keep all numbered placeholders and use plain text.")</p>
+                    <button class="button-secondary" disabled="@(!TranslationReady)" @onclick="DownloadTranslation">@T("Download for human review")</button>
+                }
+            </details>
+        }
         <fieldset id="kind" tabindex="-1" class="intent-grid">
             <legend>@T("What would you like to do?")</legend>
             @foreach (var pair in StudioDraft.Categories)
@@ -212,12 +244,31 @@ else if (!Loading && index != null)
     private StudioDraft? draft;
     private string country = "", kind = "source", message = "";
     private string? preview;
+    private string targetLanguage = "", sourceText = "", translation = "";
+    private bool TranslationReady => !string.IsNullOrWhiteSpace(translation) && translation.Length <= 4096 &&
+        WebsiteLocale.Compatible(sourceText, translation);
+    private void ResetTranslation() =>
+        translation = Data.WebsiteLocales.FirstOrDefault(l => l.Locale == targetLanguage)?.Strings.GetValueOrDefault(sourceText) ?? "";
+
+    private async Task DownloadTranslation()
+    {
+        if (!TranslationReady) return;
+        var proposal = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            publicationId = index!.PublicationId, locale = targetLanguage, strings = new Dictionary<string, string> { [sourceText] = translation }
+        });
+        try
+        {
+            await (await Module()).InvokeVoidAsync("download", proposal, true);
+            message = "Download requested.";
+        }
+        catch (JSException) { message = "Browser access failed. Keep this page open and use a file or the JSON preview."; }
+    }
     private Dictionary<string, string> errors = new();
     private ElementReference heading, summary;
     private string? focus;
     private IJSObjectReference? module;
-    private string T(string key) => SelectedLocale == "da-DK" && StudioText.Danish.TryGetValue(key, out var text)
-        ? text : Data.Translate(key, SelectedLocale);
+    private string T(string key) => Data.Translate(key, SelectedLocale);
     private string CountryName(string id) => id switch { "DE" => T("Germany"), "DK" => T("Denmark"), _ => id };
 
     protected override async Task LoadAsync(CancellationToken token)

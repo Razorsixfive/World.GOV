@@ -1,5 +1,7 @@
 # ADR 036 · Separate Content validation from release authority
 
+> See [ADR 055](ADR-055-ecosystem-release.md) for the 6.23 hosted repository model. The previous rehearsal pins remain historical evidence. Production slots remain empty.
+
 14 December 2026 · Local decision for [Revision 6.6](../specifications/revision-6.0.md#13-revision-66--cross-repository-cicd-and-release-governance) · [Runbook](../development.md#cross-repository-rehearsal) · [Evidence](../specifications/revision-6.6-implementation.md)
 
 ## Two jobs and a separate decision

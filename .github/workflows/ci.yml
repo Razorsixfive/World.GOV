@@ -30,7 +30,10 @@ jobs:
           python3 -B scripts/engineering.py --verify --ci
 
       - name: Export static portal data
-        run: dotnet run --project src/World.GOV.Cli/World.GOV.Cli.csproj --configuration Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --build-status succeeded --engineering v1
+        run: |
+          dotnet run --project src/World.GOV.Cli -c Release --no-build -- ecosystem export ci-candidate --build-status succeeded
+          test ! -e src/World.GOV.Web/wwwroot/data
+          mv -T .artifacts/ci-candidate src/World.GOV.Web/wwwroot/data
 
       - name: Bind verification to the exported publication
         run: python3 -B scripts/engineering.py --receipts --ci
@@ -49,6 +52,13 @@ jobs:
           sed -i 's#<base href="/" />#<base href="/World.GOV/" />#' index.html
           rm -f -- index.html.br index.html.gz
           cp index.html 404.html
+
+      - name: Serve only the digest-verified research representation
+        run: |
+          cd .artifacts/web/wwwroot/data
+          if [[ -f research-v1.json ]]; then
+            rm -f -- research-v1.json.br research-v1.json.gz
+          fi
 
       - name: Verify candidate and finalized Engineering dashboard
         timeout-minutes: 13

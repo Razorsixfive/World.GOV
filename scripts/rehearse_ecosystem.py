@@ -10,11 +10,11 @@ import engineering
 from rehearse_content import digest, inventory, read, require, sha, MIB
 
 
-def main(content, pack):
+def main(content, pack, lf):
     cli = Path("src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll")
     docs = Path("docs/specifications")
     plan = docs / "revision-6.4-profile.json"
-    lock = Path("scripts/rehearsal/old.lock")
+    lock = Path("scripts/rehearsal/lf-candidate.lock" if lf else "scripts/rehearsal/old.lock")
     descriptor = docs / "revision-6.3-pack.json"
     token = uuid.uuid4().hex
     source, _ = engineering.snapshot()
@@ -93,5 +93,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("content", type=Path)
     parser.add_argument("pack", type=Path)
+    parser.add_argument("--lf", action="store_true", help="Use the separately recorded Git LF candidate")
     args = parser.parse_args()
-    main(args.content.absolute(), args.pack.absolute())
+    main(args.content.absolute(), args.pack.absolute(), args.lf)

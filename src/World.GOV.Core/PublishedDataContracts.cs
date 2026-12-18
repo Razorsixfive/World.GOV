@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace World.GOV.Core;
 
+public sealed record ReviewedPack(string Repository, string Revision, string Version, string Sha256, string DecisionSha256);
+
 public sealed record PublishManifest(
     int SchemaVersion,
     DateTimeOffset GeneratedAt,
@@ -15,6 +17,12 @@ public sealed record PublishManifest(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ApiV1Sha256 { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReviewedPack? Editorial { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReviewedPack? Research { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? IncidentLocales { get; init; }

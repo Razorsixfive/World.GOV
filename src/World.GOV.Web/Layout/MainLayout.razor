@@ -26,10 +26,9 @@
                 continue;
             }
             var expanded = OpenNavigation == section.Id;
-            var technical = section.Id == "developer";
             <div class="nav-group">
                 <button type="button" class="nav-disclosure @(Current?.Section == section ? "active" : null)"
-                        lang="@(technical ? "en" : null)" @ref="Toggles[section.Id]"
+                        @ref="Toggles[section.Id]"
                         aria-expanded="@(expanded ? "true" : "false")" aria-controls="nav-@section.Id"
                         @onclick="() => ToggleNavigation(section.Id)" @onclick:stopPropagation>
                     @SectionLabel(section)
@@ -37,7 +36,7 @@
                 <div id="nav-@section.Id" hidden="@(!expanded)" @onclick:stopPropagation>
                     @foreach (var group in section.Groups)
                     {
-                        <div class="nav-column" role="group" aria-label="@(group.Label is null ? "Developer" : T(group.Label))">
+                        <div class="nav-column" role="group" aria-label="@T(group.Label ?? "Developer")">
                             @if (group.Label is not null)
                             {
                                 <strong>@T(group.Label)</strong>
@@ -82,7 +81,7 @@
             <nav class="breadcrumb" aria-label="@T("Breadcrumb")">
                 @if (location.Link.Path != location.Section.Landing)
                 {
-                    <a href="@location.Section.Landing" lang="@(location.Section.Id == "developer" ? "en" : null)">@SectionLabel(location.Section)</a>
+                    <a href="@location.Section.Landing">@SectionLabel(location.Section)</a>
                 }
                 else
                 {
@@ -119,7 +118,7 @@
     private ElementReference MenuToggle, MainContent;
     private readonly Dictionary<string, ElementReference> Toggles = [];
     private PortalNavigation.Location? Current;
-    private string SectionLabel(PortalNavigation.Section section) => section.Id == "developer" ? section.Label : T(section.Label);
+    private string SectionLabel(PortalNavigation.Section section) => T(section.Label);
     private void UpdateLocation() => Current = PortalNavigation.Resolve(Navigation.ToBaseRelativePath(Navigation.Uri));
 
     private async Task SkipToContent()
@@ -199,6 +198,15 @@
             // Keep the current selection for this session if browser storage is unavailable.
         }
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shellLocale == SelectedLocale) return;
+        shellLocale = SelectedLocale;
+        await JS.InvokeVoidAsync("worldGovShell", SelectedLocale, Data.TextDirection(SelectedLocale),
+            T("The portal encountered a technical error."), T("Reload"), T("Dismiss"));
+    }
+    private string? shellLocale;
 
     private string LanguageLabel(string locale) => $"{Data.LanguageName(locale, native: true)} ({locale.Split('-')[0].ToUpperInvariant()})";
 }

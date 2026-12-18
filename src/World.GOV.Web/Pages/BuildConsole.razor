@@ -1,10 +1,10 @@
 @page "/build"
 @inherits PublicationPage
 
-<div lang="en" dir="ltr">
-<PageTitle>Build console · World.GOV</PageTitle>
+<div>
+<PageTitle>@T("Build console") · World.GOV</PageTitle>
 
-<section class="page-intro"><p class="eyebrow">TECHNICAL PIPELINE</p><h1>Build console</h1><p>Authentic build status is reported separately from the theatrical GOV domain report.</p></section>
+<section class="page-intro"><p class="eyebrow">@T("TECHNICAL PIPELINE")</p><h1>@T("Build console")</h1><p>@T("Authentic build status is reported separately from the theatrical GOV domain report.")</p></section>
 
 @if (Loading || Failed)
 {
@@ -12,44 +12,44 @@
 }
 else
 {
-<section class="panel gov-status-card" aria-label="World.GOV simulated government status">
+<section class="panel gov-status-card" aria-label="@T("World.GOV simulated government status")">
     <div class="gov-status-heading">
-        <div><p class="eyebrow">WORLD.GOV / @SelectedModuleLabel</p><h2>Government status</h2></div>
+        <div><p class="eyebrow">WORLD.GOV / @SelectedModuleLabel</p><h2>@T("Government status")</h2></div>
         <div class="gov-status-tools">
-            <label class="gov-module-select"><span>Country module</span><select @bind="SelectedCountryId" aria-label="Choose country module"><option value="@AllCountries">All countries</option>@foreach (var module in RegisteredModules){<option value="@module.Id">@module.ExtensionAssembly</option>}</select></label>
+            <label class="gov-module-select"><span>@T("Country module")</span><select @bind="SelectedCountryId" aria-label="@T("Choose country module")"><option value="@AllCountries">@T("All countries")</option>@foreach (var module in RegisteredModules){<option value="@module.Id">@module.ExtensionAssembly</option>}</select></label>
             <span class="gov-status-pill">OPERATIONAL</span>
         </div>
     </div>
     <div class="gov-status-metrics">
-        <div><span>Build</span><strong class="passing">@GovernmentBuildStatus</strong></div>
-        <div><span>Compliance</span><strong>100%</strong></div>
-        <div><span>Unresolved incidents</span><strong>2,401</strong></div>
-        <div><span>Responsible department</span><strong>UNKNOWN</strong></div>
+        <div><span>@T("Build")</span><strong class="passing">@GovernmentBuildStatus</strong></div>
+        <div><span>@T("Compliance")</span><strong>100%</strong></div>
+        <div><span>@T("Unresolved incidents")</span><strong>2,401</strong></div>
+        <div><span>@T("Responsible department")</span><strong>UNKNOWN</strong></div>
     </div>
-    <p class="gov-status-footnote">* Operational status does not imply correct behavior</p>
-    <p class="gov-status-disclaimer">Compliance and unresolved-incident figures are fictional GOV status indicators. Compiler status is reported separately below.</p>
-    <section class="simulated-terminal module-status-terminal" aria-label="Selected country module simulated command output">
-        <div class="terminal-top"><span class="terminal-dots" aria-hidden="true">● ● ●</span><strong>@(SelectedCountryId == AllCountries ? "ALL MODULES · READ ONLY" : $"{SelectedModule?.ExtensionAssembly} · READ ONLY")</strong><span>SIMULATED CMD</span></div>
-        <pre><code>@string.Join(Environment.NewLine, SimulatedCommandLines)</code></pre>
-        <p>Module names and GOV findings come from the published records; build status comes from the actual workspace report. The command display is read-only and does not execute shell commands.</p>
+    <p class="gov-status-footnote">@T("* Operational status does not imply correct behavior")</p>
+    <p class="gov-status-disclaimer">@T("Compliance and unresolved-incident figures are fictional GOV status indicators. Compiler status is reported separately below.")</p>
+    <section class="simulated-terminal module-status-terminal" aria-label="@T("Selected country module simulated command output")">
+        <div class="terminal-top" lang="en" dir="ltr"><span class="terminal-dots" aria-hidden="true">● ● ●</span><strong>@(SelectedCountryId == AllCountries ? "ALL MODULES · READ ONLY" : $"{SelectedModule?.ExtensionAssembly} · READ ONLY")</strong><span>SIMULATED CMD</span></div>
+        <pre lang="en" dir="ltr"><code>@string.Join(Environment.NewLine, SimulatedCommandLines)</code></pre>
+        <p>@T("Module names and GOV findings come from the published records; build status comes from the actual workspace report. The command display is read-only and does not execute shell commands.")</p>
     </section>
 </section>
 
 <div class="console-grid">
     <section class="panel build-report-card">
-        <div class="panel-heading"><div><p class="eyebrow">ACTUAL BUILD RESULT</p><h2>Technical pipeline</h2></div><span class="build-badge">@(BuildReport?.BuildStatus ?? "NOT REPORTED")</span></div>
+        <div class="panel-heading"><div><p class="eyebrow">@T("ACTUAL BUILD RESULT")</p><h2>@T("Technical pipeline")</h2></div><span class="build-badge">@(BuildReport?.BuildStatus ?? "NOT REPORTED")</span></div>
         <dl class="report-list">
-            <div><dt>Status source</dt><dd>@(BuildReport?.StatusSource ?? "No report published")</dd></div>
-            <div><dt>Commit</dt><dd><code>@(BuildReport?.Commit ?? "Not recorded")</code></dd></div>
-            <div><dt>Workflow</dt><dd>@(BuildReport?.Workflow ?? "Local or unpublished")</dd></div>
-            <div><dt>Reported at</dt><dd>@(BuildReport is null ? "Not reported" : BuildReport.GeneratedAt.ToString("u"))</dd></div>
+            <div><dt>@T("Status source")</dt><dd>@(BuildReport?.StatusSource ?? T("No report published"))</dd></div>
+            <div><dt>@T("Commit")</dt><dd><code>@(BuildReport?.Commit ?? T("Not recorded"))</code></dd></div>
+            <div><dt>@T("Workflow")</dt><dd>@(BuildReport?.Workflow ?? T("Local or unpublished"))</dd></div>
+            <div><dt>@T("Reported at")</dt><dd>@(BuildReport is null ? T("Not reported") : BuildReport.GeneratedAt.ToString("u"))</dd></div>
         </dl>
-        <p class="muted">This is the build result supplied for this publication. It does not monitor later workflow attempts. A missing result is displayed as Not reported.</p>
+        <p class="muted">@T("This is the build result supplied for this publication. It does not monitor later workflow attempts. A missing result is displayed as Not reported.")</p>
     </section>
     <section class="panel domain-report-card">
-        <div class="panel-heading"><div><p class="eyebrow">SATIRICAL DOMAIN REPORT</p><h2>GOV diagnostics</h2></div><span class="critical-count">@Diagnostics.Overall.Count</span></div>
+        <div class="panel-heading"><div><p class="eyebrow">@T("SATIRICAL DOMAIN REPORT")</p><h2>@T("GOV diagnostics")</h2></div><span class="critical-count">@Diagnostics.Overall.Count</span></div>
         <p>@(BuildReport?.DiagnosticStatusLabel ?? "Domain satire is not technical build output.")</p>
-        <div class="diagnostic-list">
+        <div class="diagnostic-list" lang="en" dir="ltr">
             @foreach (var diagnostic in Diagnostics.Overall.Preview)
             {
                 var standards = Diagnostics.Standards.GetValueOrDefault(diagnostic.IncidentId);
@@ -62,6 +62,8 @@ else
 </div>
 
 @code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
     private const string AllCountries = "ALL";
     private static readonly PublishedDiagnosticGroup EmptyGroup = new(0, 0, []);
     private PublishedCountry[] Countries = [];

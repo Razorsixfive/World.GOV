@@ -83,8 +83,7 @@
     private CommunityBoard? board;
     private int page;
     private readonly CancellationTokenSource lifetime = new();
-    private string T(string key) => SelectedLocale == "da-DK" && StudioText.Danish.TryGetValue(key, out var text)
-        ? text : Data.Translate(key, SelectedLocale);
+    private string T(string key) => Data.Translate(key, SelectedLocale);
 
     protected override async Task LoadAsync(CancellationToken token)
     {
