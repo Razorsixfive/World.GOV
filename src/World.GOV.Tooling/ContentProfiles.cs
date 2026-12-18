@@ -33,7 +33,7 @@ public static class ContentProfiles
 
         if (plan.Packs.Length is < 2 or > 16 || plan.Packs.Any(p => p is null) ||
             plan.Packs.Sum(p => p.Dependencies.Length) > 48 || plan.Packs.Sum(p => p.Incidents.Length) > 128)
-            throw new InvalidDataException("Expected 2–16 packs, at most 48 edges and 128 references.");
+            throw new InvalidDataException("Expected 2â€“16 packs, at most 48 edges and 128 references.");
         var nodes = new Dictionary<string, Node>(StringComparer.Ordinal);
         var owners = new HashSet<string>();
         foreach (var node in plan.Packs.OrderBy(p => p.Id, StringComparer.Ordinal))
@@ -188,6 +188,9 @@ public static class ContentProfiles
         if (scope.FileExists(Path.Combine(engine, ContentFixture.MarkerFile)))
             throw new InvalidDataException("Fixture profiles require the isolated fixture runner.");
         var pack = external ? ContentPacks.Read(engine, source!, descriptor!, plan.DescriptorSha256, token, false, reads) : null;
+        if (pack?.Manifest.Id == "collection.history" &&
+            (plan.Root != pack.Manifest.Id || ordered[^1].Version != pack.Manifest.Version))
+            throw new InvalidDataException("Combined history requires its matching collection root.");
         var catalog = pack?.Catalog ?? ContentCatalog.ValidateSelection(scope);
         if (catalog.Countries.Count != 2 || !catalog.Countries.Any(c => c.Id == "DK") || reads.Changed)
             throw new InvalidDataException("Expected stable DK and DE inputs.");
@@ -205,7 +208,8 @@ public static class ContentProfiles
             var owners = new HashSet<string>();
             if (node.Owner is not null)
             {
-                var version = node.Owner == "DE" && pack is not null ? pack.Manifest.Version : "1.0.0";
+                var version = pack is not null && (node.Owner == "DE" || pack.Manifest.Id == "collection.history")
+                    ? pack.Manifest.Version : "1.0.0";
                 if (node.Version != version) throw new InvalidDataException($"Expected {node.Id} {version}.");
                 owners.Add(node.Owner);
             }

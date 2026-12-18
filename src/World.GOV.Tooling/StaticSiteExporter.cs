@@ -267,8 +267,7 @@ public static class StaticSiteExporter
             var summary = new
             {
                 format = 1, publicationId, catalog.Profile, catalog.SelectionDigest, catalog.ExternalVersion,
-                externalIncidents = catalog.ExternalVersion is null ? 0 : incidents.Count(i => catalog.IncidentManifestOwner(i) == "DE"),
-                externalSources = catalog.ExternalVersion is null ? 0 : catalog.Sources.Count(s => s.CountryId == "DE"),
+                catalog.ExternalIncidents, catalog.ExternalSources,
                 packs = catalog.SelectedPacks, countries = catalog.Countries.Count, incidents = incidents.Length,
                 sources = catalog.Sources.DistinctBy(s => s.Id).Count(),
                 relationships = graph.EdgeCount,

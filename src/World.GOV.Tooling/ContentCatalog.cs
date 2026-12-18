@@ -72,6 +72,8 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
 
     internal string Profile { get; set; } = "reference";
     internal string? SelectionDigest { get; set; }
+    internal int ExternalSources { get; private set; }
+    internal int ExternalIncidents { get; private set; }
     internal string? ExternalVersion { get; set; }
     internal string[] SelectedPacks { get; set; } = [];
 
@@ -135,6 +137,12 @@ public sealed class ContentCatalog : IIncidentCatalog, IHistoricalTimeline
     {
         var token = scope.CancellationToken;
         var catalog = Load(scope);
+        if (scope.SelectedFiles is { } files)
+        {
+            catalog.ExternalSources = catalog.Sources.Count(s => s.CountryId == "DE") + scope.AddedDanishSources;
+            catalog.ExternalIncidents = catalog.Incidents.Count(i => i.SourcePath is { } path &&
+                files.ContainsKey(Path.GetFullPath(path, scope.Root)));
+        }
         if (catalog.IsFixture || catalog.Countries.Count(c => c.Id == "DE" && c.Slug == "germany") != 1)
             throw new InvalidDataException("Expected one external DE in the reviewed engine catalog.");
         var error = ContentValidator.Validate(catalog, cancellationToken: token)

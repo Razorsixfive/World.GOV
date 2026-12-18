@@ -34,11 +34,12 @@ public sealed class CatalogReadScope
 
     // A selected country is a closed snapshot. Missing optional files must never
     // fall through to the deselected engine copy.
+    internal int AddedDanishSources { get; init; }
     internal string? SelectedDirectory { get; init; }
     internal IReadOnlyDictionary<string, string>? SelectedFiles { get; init; }
 
-    private bool Selected(string path) => SelectedDirectory is not null &&
-        path.StartsWith(SelectedDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+    private bool Selected(string path) => SelectedFiles?.ContainsKey(path) == true ||
+        SelectedDirectory is not null && path.StartsWith(SelectedDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 
     public bool DirectoryExists(string path)
     {

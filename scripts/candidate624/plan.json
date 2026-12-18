@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "engine": "editorial-v1",
+  "schema": 1,
+  "profile": "development",
+  "origin": "override",
+  "descriptorSha256": "71835b1b5b62a2d66cd299e7108a137d46e0b863401b94af52dab1e61bc3d353",
+  "root": "collection.history",
+  "packs": [
+    {
+      "id": "collection.history",
+      "owner": null,
+      "incidents": [],
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "id": "worldgov.dk",
+          "range": "2.0.0",
+          "optional": false
+        },
+        {
+          "id": "worldgov.de",
+          "range": "2.0.0",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "worldgov.dk",
+      "owner": "DK",
+      "version": "2.0.0",
+      "dependencies": [],
+      "incidents": [
+        "DK-1939-001",
+        "DK-1969-001",
+        "DK-1978-001",
+        "DK-1986-001",
+        "DK-1992-001",
+        "DK-1993-001",
+        "DK-2009-001",
+        "DK-2014-001",
+        "DK-2015-001",
+        "DK-2022-001"
+      ]
+    },
+    {
+      "id": "worldgov.de",
+      "owner": "DE",
+      "version": "2.0.0",
+      "dependencies": [],
+      "incidents": [
+        "DE-1990-002",
+        "DE-1990-003",
+        "DE-1990-004",
+        "DE-1990-005",
+        "DE-1990-006",
+        "DE-1990-007",
+        "DE-1990-008",
+        "DE-1990-009",
+        "DE-1990-010",
+        "DE-1990-011"
+      ]
+    }
+  ]
+}

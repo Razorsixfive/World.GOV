@@ -1799,6 +1799,20 @@
     "Developer": "Developer",
     "The portal encountered a technical error.": "The portal encountered a technical error.",
     "Reload": "Reload",
-    "Dismiss": "Dismiss"
+    "Dismiss": "Dismiss",
+    "Repository status": "Repository status",
+    "Repository revisions were observed locally on 18 December 2026. Live availability and hosted checks are separate.": "Repository revisions were observed locally on 18 December 2026. Live availability and hosted checks are separate.",
+    "Repository availability": "Repository availability",
+    "Local checkout observed": "Local checkout observed",
+    "Integration configuration": "Integration configuration",
+    "Repository workflow": "Repository workflow",
+    "Ecosystem compatibility": "Ecosystem compatibility",
+    "Local candidate version": "Local candidate version",
+    "Compatibility verification": "Compatibility verification",
+    "Local verification report": "Local verification report",
+    "Review decision": "Review decision",
+    "Publication inclusion": "Publication inclusion",
+    "Not included": "Not included",
+    "Deployment confirmation": "Deployment confirmation"
   }
 }

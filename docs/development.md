@@ -1,5 +1,7 @@
 # Developing with a smaller catalog
 
+For the combined DK and DE 2.0.0 candidate use the [Revision 6.24 rehearsal](ecosystem-release.md#revision-624-activation-queue). The 1.0.0 examples below require the original German snapshot. Never point an archived lock at the expanded checkout.
+
 The Museum links to `history/library` when the export advertises `civilizational-library.json`. Check `?id=ACH-DK-SUFFRAGE` and `?id=CDP-FIRST-USE`. [Contract and resource limits](architecture/ADR-019-civilizational-library.md)
 
 Use the stable .NET 10 SDK required by `global.json`. [Dependency maintenance and framework migration](dependency-maintenance.md)

@@ -763,6 +763,7 @@ async function check() {
                 Number(json("manifest.json").datasets.includes("research-v1.json")));
             const format = n => n.toLocaleString(locale);
             const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
+            assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.repository-status'), el => el.querySelectorAll('dt').length)"), [7, 7, 7]);
             const bars = await evaluate(`Array.from(document.querySelectorAll(".source-list li"), li => ({
                 name: li.dataset.language, share: li.querySelector("b").textContent,
                 widths: Array.from(li.querySelectorAll("i"), el => parseFloat(el.style.width)),
@@ -1573,6 +1574,9 @@ async function check() {
         "government/patterns", "government/constitutions", "government/cases/NO-SUCH-CASE", "not-found"];
     if (process.env.WORLDGOV_BROWSER_AUDIT) {
         const picks = ["", "studio", "community", "laboratory", "engineering", "history/postmortems", "museum", "history/library", "start", "government/citizen", "government", "history", "community#leaderboard"];
+        const expanded = json("catalog/incidents.json").some(i => i.id === "DK-1993-001");
+        if (expanded) picks.push("incident/DK-1993-001", "incident/DE-1990-011",
+            "standards?id=GOV-DK-103&country=DK", "standards?id=GOV-DE-104&country=DE");
         const languages = process.env.WORLDGOV_BROWSER_AUDIT === "locales" ? ["fr-FR", "da-DK", "en-US"] : [null];
         for (const language of languages) {
             if (language) {
@@ -1592,6 +1596,18 @@ async function check() {
                 const start = Date.now(), index = received.length;
                 await go(route);
                 if (language) assert.equal(await evaluate("document.querySelector('main').lang"), language, route);
+                if (expanded && route === "incidents") {
+                    await waitFor("document.querySelector('.filter-search input')");
+                    await field(".filter-search input", "DE-1990-011", "input");
+                    await waitFor("document.querySelector('main a[href*=DE-1990-011]')");
+                }
+                if (expanded && route.startsWith("standards?"))
+                    await waitFor("document.querySelector('.standard-content')?.innerText.includes('Fiktiv procedure')");
+                if (expanded && ["incident/DK-1993-001", "incident/DE-1990-011"].includes(route)) {
+                    const item = json("catalog/incidents.json").find(i => route.endsWith(i.id));
+                    const title = item.translations[language]?.title ?? item.title;
+                    await waitFor("document.querySelector('main').innerText.includes(" + JSON.stringify(title) + ")");
+                }
                 for (const width of [1280,768,375]) {
                     await dimensions(width, 860);
                     await delay(55);

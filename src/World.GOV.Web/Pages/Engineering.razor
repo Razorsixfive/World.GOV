@@ -125,19 +125,64 @@
                 <dd>@Number(Data.TranslatedStringCount(language)) / @Number(Data.WebsiteLocales.FirstOrDefault(l => l.Locale == "en-US")?.Strings.Count ?? 0)</dd>
             }
         </dl>
-        <h2>@T("Reviewed selection")</h2>
-        <p><a href="https://github.com/Razorsixfive/World.GOV">World.GOV</a> · <code>@Data.Manifest?.PublicationId</code></p>
-        @foreach (var (repository, pack) in new[] { ("World.GOV.Content", Data.Manifest?.Editorial), ("World.GOV.Experiments", Data.Manifest?.Research) })
+        <h2>@T("Repository status")</h2>
+        <p>@T("Repository revisions were observed locally on 18 December 2026. Live availability and hosted checks are separate.")</p>
+        @foreach (var (repository, revision, version, workflow) in new[]
         {
+            ("World.GOV", "f45c9956cb35e5932258e64b6100800d091a6cd3", "6.24", "ci.yml"),
+            ("World.GOV.Content", "0afc8ec14d5bb986e897b873a3519a2cbf30cdab", "2.0.0", "verify.yml"),
+            ("World.GOV.Experiments", "028086d0986f8a152375e8a0e315ec92b7da1b2e", ResearchPack.Candidate, "verify.yml")
+        })
+        {
+            var engine = repository == "World.GOV";
+            var lab = repository == "World.GOV.Experiments";
             var url = "https://github.com/Razorsixfive/" + repository;
+            var pack = lab ? Data.Manifest?.Research : engine ? null : Data.Manifest?.Editorial;
+            var included = engine || (lab ? Data.HasResearch : pack != null || evidence?.Content.ExternalVersion != null);
+            var delivery = evidence?.ConfirmedDeployment();
             <h3><a href="@url">@repository</a></h3>
-            @if (pack == null) { <p>@E("Not selected")</p> }
-            else
-            {
-                <p>@pack.Version · @T("Compatible at export") · <a href="@(url + "/commit/" + pack.Revision)">@pack.Revision</a></p>
-                <p>SHA-256 <code>@pack.Sha256</code></p>
-                <p>@T("Reviewed selection") · SHA-256 <code>@pack.DecisionSha256</code></p>
-            }
+            <dl class="repository-status">
+                <dt>@T("Repository availability")</dt>
+                <dd>@T("Local checkout observed") · <a href="@(url + "/commit/" + revision)"><code>@revision</code></a></dd>
+                <dt>@T("Integration configuration")</dt>
+                <dd><a href="@(url + "/actions/workflows/" + workflow)">@T("Repository workflow")</a> ·
+                    <a href="@(Repository + "/actions/workflows/ecosystem.yml")">@T("Ecosystem compatibility")</a></dd>
+                <dt>@T("Local candidate version")</dt><dd>@version</dd>
+                <dt>@T("Compatibility verification")</dt>
+                <dd><a href="@Source("docs/specifications/revision-6.24-implementation.md")">@T("Local verification report") · 6.24</a>
+                    @if (pack != null) { <span> · @T("Compatible at export")</span> }
+                    else if (engine && evidence is { } info) { <span> · @ContextLabel(info.Attempt?.Source == info.Source ? info.Attempt : null)</span> }
+                </dd>
+                <dt>@T("Reviewed selection")</dt>
+                <dd>
+                    @if (engine) { @E("Not applicable") }
+                    else if (pack is null) { @E("Not selected") }
+                    else
+                    {
+                        <a href="@(url + "/commit/" + pack.Revision)">@pack.Version · <code>@pack.Revision</code></a>
+                        <div>SHA-256 <code>@pack.Sha256</code></div>
+                        <div>@T("Review decision") · <code>@pack.DecisionSha256</code></div>
+                    }
+                </dd>
+                <dt>@T("Publication inclusion")</dt>
+                <dd>
+                    @if (engine) { <code>@Data.Manifest?.PublicationId</code> }
+                    else if (included)
+                    {
+                        @(pack is null ? E("Local development preview") : T("Reviewed selection"))
+                        @(pack?.Version ?? (lab ? ResearchPack.Candidate : evidence?.Content.ExternalVersion))
+                    }
+                    else { @(lab || evidence != null ? T("Not included") : Unknown) }
+                </dd>
+                <dt>@T("Deployment confirmation")</dt>
+                <dd>
+                    @if (included && (engine || pack != null) && delivery != null)
+                    {
+                        <a href="@Workflow(delivery.Run, delivery.Attempt)">@E("Deployment succeeded") · @delivery.Time</a>
+                    }
+                    else { @E("Deployment evidence unavailable") }
+                </dd>
+            </dl>
         }
         <p>@T("Selection does not confirm deployment.")</p>
     </section>

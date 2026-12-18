@@ -35,22 +35,46 @@ public sealed partial class ContentPipelineTests
     }
 
     [Fact]
-    public void SignedSelectionRequiresApprovalAndAllowsIndependentWithdrawal()
+    public void SignedSelectionRequiresApprovalAndAllowsIndependentWithdrawal() => ExerciseSelection(null);
+
+    [Fact]
+    public void SignedSelectionRespectsCombinedInventory()
+    {
+        var root = ContentCatalog.FindRepositoryRoot();
+        var descriptor = File.ReadAllBytes(Path.Combine(root, "scripts/candidate624/pack.json"));
+        var pack = PackManifest.Read(descriptor);
+        Assert.Equal("collection.history", pack.Id);
+        Assert.Equal("2314fa67e6476b3ec78ebe706768b2f7dd24dea128d66ea76657c8a0937fcb65", pack.SelectionPin());
+        var changed = JsonNode.Parse(descriptor)!;
+        changed["files"]!.AsObject().Remove("countries/denmark/sources-add.json");
+        Assert.Throws<InvalidDataException>(() => PackManifest.Read(JsonSerializer.SerializeToUtf8Bytes(changed)));
+        if (Environment.GetEnvironmentVariable("WORLDGOV_TEST_CONTENT_624") is { Length: > 0 } candidate)
+            ExerciseSelection(candidate);
+    }
+
+    private void ExerciseSelection(string? candidateRoot)
     {
         var release = Directory.CreateDirectory(Path.Combine(_root, "release")).FullName;
         string PathAt(string path) => Path.Combine(release, path);
         var source = ContentCatalog.FindRepositoryRoot();
         string Docs(string path) => Path.Combine(source, "docs/specifications", path);
         var files = new Dictionary<string, byte[]> { ["VERSION"] = "1.0.0\n"u8.ToArray() };
-        var pack = JsonNode.Parse(File.ReadAllText(Docs("revision-6.3-pack.json")))!;
+        string CandidateFile(string name) => Path.Combine(source, "scripts/candidate624", name);
+        var pack = JsonNode.Parse(File.ReadAllText(candidateRoot is null ? Docs("revision-6.3-pack.json") : CandidateFile("pack.json")))!;
         foreach (var path in pack["files"]!.AsObject().Select(pair => pair.Key).ToArray())
         {
+            if (candidateRoot != null)
+            {
+                files[path] = File.ReadAllBytes(Path.Combine(candidateRoot, path));
+                Assert.Equal(pack["files"]![path]!.GetValue<string>(), PackManifest.Hash(files[path]));
+                continue;
+            }
             if (path != "VERSION") files[path] = File.ReadAllBytes(Path.Combine(_root, path));
             pack["files"]![path] = PackManifest.Hash(files[path]);
         }
         var descriptor = JsonSerializer.SerializeToUtf8Bytes(pack);
         File.WriteAllBytes(PathAt("pack.json"), descriptor);
-        var plan = JsonNode.Parse(File.ReadAllText(Docs("revision-6.4-profile.json")))!;
+        var plan = JsonNode.Parse(File.ReadAllText(candidateRoot is null ? Docs("revision-6.4-profile.json") : CandidateFile("plan.json")))!;
         plan["descriptorSha256"] = PackManifest.Hash(descriptor);
         File.WriteAllText(PathAt("plan.json"), plan.ToJsonString());
         var temp = Directory.CreateTempSubdirectory();
@@ -69,7 +93,7 @@ public sealed partial class ContentPipelineTests
         File.WriteAllBytes(PathAt("content.lock"), locked);
         var decision = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            repository = "Razorsixfive/World.GOV.Content", revision = new string('a', 40), version = "1.0.0",
+            repository = "Razorsixfive/World.GOV.Content", revision = new string('a', 40), version = pack["version"]!.GetValue<string>(),
             sha256 = PackManifest.Read(descriptor).SelectionPin(), contract = "editorial-v1",
             evidenceSha256 = new string('b', 64), expires = DateTimeOffset.UtcNow.AddDays(1),
             lockSha256 = PackManifest.Hash(locked), rightsCleared = true, publicDisclosure = true, replayVerified = false
@@ -95,6 +119,12 @@ public sealed partial class ContentPipelineTests
         var manifest = Path.Combine(Export("valid"), "manifest.json");
         var prior = File.ReadAllText(manifest);
         Assert.Contains(id, prior);
+        if (candidateRoot != null)
+        {
+            var studio = File.ReadAllText(Path.Combine(Path.GetDirectoryName(manifest)!, "studio-v1.json"));
+            Assert.Contains("DK-1939-001", studio);
+            Assert.Contains("DE-1990-011", studio);
+        }
         // The integration job supplies only the pinned public JSON. Ordinary tests stay offline.
         if (Environment.GetEnvironmentVariable("WORLDGOV_TEST_RESEARCH") is { Length: > 0 } candidate)
         {
@@ -129,7 +159,7 @@ public sealed partial class ContentPipelineTests
             Select(id);
             Assert.False(File.Exists(Path.Combine(Export("editorial"), "research-v1.json")));
         }
-        files["VERSION"] = "2.0.0"u8.ToArray();
+        files["VERSION"] = "2.0.0"u8.ToArray(); // Even a newline change invalidates the signed inventory.
         Assert.Throws<InvalidDataException>(() => Export("drift"));
         Select(null);
         Assert.DoesNotContain(id, File.ReadAllText(Path.Combine(Export("withdrawn"), "manifest.json")));

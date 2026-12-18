@@ -39,18 +39,20 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
             throw new InvalidDataException("Expected editorial-v1 and schema 1 with format 1 or format 2 with explicit compatible record schemas. Restore a compatible pack.");
         string[] kinds = ["country", "sources", "history", "postmortems", "incidents", "standards"];
         if (pack.RecordSchemas == Independent) kinds = [.. kinds, "satire", "developer"];
-        if (pack.Id != "worldgov.de" || pack.Owner != "DE" ||
+        var combined = pack.Version == "2.0.0";
+        if ((combined ? pack.Id != "collection.history" || pack.Owner != "DK+DE" || pack.RecordSchemas != Independent
+                      : pack.Id != "worldgov.de" || pack.Owner != "DE") ||
             !pack.Kinds.SequenceEqual(kinds) ||
             !pack.Languages.SequenceEqual(["en-US", "da-DK"]))
-            throw new InvalidDataException("Only the complete worldgov.de editorial slot is supported.");
+            throw new InvalidDataException("Expected the German overlay or the combined historical inventory.");
         if (pack.Dependencies.Length != 0)
             throw new InvalidDataException("This engine requires an empty dependency list.");
         if (!System.Version.TryParse(pack.Version, out var version) || version.Build < 0 ||
             version.Revision >= 0 || version.ToString() != pack.Version ||
             !Label(pack.License) || !Label(pack.Provenance))
             throw new InvalidDataException("Expected major.minor.patch, provenance and license.");
-        if (pack.Files.Count != 12 || pack.Files.Values.Any(hash => hash is not { Length: 64 } || !hash.All(char.IsAsciiHexDigitLower)))
-            throw new InvalidDataException("Expected twelve lowercase SHA-256 file pins.");
+        if (pack.Files.Count != (combined ? 46 : 12) || pack.Files.Values.Any(hash => hash is not { Length: 64 } || !hash.All(char.IsAsciiHexDigitLower)))
+            throw new InvalidDataException("Expected a complete inventory of lowercase SHA-256 file pins.");
         return pack;
 
         static bool Label(string value) => value.Length <= 512 && !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);

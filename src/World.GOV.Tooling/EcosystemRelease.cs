@@ -87,7 +87,7 @@ public static class EcosystemRelease
             {
                 foreach (var (path, pin) in descriptor.Files)
                 {
-                    if (path != "VERSION" && !Regex.IsMatch(path, @"\Acountries/germany/(?:(?:incidents|standards)/)?[A-Za-z0-9_-]+\.(?:json|md)\z"))
+                    if (path != "VERSION" && !Regex.IsMatch(path, @"\Acountries/(?:germany|denmark)/(?:(?:incidents|standards)/)?[A-Za-z0-9_-]+\.(?:json|md)\z"))
                         throw new InvalidDataException("Unexpected editorial input.");
                     var file = Path.Combine(temp.FullName, path);
                     Directory.CreateDirectory(Path.GetDirectoryName(file)!);

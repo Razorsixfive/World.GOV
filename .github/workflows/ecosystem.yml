@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           path: editorial
           repository: Razorsixfive/World.GOV.Content
-          ref: 70255df6e2401b75bb12222596a0809e5cc08450
+          ref: 0afc8ec14d5bb986e897b873a3519a2cbf30cdab
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /VERSION
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
           path: study
           repository: Razorsixfive/World.GOV.Experiments
-          ref: 25b38a03bf010cfb271600aaf8e36a8db4793f75
+          ref: 028086d0986f8a152375e8a0e315ec92b7da1b2e
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/council-1.0.0.json

@@ -78,6 +78,11 @@ internal sealed record EngineeringEvidence(SourceIdentity Source, string Measure
     Inventory[]? Observations = null, long? PinnedActions = null, long? ActionReferences = null,
     Deployment? Deployment = null, string? PagesRun = null, string? PagesAttempt = null, CheckoutInventory? Repository = null)
 {
+    internal Deployment? ConfirmedDeployment() =>
+        Deployment is { Outcome: "success", Repository: "Razorsixfive/World.GOV", Environment: "github-pages" } receipt &&
+        !Source.Dirty && receipt.Commit == Source.Commit && receipt.PublicationId == Content.PublicationId &&
+        receipt.Run == PagesRun && receipt.Attempt == PagesAttempt ? receipt : null;
+
     private static T Resource<T>(string name)
     {
         using var stream = typeof(EngineeringEvidence).Assembly.GetManifestResourceStream("engineering." + name)!;
