@@ -4,15 +4,36 @@
 
 [Architecture](../architecture/ADR-056-history.md) · [Activation and withdrawal commands](../ecosystem-release.md#revision-624-activation-queue) · [Handoff](revision-6.24-handoff.md)
 
-## Custody and scope
+## Initial custody and scope
 
-| Checkout | Observed main commit at start | Local disposition |
+| Checkout | Observed main commit at start | Disposition before the 6.24 commits |
 |---|---|---|
 | World.GOV | f45c9956cb35e5932258e64b6100800d091a6cd3 | Reader, portal, tests, rehearsal and documentation changes have no commit |
 | World.GOV.Content | 0afc8ec14d5bb986e897b873a3519a2cbf30cdab | Verified original VERSION and eleven German files from Git objects. 2.0.0 has no immutable commit |
 | World.GOV.Experiments | 028086d0986f8a152375e8a0e315ec92b7da1b2e | Proposed immutable research input. Git object and local projection agree. Workflow and notes changed separately |
 
-All three started clean. Integrated compatibility now pins the last committed 1.0.0 editorial input and the above research revision. The sibling workflows pin the 6.23 engine. Content validation must fail closed until the combined reader has an authorized commit. The protected selection still has two null slots. No hosted job, network admission, approval, signing, production state operation or delivery was performed. No candidate can be promoted from a preview.
+The original local rehearsal preceded the 6.24 commits. It used the 1.0.0 compatibility workflow and both sibling workflows still referenced the 6.23 reader. The following check records the subsequent integration changes separately.
+
+## Workflow verification
+
+[Content run 50253104202](https://github.com/Razorsixfive/World.GOV.Content/actions/runs/50253104202/job/154996472398) built f45c9956cb35e5932258e64b6100800d091a6cd3 successfully. Its v1 reader rejected `countries/germany/postmortems-add.json` before inventory verification. The local negative control rejected `countries/denmark` first. Both are required parts of 2.0.0. Directory enumeration determines which unsupported entry appears first.
+
+| Git object verified locally and on GitHub | Integration use |
+|---|---|
+| World.GOV `580a9af603e27126b0be1404643a2b6e8e70ac50` | Content validation, both Experiments checkouts and SDK build argument |
+| Content `3c9a496cece8ff19385bf8d673c664ca80c33c00` | Failed run input and expanded engine rehearsal |
+| Experiments `028086d0986f8a152375e8a0e315ec92b7da1b2e` | Retained study pin. Compact bytes identical at `a587e187ce9bb1451d41b5bda6aa2ba476fd3b95` |
+
+For reproduction use separate no-checkout clones with `core.autocrlf=false`. Before detached checkout of the objects above, use `git sparse-checkout set --no-cone /VERSION /countries/` in Content and `git sparse-checkout set --no-cone /research/council-1.0.0.json` in Experiments. Use the full engine. Follow the [local commands](../ecosystem-release.md#rehearse-locally) with `lf.lock` and `--lf --expanded`. The two signed tests require both fixture variables.
+
+On Windows with SDK 10.0.404, checkout bytes matched Git blobs. All 46 paths and hashes matched the detached descriptor, including the eleven original German files. The inventory, descriptor, plan and both lock hashes below held without changes. The expanded candidate passed direct validation with 2 countries, 42 incidents and 51 sources. The v1 digest failed against 2.0.0 and passed against the original 12 files (22 incidents, 48 sources). Both LF rehearsals passed, including refusal checks. The expanded run produced these tree hashes.
+
+| Selection | Without research and after withdrawal | Preview and repeat |
+|---|---|---|
+| Reference | `cc3c37566fa3ff55c4514bceeab17d77209e569d2905a68485c1275ec30f1029` | `c658fc5940c556f52401edce5081471c9d52b8a8a4cf4f1d396b784238fe05f8` |
+| Content 2.0.0 | `69ce6bd5096e985cacead7e0e6c3d11cafee33a1954c0ed0e9e51b03ffc36189` | `aee082c4213f3f79474897b7e3ecbc53683145886c564daebb9a3cc09cf26a63` |
+
+The root Release build passed with zero warnings and errors. All 473 application and 17 analyzer tests passed with no skips. Standalone validation returned 2 countries, 22 incidents and 48 sources. Both disposable signed tests and the separate empty-selection export passed. All eight workflow files parsed with 32 immutable action references and five immutable cross-repository checkouts. The SDK job was inspected only. Fresh hosted checks and independent approvals remain outstanding. Both release slots remain null.
 
 ## Content review dossier
 

@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           path: editorial
           repository: Razorsixfive/World.GOV.Content
-          ref: 0afc8ec14d5bb986e897b873a3519a2cbf30cdab
+          ref: 3c9a496cece8ff19385bf8d673c664ca80c33c00
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /VERSION
@@ -42,10 +42,11 @@ jobs:
         working-directory: engine
       - name: Compare four selections, repeated exports, refusals and withdrawal
         working-directory: engine
-        run: python3 -B scripts/rehearse_ecosystem.py ../editorial ../study/research/council-1.0.0.json --lf
+        run: python3 -B scripts/rehearse_ecosystem.py ../editorial ../study/research/council-1.0.0.json --lf --expanded
       - name: Exercise signed decisions with disposable keys and an offline transport
         working-directory: engine
         run: |
+          export WORLDGOV_TEST_CONTENT_624="$GITHUB_WORKSPACE/editorial"
           export WORLDGOV_TEST_RESEARCH="$GITHUB_WORKSPACE/study/research/council-1.0.0.json"
           dotnet test tests/World.GOV.Tests -c Release --no-build --filter FullyQualifiedName~SignedSelection
       - name: Verify the engine-owned release selection separately
