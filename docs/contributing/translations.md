@@ -1,5 +1,7 @@
 # Contributing translations
 
+[Translation Studio](../content-studio.md#translation-studio) can prepare an existing or new website catalog without modifying code. Follow the [independent checks](../content-studio.md#independent-review) before opening a pull request.
+
 Pick a page or an incident you know well. English is the source text, and missing translations fall back to it. The maintainer supports English and Danish. For other languages, mention in your pull request whether a fluent speaker has reviewed the wording.
 
 ## What can be translated
@@ -21,7 +23,7 @@ From the repository root, for example:
 dotnet run --project src/World.GOV.Cli -- translations new de-DE --name Deutsch --english-name German
 ```
 
-This creates `locales/de-DE.json` with the English text as keys and blank translation values. It refuses to overwrite an existing file. Fill in any number of values; leave the rest blank or omit them. Missing and blank entries fall back to the English source text. A language appears in the chooser after it has at least one nonblank website translation or a published incident translation. A new language does not require a country module or C# changes.
+This creates `locales/de-DE.json` with the English text as keys and blank translation values. It refuses to overwrite an existing file. Fill in any number of values; leave the rest blank or omit them. Missing and blank entries fall back to the English source text. A language appears in the chooser after it has at least one nonblank website translation for a current English key. A new language does not require a country module or C# changes.
 
 For a language written right to left, add `--direction rtl`. Public interface containers follow that direction; developer and compiler output retain `lang="en"` and `dir="ltr"`.
 
@@ -70,10 +72,10 @@ Website code calls `T("English source text")`. Add the identical key and value t
 
 CI checks JSON shape, locale filenames, English baseline values, and formatting slots for active translations. Unknown keys are warnings, so check them for typos when contributing. Only active keys count toward coverage. CI cannot verify translation quality or historical accuracy. The About page shows website-string coverage; this does not claim that every incident is translated.
 
-## Website translation workflow in 6.23
+## Website translation workflow
 
 Use one file per language, including shell, navigation, build labels, Studio, Community, Laboratory and Engineering. Do not create a feature resource. Use plain text without markup, control overrides or angle brackets. Keep each numbered slot with the same multiplicity. Metadata supplies names and ltr or rtl. Test native language selection, reload, keyboard navigation, partial values, narrow screens and failure states. English supplies missing labels.
 
-On a publication with a Studio index, open Content Studio and expand Website translations. Select an existing language and exact English key, edit the proposed value and download the review file. This is a proposed locale fragment tied to a publication. Do not import it as a historical submission. Compare its publicationId against the current manifest, review the one strings entry, then apply the reviewed change to the matching locale. A new locale starts with the CLI template. The historical title form is separate.
+On a publication with a Studio index, open Content Studio and expand Website translations. Select an existing language and exact English key, edit the proposed value and download the review file. This is a proposed locale fragment tied to a publication. Do not import it as a historical submission. Compare its publicationId against the current manifest, review the one strings entry, then apply the reviewed change to the matching locale. Use Translation Studio or the CLI template to start a new locale. The historical title form is separate.
 
 Use get_translation_status with view set to strings for paged MCP discovery. Stage the exact key with draft_translation and inspect validation before sharing. The [identity decision](../architecture/ADR-055-ecosystem-release.md) explains the separation from history.

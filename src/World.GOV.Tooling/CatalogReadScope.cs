@@ -34,6 +34,7 @@ public sealed class CatalogReadScope
 
     // A selected country is a closed snapshot. Missing optional files must never
     // fall through to the deselected engine copy.
+    internal string[] DraftCountries { get; init; } = [];
     internal int AddedDanishSources { get; init; }
     internal string? SelectedDirectory { get; init; }
     internal IReadOnlyDictionary<string, string>? SelectedFiles { get; init; }
@@ -68,6 +69,8 @@ public sealed class CatalogReadScope
     private IEnumerable<string> EnumerateCore(string directory, string pattern, bool directories)
     {
         if (!DirectoryExists(directory)) yield break;
+        if (directories && directory == Path.Combine(Root, "countries") && pattern == "*")
+            foreach (var draft in DraftCountries) yield return Path.Combine(directory, draft);
         var entries = directories ? Directory.EnumerateDirectories(directory, pattern) : Directory.EnumerateFiles(directory, pattern);
         foreach (var path in entries)
         {

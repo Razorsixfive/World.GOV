@@ -71,7 +71,7 @@ internal sealed partial class Workspace
         yield return Define("get_translation_status", "Read website string coverage and, for a selected country, incident translation presence.",
             (args, token) => TranslationStatus(args, Catalog(token)),
             [CountryFilter, new("locale", "Filter by locale code.", Pattern: LocaleId),
-                new("view", "List coverage or page through exact English draft keys.", Choices: ["coverage", "strings"])], paged: true);
+                new("view", "List coverage or page through exact English draft keys.", Choices: ["coverage", "strings", "missing", "obsolete"])], paged: true);
         yield return Define("get_historical_projection", "Project evidence-backed historical state at a date. Page through one result section.",
             (args, token) => Project(args, token), [RequiredCountry, DateParameter("at"),
                 new("section", "Defaults to periods.", Choices: ["periods", "incidents", "transitions", "previous", "next"])],
@@ -79,9 +79,40 @@ internal sealed partial class Workspace
         yield return Define("compare_historical_periods", "Compare two dates and page through changes in recorded period support.",
             (args, token) => Compare(args, token), [RequiredCountry, DateParameter("from"), DateParameter("to")], paged: true);
         yield return Define("validate_content", "Run shared structural, semantic, reference and duplicate checks on authored content.",
-            (args, token) => Validate(args, token), [CountryFilter,
+            (args, token) => args.Text("community") is string kind ? Community(args, kind, token) :
+                args.Has("draft") ? throw new ToolInputException("invalid_argument", "Specify the community draft type.") : Validate(args, token), [CountryFilter,
+                new("community", "Return an empty review template or validate the supplied draft against the local reference. No file writes.",
+                    Choices: ["country", "locale"]),
+                new("draft", "Inline review object. Requires community.", Shape: System.Text.Json.JsonValueKind.Object),
                 new("check", "Filter the findings page.", Choices: ["workspace", "structure", "semantic", "reference", "duplicate", "editorial"])],
             paged: true);
+    }
+
+    private object Community(ToolArguments args, string kind, CancellationToken token)
+    {
+        if (args.Text("country") != null || args.Text("check") != null)
+            throw new ToolInputException("invalid_argument", "Do not combine a draft with a catalog filter.");
+        if (!args.Has("draft"))
+        {
+            object template = kind == "country" ? new CountryDraft() :
+                new WebsiteLocale { Locale = "", NativeName = "", EnglishName = "" };
+            return new { template, reviewRequired = true };
+        }
+        var text = args.Value("draft").GetRawText();
+        try
+        {
+            if (kind == "country")
+            {
+                var preview = CommunityPreview.ValidatePackages(_root, [text], token);
+                return new { valid = true, countries = preview.Countries.Count, reviewRequired = true };
+            }
+            var locale = CommunityPreview.ValidateLocale(_root, text);
+            return new { valid = true, locale.Locale, reviewRequired = true };
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or ArgumentException)
+        {
+            throw new ToolInputException("invalid_argument", "Draft failed validation. Check schema, ownership, references and formatting with the local CLI.");
+        }
     }
 
     private object RepositoryContext(CancellationToken token)
@@ -216,13 +247,19 @@ internal sealed partial class Workspace
         var country = Country(catalog, args.Text("country"));
         var locale = args.Text("locale");
         var incidents = country is null ? [] : catalog.GetByCountry(country.Id);
-        if (args.Text("view") == "strings")
+        if (args.Text("view") is "strings" or "missing" or "obsolete")
         {
             var english = catalog.WebsiteLocales.Single(row => row.Locale == WebsiteTranslations.EnglishLocale);
             var target = catalog.WebsiteLocales.FirstOrDefault(row => Same(row.Locale, locale ?? WebsiteTranslations.EnglishLocale));
-            return Page(english.Strings.Keys.Order(StringComparer.Ordinal), args, key => new
+            IEnumerable<string> keys = args.Text("view") switch
             {
-                recordId = key, translated = !string.IsNullOrWhiteSpace(target?.Strings.GetValueOrDefault(key))
+                "missing" => english.Strings.Keys.Where(k => string.IsNullOrWhiteSpace(target?.Strings.GetValueOrDefault(k))),
+                "obsolete" => (target?.Strings.Keys ?? []).Except(english.Strings.Keys),
+                _ => english.Strings.Keys
+            };
+            return Page(keys.Order(StringComparer.Ordinal), args, key => new
+            {
+                recordId = key, value = target?.Strings.GetValueOrDefault(key), translated = !string.IsNullOrWhiteSpace(target?.Strings.GetValueOrDefault(key))
             });
         }
         var statuses = WebsiteTranslations.GetStatus(catalog.WebsiteLocales).Where(row => locale is null || Same(locale, row.Locale));

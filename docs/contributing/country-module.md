@@ -1,5 +1,7 @@
 # Adding a country module
 
+For an editorial contribution begin in [Country Creator](../content-studio.md#country-creator). The manual steps below describe a bundled reference. Executable policies require separate engine review.
+
 Pick one event you can back up with sources. Before starting, check the incident catalog and both open and closed country proposals. One incident is enough to open a pull request. Use Germany as a reference. [Country template](../../templates/NO_COUNTRY) · [Germany's manifest](../../countries/germany/country.json)
 
 1. Create `countries/<slug>/country.json` using `schemas/country-v1.schema.json`.

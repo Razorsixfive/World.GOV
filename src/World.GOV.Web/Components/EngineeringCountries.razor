@@ -1,0 +1,21 @@
+@inherits PublicationPage
+@if (Loading || Failed)
+{
+    <DatasetStatus Failed="Failed" Retry="RetryAsync" />
+}
+else
+{
+    <dl id="published-countries">
+        @foreach (var entry in countries)
+        {
+            <dt>@entry.DisplayName · @entry.Id</dt>
+            <dd>@(entry.ExtensionAssembly ?? T("Data only")) · @T("Incidents") @entry.IncidentCount.ToString("N0", PortalDataService.CultureFor(SelectedLocale))</dd>
+        }
+    </dl>
+}
+@code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private PublishedCountry[] countries = [];
+    protected override async Task LoadAsync(CancellationToken token) => countries = await Data.GetCountriesAsync(token);
+}

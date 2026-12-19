@@ -84,6 +84,7 @@ internal sealed class ToolArguments
     }
 
     public string? Text(string name) => _values.TryGetValue(name, out var value) ? value.GetString() : null;
+    public bool Has(string name) => _values.ContainsKey(name);
     public JsonElement Value(string name) => _values[name];
     public int Number(string name, int fallback) => _values.TryGetValue(name, out var value) ? value.GetInt32() : fallback;
     public bool Metadata => Text("detail") == "metadata";

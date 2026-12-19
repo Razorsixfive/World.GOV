@@ -1,0 +1,339 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@inject PortalDataService Data
+@inject IJSRuntime JS
+
+<details id="country-creator">
+    <summary>@T("Country Creator")</summary>
+    <p class="eyebrow">@T("Ministry of Territorial Expansion")</p>
+    <p>@T("Create a data-only country for World.GOV.Content. No government will be installed.")</p>
+    <label><input type="checkbox" style="width:auto" @bind="country.Extension" /> @T("Extend a bundled country with new sources, incidents and standards")</label>
+    <label>@T("Country code")<input @bind="country.Id" placeholder="XX" /></label>
+    <label>@T("Directory name")<input @bind="country.Slug" placeholder="example" /></label>
+    @if (!country.Extension)
+    {
+    <label>@T("English name")<input @bind="country.DisplayName" /></label>
+    <label>@T("Native name")<input @bind="country.NativeName" /></label>
+    <label>@T("Languages, default first")<input @bind="country.Locales" /></label>
+    <label>@T("First year")<input type="number" @bind="country.StartYear" /></label>
+    <label>@T("Last year")<input type="number" @bind="country.EndYear" /></label>
+    <label>@T("Geography")<input @bind="country.Geography" /></label>
+    <label>@T("Description")<textarea @bind="country.Description"></textarea></label>
+    }
+    <label>@T("Package ID")<input @bind="country.Package" placeholder="history.xx" /></label>
+    <label>@T("Package version")<input @bind="country.Version" /></label>
+    <label>@T("Owner")<input @bind="country.Owner" /></label>
+    <label>@T("License")<input @bind="country.License" /></label>
+    <label>@T("Provenance")<textarea @bind="country.Provenance"></textarea></label>
+    <label>@T("Dependencies, one package@version per line")<textarea @bind="Dependencies"></textarea></label>
+    <p>@T("Add incident JSON and standard Markdown files. Keep historical translations inside their records.")</p>
+    <div class="actions">
+        @foreach (var kind in new[] { "source", "incident" })
+        {
+            <button class="button-secondary" disabled="@string.IsNullOrWhiteSpace(country.Id)" @onclick="() => EditRecord(kind)">@T(StudioDraft.Categories[kind])</button>
+        }
+    </div>
+    @if (record != null)
+    {
+        <fieldset @key="record"><legend>@T(StudioDraft.Categories[record.Kind])</legend>
+        @foreach (var field in record.Fields())
+        {
+            var k = field.Key;
+            <label>@T(field.Label) @(field.Optional ? T("(optional)") : "")
+            @if (record.Options(k) is { } choices)
+            {
+                <select value="@record[k]" @onchange="e => record.Values[k] = e.Value?.ToString() ?? string.Empty">
+                    <option value="">@T("Choose an option")</option>
+                    @foreach (var item in choices) { <option value="@item.Id">@T(item.Title)</option> }
+                </select>
+            }
+            else
+            {
+                <input maxlength="@field.Limit" value="@record[k]" @onchange="e => record.Values[k] = e.Value?.ToString() ?? string.Empty" />
+            }
+            </label>
+        }
+        <button class="button-secondary" @onclick="() => EditRecord(null)">@T("Add file")</button>
+        <button class="button-secondary" @onclick="() => record = null">@T("Discard unsaved edits")</button>
+        </fieldset>
+    }
+    <label>@T("File path")<input @bind="path" placeholder="incidents/XX-2000-001.json" /></label>
+    <button class="button-secondary" disabled="@(string.IsNullOrWhiteSpace(path) || country.Files.ContainsKey(path))" @onclick="Add">@T("Add file")</button>
+    @foreach (var key in country.Files.Keys.ToArray())
+    {
+        <details @key="key"><summary>@key</summary>
+            <textarea aria-label="@key" rows="9" @bind="country.Files[key]"></textarea>
+            @if (key != "sources.json")
+            {
+                <button class="button-secondary" @onclick="() => country.Files.Remove(key)">@T("Remove file")</button>
+            }
+        </details>
+    }
+    @if (country.Files.Keys.Any(k => k.StartsWith("incidents/", StringComparison.Ordinal)))
+    {
+        <details>
+            <summary>@T("Translate an incident title")</summary>
+            <label>@T("Incident file")
+                <select @bind="incident" @bind:after="ReadTitle">
+                    <option value="">—</option>
+                    @foreach (var name in country.Files.Keys.Where(k => k.StartsWith("incidents/", StringComparison.Ordinal)))
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+            </label>
+            <label>@T("Language code")<input @bind="language" @bind:after="ReadTitle" /></label>
+            <p lang="en">@originalTitle</p>
+            <label>@T("Proposed translation")<textarea @bind="translatedTitle"></textarea></label>
+            <button class="button-secondary" @onclick="TranslateTitle">@T("Apply to local record")</button>
+        </details>
+    }
+    @Controls(false)
+</details>
+<details id="translation-studio">
+    <summary>@T("Translation Studio")</summary>
+    <p class="eyebrow">@T("Ministry of Official Miscommunication")</p>
+    <p>@T("Portal catalogs belong in World.GOV/locales. Empty entries use English.")</p>
+    <label>@T("Source language")
+        <select @bind="source">
+            @foreach (var l in Data.WebsiteLocales) { <option value="@l.Locale">@l.NativeName</option> }
+        </select>
+    </label>
+    <label>@T("Target language")
+        <select value="@tag" @onchange="SelectTarget">
+            <option value="">@T("New language")</option>
+            @foreach (var l in Data.WebsiteLocales.Where(l => l.Locale != "en-US")) { <option value="@l.Locale">@l.NativeName</option> }
+        </select>
+    </label>
+    <label>@T("Language code")<input @bind="tag" placeholder="fr-FR" /></label>
+    <label>@T("Native name")<input @bind="native" /></label>
+    <label>@T("English name")<input @bind="english" /></label>
+    <label>@T("Text direction")<select @bind="direction"><option value="ltr">@T("Left to right")</option><option value="rtl">@T("Right to left")</option></select></label>
+    <label>@T("Search keys")<input @bind="filter" @bind:event="oninput" /></label>
+    <label><input type="checkbox" style="width:auto" @bind="missing" /> @T("Missing translations only")</label>
+    <p>@T("Publication and selection") · <code>@Index.PublicationId</code></p>
+    <p>@(Keys.Count(Complete)) / @Keys.Count · @T("Obsolete keys") @values.Keys.Except(Keys).Count()</p>
+    @foreach (var key in Keys.Where(k => k.Contains(filter, StringComparison.OrdinalIgnoreCase) && (!missing || !Complete(k))).Take(30))
+    {
+        <label @key="key"><span lang="@source">@SourceText(key)</span>
+            <textarea dir="@direction" value="@values.GetValueOrDefault(key)" @onchange="e => values[key] = e.Value?.ToString() ?? string.Empty"></textarea>
+            @if (Invalid(key)) { <strong role="alert">@T("Check formatting slots and plain text.")</strong> }
+        </label>
+    }
+    <p>@T("Showing the first 30 matches. Narrow your search to see more.")</p>
+    @if (values.Keys.Except(Keys).Any())
+    {
+        <details><summary>@T("Obsolete keys")</summary>
+        @foreach (var old in values.Keys.Except(Keys).ToArray())
+        {
+            <p>@old · @values[old] <button class="button-secondary" @onclick="() => values.Remove(old)">@T("Remove key")</button></p>
+        }
+        </details>
+    }
+    @Controls(true)
+</details>
+<RecordTranslationEditor Index="@Index" />
+<p role="status">@status</p>
+
+@code {
+    [Parameter, EditorRequired] public StudioIndex Index { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private CountryDraft country = new();
+    protected override void OnInitialized() => savedPublication = Index.PublicationId;
+    private string? savedPublication;
+    private string path = "", status = "", source = "en-US", tag = "", native = "", english = "", direction = "ltr", filter = "";
+    private bool missing;
+    private SortedDictionary<string,string> values = new(StringComparer.Ordinal);
+    private IReadOnlyList<string> Keys => Data.WebsiteLocales.Single(l => l.Locale == "en-US").Strings.Keys.Order(StringComparer.Ordinal).ToArray();
+    private bool Complete(string k) => !string.IsNullOrWhiteSpace(values.GetValueOrDefault(k)) && !Invalid(k);
+    private bool Invalid(string k) => values.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) && !WebsiteLocale.Compatible(k, v);
+    private string SourceText(string k) => Data.Translate(k, source);
+    private string Dependencies
+    {
+        get => string.Join("\n", country.Dependencies);
+        set => country.Dependencies = value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+    private string incident = "", language = "", originalTitle = "", translatedTitle = "";
+    private void ReadTitle()
+    {
+        originalTitle = translatedTitle = "";
+        if (!country.Files.TryGetValue(incident, out var text)) return;
+        try
+        {
+            var row = System.Text.Json.Nodes.JsonNode.Parse(text);
+            originalTitle = row?["title"]?.GetValue<string>() ?? "";
+            translatedTitle = row?["translations"]?[language]?["title"]?.GetValue<string>() ?? "";
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException)
+        {
+            status = T(StudioDraft.Invalid);
+        }
+    }
+
+    private async Task TranslateTitle()
+    {
+        try
+        {
+            if (!WebsiteLocale.ValidTag(language) || language == "en-US" || !country.Files.TryGetValue(incident, out var text)
+                || string.IsNullOrWhiteSpace(translatedTitle) || !WebsiteLocale.SafeText(translatedTitle)) throw new JsonException();
+            var row = System.Text.Json.Nodes.JsonNode.Parse(text)?.AsObject() ?? throw new JsonException();
+            row["translations"] ??= new System.Text.Json.Nodes.JsonObject();
+            var translations = row["translations"]!.AsObject();
+            translations[language] ??= new System.Text.Json.Nodes.JsonObject();
+            if (translations[language]!["title"] != null && !await Confirm()) return;
+            translations[language]!["title"] = translatedTitle;
+            country.Files[incident] = row.ToJsonString(CountryDraft.Options);
+            status = T("Applied to the draft. Save to keep changes.");
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or JSException)
+        {
+            status = T(StudioDraft.Invalid);
+        }
+    }
+
+    private StudioDraft? record;
+    private void EditRecord(string? kind)
+    {
+        status = "";
+        try
+        {
+            if (kind != null) record = country.Start(Index, kind);
+            else if (record != null)
+            {
+                if (record.Errors().FirstOrDefault() is { Key: not null } error)
+                {
+                    status = T(record.Fields().First(f => f.Key == error.Key).Label) + " · " + T(error.Value);
+                    return;
+                }
+                country.Append(record);
+                record = null;
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or InvalidDataException or ArgumentException)
+        {
+            status = T("Check required names, codes, files, formatting and browser storage. Drafts must fit in 1 MiB.");
+        }
+    }
+
+    private void Add()
+    {
+        country.Files.TryAdd(path, path.EndsWith(".md", StringComparison.Ordinal) ? "# " + System.IO.Path.GetFileNameWithoutExtension(path) + ": " : "{}");
+        path = "";
+    }
+
+    private RenderFragment Controls(bool portal) => @<div>
+        <label>@T("Import a draft")<InputFile accept=".json" OnChange="e => Run(portal, 0, e.File)" /></label>
+        <div class="actions">
+            <button class="button-secondary" @onclick="() => Run(portal, 1)">@T("Save locally")</button>
+            <button class="button-secondary" @onclick="() => Run(portal, 2)">@T("Restore draft")</button>
+            <button class="button-primary" @onclick="() => Run(portal, 3)">@T("Download for human review")</button>
+        </div>
+    </div>;
+
+    private async Task SelectTarget(ChangeEventArgs args)
+    {
+        if (values.Count != 0 && !await Confirm()) return;
+        var code = args.Value?.ToString();
+        SetLocale(Data.WebsiteLocales.FirstOrDefault(l => l.Locale == code) ??
+            new WebsiteLocale { Locale = "", NativeName = "", EnglishName = "" });
+    }
+
+    private Task<bool> Confirm() => JS.InvokeAsync<bool>("confirm", T("Discard unsaved edits")).AsTask();
+    private void SetLocale(WebsiteLocale l)
+    {
+        if (l.Locale == null || l.EnglishName == null || l.NativeName == null || l.Strings == null ||
+            l.Strings.Values.Any(v => v == null) || l.Direction is not ("ltr" or "rtl")) throw new JsonException();
+        (tag, native, english, direction) = (l.Locale, l.NativeName, l.EnglishName, l.Direction);
+        values = new(l.Strings.ToDictionary(), StringComparer.Ordinal);
+        savedPublication = Index.PublicationId;
+    }
+
+    private sealed record SavedLocale(string? Publication, WebsiteLocale Catalog);
+
+    private async Task Run(bool portal, int action, IBrowserFile? file = null)
+    {
+        status = "";
+        var key = portal ? "worldgov.catalog.v1" : "worldgov.country.v1";
+        try
+        {
+            if (action is 0 or 2)
+            {
+                if (!await Confirm()) return;
+                string? input;
+                if (file != null)
+                {
+                    using var reader = new StreamReader(file.OpenReadStream(1048576));
+                    input = await reader.ReadToEndAsync();
+                }
+                else input = await JS.InvokeAsync<string?>("localStorage.getItem", key);
+                if (input == null || input.Length > 1048576) throw new InvalidDataException();
+                if (portal)
+                {
+                    if (file != null)
+                    {
+                        var imported = JsonSerializer.Deserialize<WebsiteLocale>(input, CountryDraft.Options) ?? throw new JsonException();
+                        if (imported.SchemaVersion != 1) throw new JsonException();
+                        SetLocale(imported);
+                        savedPublication = null;
+                    }
+                    else
+                    {
+                        var saved = JsonSerializer.Deserialize<SavedLocale>(input, CountryDraft.Options) ?? throw new JsonException();
+                        SetLocale(saved.Catalog ?? throw new JsonException());
+                        savedPublication = saved.Publication;
+                    }
+                    if (savedPublication != Index.PublicationId) status = T("Source unknown or changed. Review against the current English catalog.");
+                }
+                else { country = CountryDraft.Parse(input); record = null; }
+                return;
+            }
+            if (!portal && record != null)
+            {
+                status = T("Finish the open record before saving or exporting.");
+                return;
+            }
+            var catalog = new WebsiteLocale
+            {
+                Locale = tag, NativeName = native, EnglishName = english, Direction = direction, Strings = values
+            };
+            var json = !portal ? country.Export() : action == 1
+                ? JsonSerializer.Serialize(new SavedLocale(savedPublication, catalog), CountryDraft.Options)
+                : JsonSerializer.Serialize(catalog, CountryDraft.Options);
+            if (System.Text.Encoding.UTF8.GetByteCount(json) > 1048576) throw new InvalidDataException();
+            if (action == 1)
+            {
+                if (await JS.InvokeAsync<string?>("localStorage.getItem", key) != null &&
+                    !await JS.InvokeAsync<bool>("confirm", T("Replace the saved draft on this device?"))) return;
+                await JS.InvokeVoidAsync("localStorage.setItem", key, json);
+                status = T("Saved on this device.");
+                return;
+            }
+            if (portal)
+            {
+                if (Index.PublicationId != savedPublication &&
+                    !await JS.InvokeAsync<bool>("confirm", T("Source unknown or changed. Review against the current English catalog."))) return;
+                if (!WebsiteLocale.ValidTag(tag) || tag == "en-US" || !Keys.Any(Complete) || Keys.Any(Invalid) ||
+                    string.IsNullOrWhiteSpace(native) || string.IsNullOrWhiteSpace(english) ||
+                    !WebsiteLocale.SafeText(native + english)) throw new InvalidDataException();
+            }
+            else
+            {
+                country.Check();
+                if (country.Extension && !Index.Countries.Contains(country.Id)) throw new InvalidDataException();
+                if (!country.Extension && Index.Countries.Contains(country.Id))
+                {
+                    status = T("Country already exists. Submit an addition instead.");
+                    return;
+                }
+            }
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/studio.js?v=6.25");
+            await module.InvokeVoidAsync("download", json, false, portal ? tag + ".json" : country.Id + ".country.json");
+            status = T("Download requested.");
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidDataException or JSException or ArgumentException or NotSupportedException)
+        {
+            status = T("Check required names, codes, files, formatting and browser storage. Drafts must fit in 1 MiB.");
+        }
+    }
+}

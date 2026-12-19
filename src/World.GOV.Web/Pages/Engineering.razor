@@ -117,11 +117,21 @@
         <a href="@Source("docs/engineering/original-inventory.cs.txt")">@E("Original project inventory")</a>
     </section>
     <section class="panel">
+        <h2>@T("Countries")</h2>
+        <p>@string.Join(", ", Data.Manifest?.Countries ?? [])</p>
+        @if (showCountries)
+        {
+            <EngineeringCountries />
+        }
+        else
+        {
+            <button type="button" class="button-secondary" id="engineering-countries" @onclick="() => showCountries = true">@T("Load records")</button>
+        }
         <h2>@T("Website translations")</h2>
         <dl>
             @foreach (var language in Data.WebsiteLocales)
             {
-                <dt>@language.NativeName · @language.Locale</dt>
+                <dt>@language.NativeName · @language.Locale · @(Data.AvailableLocales.Contains(language.Locale) ? T("Available in the language menu") : T("Not selected"))</dt>
                 <dd>@Number(Data.TranslatedStringCount(language)) / @Number(Data.WebsiteLocales.FirstOrDefault(l => l.Locale == "en-US")?.Strings.Count ?? 0)</dd>
             }
         </dl>
@@ -445,6 +455,7 @@
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     private string T(string english, params object?[] args) => Data.Translate(english, SelectedLocale, args);
     private const string Repository = "https://github.com/Razorsixfive/World.GOV";
+    private bool showCountries;
     private EngineeringEvidence? evidence;
     protected override async Task LoadAsync(CancellationToken token)
     {
@@ -452,6 +463,7 @@
         var result = await Data.EngineeringAsync(token);
         token.ThrowIfCancellationRequested();
         evidence = result;
+        showCountries = false;
     }
 
     private System.Globalization.CultureInfo Culture =>

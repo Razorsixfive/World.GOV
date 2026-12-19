@@ -2,6 +2,9 @@ namespace World.GOV.Core;
 
 public sealed partial record WebsiteLocale
 {
+    public static bool ValidTag(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag,
+        @"\A[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?\z");
+
     public static bool SafeText(string value) =>
         !value.Any(c => c is '<' or '>' or >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069' ||
             char.IsControl(c) && c is not ('\r' or '\n' or '\t'));

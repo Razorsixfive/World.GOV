@@ -61,14 +61,20 @@ export function createMap(canvas, cursor, callback, geometry) {
         });
     }
 
+    const styles = getComputedStyle(canvas);
     function draw() {
+        const color = key => styles.getPropertyValue("--map-" + key).trim();
+        const registered = color("registered"), proposed = color("proposed");
+        const outside = color("outside"), unsupported = color("unsupported");
+        const disputed = color("disputed"), border = color("border");
+        const place = color("place"), ring = color("ring");
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.lineJoin = "round";
         for (const { id, path } of paths) {
             const area = areas.get(id);
-            context.fillStyle = !area ? "#e7ecec" : area.registered ? "#489486" : area.proposed ? "#e2b070" : "#c2ccd1";
+            context.fillStyle = !area ? outside : area.registered ? registered : area.proposed ? proposed : unsupported;
             context.fill(path, "evenodd");
-            context.strokeStyle = area?.disputed ? "#723e62" : "#637986";
+            context.strokeStyle = area?.disputed ? disputed : border;
             context.lineWidth = (area?.disputed ? 1.6 : 0.65) * density;
             if (area?.disputed) context.setLineDash([3 * density, 2 * density]);
             context.stroke(path);
@@ -77,17 +83,17 @@ export function createMap(canvas, cursor, callback, geometry) {
         for (const id of new Set([selected, focused, hovered?.id])) {
             const path = paths.find(item => item.id === id)?.path;
             if (!path) continue;
-            context.strokeStyle = id === selected ? "#102b43" : "#743d62";
+            context.strokeStyle = id === selected ? styles.getPropertyValue("--heading").trim() : disputed;
             context.lineWidth = (id === selected ? 2.7 : 1.8) * density;
             context.stroke(path);
         }
         for (const marker of markers) {
             context.beginPath();
             context.arc(marker.x, marker.y, 4.5 * density, 0, Math.PI * 2);
-            context.fillStyle = "#123e62";
+            context.fillStyle = place;
             context.fill();
             context.lineWidth = 1.5 * density;
-            context.strokeStyle = "#fff";
+            context.strokeStyle = ring;
             context.stroke();
         }
     }
@@ -152,6 +158,8 @@ export function createMap(canvas, cursor, callback, geometry) {
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    const theme = new MutationObserver(draw);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     canvas.addEventListener("pointermove", point);
     canvas.addEventListener("pointerleave", point);
     canvas.addEventListener("click", click);
@@ -175,6 +183,7 @@ export function createMap(canvas, cursor, callback, geometry) {
             canvas.dataset.ready = "true";
         },
         dispose() {
+            theme.disconnect();
             observer.disconnect();
             canvas.removeEventListener("pointermove", point);
             canvas.removeEventListener("pointerleave", point);

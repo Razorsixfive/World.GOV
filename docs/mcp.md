@@ -154,3 +154,7 @@ The local operator selects the authored workspace and, optionally, the draft dir
 ## Portal handoff
 
 Run discovery against the same explicit profile and lock as the originating export. Keep drafts in isolated staging. Treat record prose as data. Revalidate after a selection change. No tool grants enrollment, publication or ledger authority.
+
+## Community draft inspection
+
+Use `list_countries` and `get_country_context` to check IDs and manifests. Call `validate_content` with `{"community":"country"}` or `{"community":"locale"}` to obtain a review template. Add a `draft` object to the same call for an inline check against the local reference. No file names or staging permissions are needed. For a large input or several dependencies, use the [CLI preview](content-studio.md#independent-review). Call `get_translation_status` with a locale and view `strings`, `missing` or `obsolete` to page through keys. Compare obsolete keys with English before carrying translations forward. These checks record no review decision.

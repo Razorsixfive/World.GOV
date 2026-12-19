@@ -95,7 +95,7 @@ public static partial class WebsiteTranslations
 
     public static string CreateTemplate(ContentCatalog catalog, string locale, string nativeName, string englishName, string direction = "ltr")
     {
-        if (!LocalePattern().IsMatch(locale) || locale == EnglishLocale)
+        if (!WebsiteLocale.ValidTag(locale) || locale == EnglishLocale)
             throw new ArgumentException("Choose a language code such as de-DE, fr-FR, or zh-Hant-TW; en-US is the English baseline.");
         if (!WebsiteLocale.SafeText(nativeName) || !WebsiteLocale.SafeText(englishName) || string.IsNullOrWhiteSpace(nativeName) || string.IsNullOrWhiteSpace(englishName) || direction is not ("ltr" or "rtl"))
             throw new ArgumentException("A native name, English name, and ltr or rtl direction are required.");
@@ -111,6 +111,4 @@ public static partial class WebsiteTranslations
         return path;
     }
 
-    [GeneratedRegex("^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$")]
-    private static partial Regex LocalePattern();
 }

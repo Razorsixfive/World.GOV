@@ -1,0 +1,125 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@inject PortalDataService Data
+@inject IJSRuntime JS
+
+<details id="record-translation">
+    <summary>@T("Historical translations")</summary>
+    <p>@T("Propose a display name or title for World.GOV.Content. Technical standards stay in English.")</p>
+    <label>@T("Record type")
+        <select @bind="kind" @bind:after="Reset">
+            <option value="country">@T("Countries")</option>
+            <option value="incident">@T("Incidents")</option>
+            <option value="standard">@T("Standards")</option>
+            <option value="postmortem">@T("Historical postmortems")</option>
+        </select>
+    </label>
+    <label>@T("Find by title or identifier")<input type="search" @bind="query" @bind:event="oninput" /></label>
+    <button class="button-secondary" @onclick="Load">@T("Load records")</button>
+    <label>@T("English source")
+        <select @bind="selected" @bind:after="ClearValue">
+            <option value="">@T("Choose an option")</option>
+            @foreach (var row in rows.Where(r => Key(r) == selected || (r.Id + " " + r.Title).Contains(query, StringComparison.OrdinalIgnoreCase)))
+            {
+                <option value="@Key(row)">@row.Country · @row.Id · @row.Title</option>
+            }
+        </select>
+    </label>
+    <label>@T("Language code")<input @bind="locale" /></label>
+    @if (Current is { } source)
+    {
+        <p lang="en">@source.Title</p>
+        <label>@T("Proposed translation")<textarea @bind="value" maxlength="512"></textarea></label>
+        <div class="actions">
+            <button class="button-secondary" @onclick="() => Run(1)">@T("Save locally")</button>
+            <button class="button-primary" @onclick="() => Run(2)">@T("Download for human review")</button>
+        </div>
+    }
+    <label>@T("Import a draft")<InputFile accept=".json" OnChange="e => Run(0, e.File)" /></label>
+    <button class="button-secondary" @onclick="() => Run(0)">@T("Restore draft")</button>
+    <p role="status">@message</p>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public StudioIndex Index { get; set; } = null!;
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string T(string key) => Data.Translate(key, SelectedLocale);
+    private string kind = "country", selected = "", query = "", value = "", locale = "", message = "";
+    private StudioChoice[] rows = [];
+    private const string Storage = "worldgov.record-language.v1";
+    private static string Key(StudioChoice row) => row.Country + "/" + row.Id;
+    private StudioChoice? Current => rows.FirstOrDefault(r => Key(r) == selected);
+    private void ClearValue() => value = message = "";
+    private void Reset() { rows = []; selected = query = ""; ClearValue(); }
+
+    private async Task Load()
+    {
+        var request = kind;
+        try
+        {
+            IEnumerable<StudioChoice> items = request switch
+            {
+                "country" => (await Data.GetCountriesAsync(default)).Select(c => new StudioChoice(c.Id, c.DisplayName, c.Id)),
+                "incident" => Index.Incidents.Select(i => new StudioChoice(i.Id, i.Title, i.Country)),
+                "standard" => (await Data.GetStandardsAsync(default)).Select(s => new StudioChoice(s.Id, s.Title, s.Country)),
+                _ => ((await Data.GetPostmortemIndexAsync(default))?.Reports ?? []).Select(p => new StudioChoice(p.Id, p.Title, p.CountryId))
+            };
+            if (request != kind) return;
+            rows = items.OrderBy(Key, StringComparer.Ordinal).ToArray();
+            message = rows.Length == 0 ? T("No matching records. Try another country or contribution.") : "";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or InvalidDataException or OperationCanceledException)
+        {
+            message = T(StudioDraft.Invalid);
+        }
+    }
+
+    private async Task Run(int action, IBrowserFile? file = null)
+    {
+        try
+        {
+            if (action == 0)
+            {
+                if (value.Length > 0 && !await JS.InvokeAsync<bool>("confirm", T("Discard unsaved edits"))) return;
+                string? input;
+                if (file != null)
+                {
+                    using var reader = new StreamReader(file.OpenReadStream(32768));
+                    input = await reader.ReadToEndAsync();
+                }
+                else input = await JS.InvokeAsync<string?>("localStorage.getItem", Storage);
+                if (input is not { Length: <= 32768 }) throw new JsonException();
+                var draft = JsonSerializer.Deserialize<RecordTranslation>(input, CountryDraft.Options);
+                if (draft?.Valid() != true) throw new JsonException();
+                Reset();
+                kind = draft.Kind;
+                await Load();
+                selected = draft.Country + "/" + draft.Id;
+                locale = draft.Locale;
+                value = draft.Value;
+                if (Current?.Title != draft.Source || Index.PublicationId != draft.PublicationId)
+                    message = T("Source unknown or changed. Review against the current English catalog.");
+                return;
+            }
+            if (Current is not { } row) return;
+            var proposal = new RecordTranslation(1, Index.PublicationId, kind, row.Country, row.Id, row.Title, locale, value);
+            if (!proposal.Valid()) { message = T("Check language code, translation and formatting slots."); return; }
+            var json = JsonSerializer.Serialize(proposal, CountryDraft.Options);
+            if (action == 1)
+            {
+                if (await JS.InvokeAsync<string?>("localStorage.getItem", Storage) != null &&
+                    !await JS.InvokeAsync<bool>("confirm", T("Replace the saved draft on this device?"))) return;
+                await JS.InvokeVoidAsync("localStorage.setItem", Storage, json);
+                message = T("Saved on this device.");
+                return;
+            }
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/studio.js?v=6.25");
+            await module.InvokeVoidAsync("download", json, false, "record-translation.json");
+            message = T("Download requested.");
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or JSException or InvalidDataException)
+        {
+            message = T(StudioDraft.Invalid);
+        }
+    }
+}

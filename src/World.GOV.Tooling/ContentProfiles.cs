@@ -22,7 +22,22 @@ public static class ContentProfiles
             (min.Major != 0 || min.Minor == version.Minor && (min.Minor != 0 || min.Build == version.Build));
     }
 
-    private static Node[] Resolve(Plan plan, CancellationToken token)
+    private static Node[] Resolve(Plan plan, CancellationToken token) =>
+        ResolveGraph(plan.Packs, plan.Root, token);
+
+    internal static Node[] ResolveDrafts(IEnumerable<World.GOV.Core.CountryDraft> packages)
+    {
+        static Edge ParseEdge(string dependency)
+        {
+            if (dependency.Split('@') is not [var id, var range]) throw new InvalidDataException("Expected package@version.");
+            return new Edge(id, range, false);
+        }
+        return ResolveGraph(packages.Select(p => new Node(p.Package, p.Version, p.Id, [],
+            p.Dependencies.Select(ParseEdge).ToArray())).ToArray(), null, default);
+    }
+
+    // Only private drafts have multiple independent roots. Locked profiles keep their original ownership rules.
+    private static Node[] ResolveGraph(Node[] packs, string? root, CancellationToken token)
     {
         static void Id(string id)
         {
@@ -31,12 +46,12 @@ public static class ContentProfiles
                 throw new InvalidDataException("Invalid pack ID.");
         }
 
-        if (plan.Packs.Length is < 2 or > 16 || plan.Packs.Any(p => p is null) ||
-            plan.Packs.Sum(p => p.Dependencies.Length) > 48 || plan.Packs.Sum(p => p.Incidents.Length) > 128)
+        if (packs.Length < (root == null ? 1 : 2) || packs.Length > 16 || packs.Any(p => p is null) ||
+            packs.Sum(p => p.Dependencies.Length) > 48 || packs.Sum(p => p.Incidents.Length) > 128)
             throw new InvalidDataException("Expected 2â€“16 packs, at most 48 edges and 128 references.");
         var nodes = new Dictionary<string, Node>(StringComparer.Ordinal);
         var owners = new HashSet<string>();
-        foreach (var node in plan.Packs.OrderBy(p => p.Id, StringComparer.Ordinal))
+        foreach (var node in packs.OrderBy(p => p.Id, StringComparer.Ordinal))
         {
             Id(node.Id);
             Parse(node.Version);
@@ -51,17 +66,18 @@ public static class ContentProfiles
             })) throw new InvalidDataException($"Ambiguous version or duplicate pack: {node.Id}.");
             if (node.Owner is not null && !owners.Add(node.Owner))
                 throw new InvalidDataException($"Conflicting owners for {node.Owner}.");
-            if (node.Owner != (node.Id switch { "worldgov.dk" => "DK", "worldgov.de" => "DE", _ => null }) ||
-                node.Owner is null && !node.Id.StartsWith("collection.", StringComparison.Ordinal))
+            if (root != null && (node.Owner != (node.Id switch { "worldgov.dk" => "DK", "worldgov.de" => "DE", _ => null }) ||
+                node.Owner is null && !node.Id.StartsWith("collection.", StringComparison.Ordinal)))
                 throw new InvalidDataException($"Unsupported ownership: {node.Id}.");
         }
-        Id(plan.Root);
-        if (!owners.SetEquals(["DK", "DE"]) || !nodes.ContainsKey(plan.Root))
+        if (root != null) Id(root);
+        if (root != null && (!owners.SetEquals(["DK", "DE"]) || !nodes.ContainsKey(root)))
             throw new InvalidDataException("Expected a root and both DK and DE owners.");
         var ordered = new List<Node>();
         var visiting = new HashSet<string>();
         var heights = new Dictionary<string, int>();
-        Visit(plan.Root, 1);
+        if (root != null) Visit(root, 1);
+        else foreach (var name in nodes.Keys.Order(StringComparer.Ordinal)) Visit(name, 1);
         if (ordered.Count != nodes.Count) throw new InvalidDataException("Unreachable packs must be removed.");
         return ordered.ToArray();
 

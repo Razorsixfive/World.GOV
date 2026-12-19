@@ -356,6 +356,8 @@ async function check() {
     await command("Runtime.enable");
     await command("Network.enable");
     await command("Emulation.setTouchEmulationEnabled", { enabled: true });
+    if (process.env.WORLDGOV_BROWSER_DARK === "1")
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
     const go = async route => {
         const previousDocument = await evaluate("performance.timeOrigin");
         const { loaderId } = await command("Page.navigate", { url: origin + prefix + route });
@@ -400,6 +402,162 @@ async function check() {
         assert.ok(await evaluate('parseFloat(getComputedStyle(document.querySelector("main .page-intro .actions")).columnGap) > 0'));
         assert.ok(links.every(link => link.height >= 44 && link.label.trim()), JSON.stringify(links));
     };
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "records") {
+        const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-records-"));
+        const panel = "#record-translation";
+        const options = panel + " label:nth-of-type(3) select";
+        for (const kind of ["country", "incident", "standard", "postmortem"]) {
+            await go("studio");
+            await waitFor("document.querySelector('#record-translation')");
+            await open(panel + " summary");
+            await field(panel + " select", kind);
+            await open(panel + " > button");
+            await waitFor("document.querySelector('#record-translation label:nth-of-type(3) select').options.length > 1");
+            await field(options, await evaluate("document.querySelector('#record-translation label:nth-of-type(3) select').options[1].value"));
+            await field(panel + " label:nth-of-type(4) input", "fr-FR");
+            await field(panel + " textarea", "Exemple");
+            const folder = path.join(downloads, kind);
+            await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: folder }, null);
+            await open(panel + " .button-primary");
+            const file = path.join(folder, "record-translation.json");
+            for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
+            const draft = JSON.parse(readFileSync(file, "utf8"));
+            assert.equal(draft.kind, kind);
+            assert.equal(draft.value, "Exemple");
+            assert.equal(draft.publicationId, json("manifest.json").publicationId);
+        }
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Historical review proposals saved in", downloads);
+        return;
+    }
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "discovery") {
+        await go("countries");
+        await waitFor(`document.querySelector('.country-card a[href="country/ZZ"]')`);
+        await field("#site-language", "fr-FR");
+        await waitFor("document.querySelector('main').lang === 'fr-FR'");
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "Countries");
+        await go("history");
+        await waitFor(`document.querySelector('.timeline-panel option[value="country:ZZ"]')`);
+        await field(".timeline-panel select", "country:ZZ");
+        await waitFor("document.querySelectorAll('.timeline-entry').length === 1 && document.querySelector('.timeline-entry h3').textContent === 'Exemple'");
+        await go("engineering");
+        await open("#engineering-countries");
+        await waitFor("document.querySelector('#published-countries')?.textContent.includes('ZZ')");
+        await go("standards?id=GOV-ZZ-001&country=ZZ");
+        await waitFor("document.querySelector('.standard-choice.active')?.textContent.includes('GOV-ZZ-001')");
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Synthetic country, partial French fallback, timeline filter and standard passed");
+        return;
+    }
+    if (process.env.WORLDGOV_BROWSER_STUDIO === "community") {
+        const downloads = await mkdtemp(path.join(os.tmpdir(), "worldgov-community-"));
+        await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads }, null);
+        const country = "#country-creator", portal = "#translation-studio";
+        const fill = async (group, values) => {
+            for (const [n, value] of Object.entries(values))
+                await field(group + " > label:nth-of-type(" + n + ") :is(input,textarea,select)", value);
+        };
+        const roundtrip = async (group, key, file) => {
+            const buttons = group + " > div:last-child .actions button";
+            await open(buttons + ":first-child");
+            await waitFor("localStorage.getItem('worldgov." + key + ".v1')");
+            await go("studio");
+            await waitFor("document.querySelector('" + group + "')");
+            await open(group + " > summary");
+            acceptDraftReplacement = true;
+            await open(buttons + ":nth-child(2)");
+            await waitFor("document.querySelector('" + group + " > label:nth-of-type(3) input').value !== ''");
+            await open(buttons + ":last-child");
+            const filename = path.join(downloads, file);
+            for (let n = 0; n < 100 && !existsSync(filename); n++) await delay(100);
+            assert.ok(existsSync(filename), JSON.stringify([javascriptErrors, await evaluate("document.querySelector('.studio section > p[role=status]')?.textContent")]));
+            return filename;
+        };
+        await go("studio");
+        await waitFor("document.querySelector('#country-creator')");
+        await open(country + " > summary");
+        await fill(country, {2:"ZZ", 3:"synthetic", 4:"Fixture", 5:"Fixture", 6:"en-US,fr-FR",
+            11:"history.zz", 13:"Example", 14:"Fixture", 15:"Synthetic"});
+        for (const [i, values] of [
+            [1, {1:"001", 2:"Example source", 3:"https://example.org/source"}],
+            [2, {1:"2001", 2:"001", 3:"Example incident", 4:"Other", 5:"SRC-ZZ-001", 6:"Fixture", 7:"Documented", 9:"Synthetic"}]
+        ]) {
+            await open(country + " > .actions button:nth-child(" + i + ")");
+            await waitFor("document.querySelector('#country-creator fieldset')");
+            await fill(country + " fieldset", values);
+            await open(country + " fieldset button");
+            await waitFor("!document.querySelector('#country-creator fieldset')");
+        }
+        await field(country + " input[placeholder^=incidents]", "standards/GOV-ZZ-001.md");
+        await open(country + " > button");
+        await field(country + " textarea[aria-label^=standards]", "# GOV-ZZ-001: Fixture");
+        const translation = country + " > details:last-of-type";
+        await fill(translation, {1:"incidents/ZZ-2001-001.json", 2:"fr-FR", 3:"Exemple"});
+        await open(translation + " button");
+        const draft = await roundtrip(country, "country", "ZZ.country.json");
+        assert.ok(readFileSync(draft, "utf8").includes("Exemple"));
+        await open(portal + " > summary");
+        await fill(portal, {3:"fr-FR", 4:"Français", 5:"French"});
+        await field(portal + " > label:nth-of-type(7) input", "Page {0} of {1}", "input");
+        await field(portal + " textarea", "Page {0}");
+        await waitFor("document.querySelector('#translation-studio strong[role=alert]')");
+        await field(portal + " textarea", "Page {0} sur {1}");
+        const catalog = await roundtrip(portal, "catalog", "fr-FR.json");
+        assert.equal(JSON.parse(readFileSync(catalog, "utf8")).strings["Page {0} of {1}"], "Page {0} sur {1}");
+        assert.deepEqual(javascriptErrors, []);
+        console.log("Review drafts saved in", downloads);
+        return;
+    }
+    if (process.env.WORLDGOV_BROWSER_THEME) {
+        const prefer = value => command("Emulation.setEmulatedMedia", {
+            features: [{ name: "prefers-color-scheme", value }]
+        });
+        const expect = theme => waitFor("document.documentElement.dataset.theme === " + JSON.stringify(theme));
+        await prefer("dark");
+        await go("studio");
+        await expect("dark");
+        await prefer("light");
+        await expect("light");
+        await field("#site-theme", "dark");
+        await expect("dark");
+        await field("#site-language", "da-DK");
+        await waitFor("document.querySelector('main').lang === 'da-DK'");
+        await go("studio");
+        await waitFor("document.querySelector('#site-theme').value === 'dark' && document.querySelector('#site-language').value === 'da-DK'");
+        await waitFor("document.querySelector('#site-theme option:checked').textContent === 'M\u00f8rk' && document.querySelector('.studio')?.textContent.includes('Opret land')");
+        for (const width of [320, 375, 768, 1280]) {
+            await dimensions(width, 900);
+            await evaluate("document.querySelectorAll('#country-creator,#translation-studio').forEach(el => el.open = true)");
+            assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "Studio overflow at " + width);
+            await screenshot("studio-" + width);
+        }
+        await field("#site-theme", "light");
+        await prefer("dark");
+        await expect("light");
+        await field("#site-theme", "system");
+        await expect("dark");
+        await navigate("registry");
+        await waitFor(mapReady);
+        const mapPixels = () => evaluate("document.querySelector('.registry-canvas').toDataURL()");
+        const darkMap = await mapPixels();
+        await field("#site-theme", "light");
+        await expect("light");
+        assert.ok(darkMap !== await mapPixels(), "Map should redraw on theme change");
+        await field("#site-theme", "system");
+        await expect("dark");
+        await navigate("history");
+        await waitFor("location.pathname.endsWith('/history')");
+        await expect("dark");
+        await command("Page.addScriptToEvaluateOnNewDocument", {
+            source: "Object.defineProperty(window,'localStorage',{get(){throw new Error('unavailable')}})"
+        });
+        await go("studio");
+        await expect("dark");
+        await field("#site-theme", "light");
+        await expect("light");
+        console.log("Theme, language, storage and Studio layout checks passed");
+        return;
+    }
     if (process.env.WORLDGOV_BROWSER_RESEARCH) {
         const reads = () => received.filter(r => r.url.includes("/data/research-v1.json"));
         const rows = n => waitFor(`document.querySelectorAll('.research tbody tr').length === ${n}`);
@@ -1588,7 +1746,7 @@ async function check() {
                     assert.equal(await evaluate("document.querySelector('main h1').innerText"), "Laboratoire");
                     await go("engineering");
                     assert.equal(await evaluate("document.querySelector('main h1').innerText"), "Engineering");
-                    assert.match(await evaluate("document.querySelector('main').innerText"), /Français · fr-FR\s+1 \/ /);
+                    assert.match(await evaluate("document.querySelector('main').innerText"), /Français · fr-FR \u00b7 Available in the language menu\s+1 \/ /);
                     continue;
                 }
             }
@@ -1596,6 +1754,8 @@ async function check() {
                 const start = Date.now(), index = received.length;
                 await go(route);
                 if (language) assert.equal(await evaluate("document.querySelector('main').lang"), language, route);
+                if (process.env.WORLDGOV_BROWSER_DARK === "1")
+                    assert.equal(await evaluate("document.documentElement.dataset.theme"), "dark", route);
                 if (expanded && route === "incidents") {
                     await waitFor("document.querySelector('.filter-search input')");
                     await field(".filter-search input", "DE-1990-011", "input");

@@ -11,21 +11,9 @@ World.GOV is a history site and a fictional government written in C#. Follow a c
 
 **[Visit World.GOV](https://razorsixfive.github.io/World.GOV/) · [Take the four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Browse countries](https://razorsixfive.github.io/World.GOV/countries)**
 
-The [Revision 6.22 review](docs/specifications/revision-6.22-implementation.md) describes the local candidate and outstanding release gates. The live site can lag behind the source. The badges link to workflow results for main.
+The best way to read a case is to ask two questions. What happened, according to the sources? What would a ministry count as success? **History** follows the evidence. **Government** runs a fictional administration whose paperwork can outlive the problem it was meant to solve. **Laboratory** lets you inspect recorded experiments when a study is selected.
 
-The [ecosystem guide](docs/architecture/ADR-053-ecosystem.md) connects Studio, editorial locks, the Community Hub, fictional reports and the Laboratory. Visit /laboratory locally for recorded trials when selected. The ordinary site works with neither sibling installed.
-
-## Where to start
-
-Choose **History** for sourced records and **Government** for satire. In **Community**, open [Content Studio](docs/content-studio.md) to draft a correction without a public profile. Save locally, check the evidence and download a proposal for human review. Public enrollment and reward issuance remain closed.
-
-**Developer** opens Engineering. Check the source identity before comparing test results, coverage or browser checks. Run the [local verification workflow](docs/engineering/README.md) to measure your checkout. **Laboratory** compares the administration's claims with an independent audit. Its ordinary empty selection is intentional.
-
-| Repository | Responsibility | How to use it |
-|---|---|---|
-| World.GOV | .NET 10 simulation, reference catalog, CLI, MCP, SDK, validator and static Blazor portal | Build and test here with no optional checkout |
-| World.GOV.Content | Independent German editorial candidate | [Validate an explicit selection](docs/development.md#ecosystem-rehearsal) against reviewed pins |
-| World.GOV.Experiments | Private CPU studies and compact research results | [Rehearse playback](docs/development.md#ecosystem-rehearsal) with the selected JSON. Python stays offline |
+The badges track main. A [published site](https://razorsixfive.github.io/World.GOV/) may use an earlier build. Check [Engineering](docs/engineering/README.md) for the identity and scope of a measurement.
 
 ## Explore the portal
 
@@ -54,7 +42,7 @@ Explore [constitutional scenarios](docs/constitutional-sandbox.md), trace a [leg
 2. [Check and preview](docs/content-studio.md), then copy or download the proposal. It stays local until you share it. Keep historical claims, translations, satire and Developer interpretations separate.
 3. Check ownership and prior submissions. Use the [editorial form](https://github.com/Razorsixfive/World.GOV/issues/new?template=community.yml) for bundled records or submit a focused pull request. [Human review](docs/community-submissions.md) covers the exact revision, evidence, rights and attribution. Publication requires separate approval.
 
-Start with a [data-only country](templates/NO_COUNTRY), [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml), [translate a record](docs/contributing/translations.md) or contribute a fictional [agency](docs/contributing/government-agency.md) or [administrative pattern](docs/contributing/administrative-pattern.md). English is the source and fallback for Danish. Technical Developer output stays in English.
+Start with a [data-only country](templates/NO_COUNTRY), [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml), [translate a record](docs/contributing/translations.md) or contribute a fictional [agency](docs/contributing/government-agency.md) or [administrative pattern](docs/contributing/administrative-pattern.md). English supplies missing interface text. Technical Developer output stays in English.
 
 The [Community Hub](docs/community-recognition.md) (local route `/community`) explains participation. The [GOV Credits ledger](docs/contributor-credits.md) supports verified account identity, signed entries and reversals. [Profiles, achievements and rankings](docs/community-recognition.md) require separate consent and review. **Synthetic rehearsal only.** Enrollment, production awards and public participant boards remain closed. Even the Supreme Dictator’s unlimited fictional credits buy no editorial authority.
 
@@ -63,12 +51,30 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 | Repository | Responsibility |
 | --- | --- |
 | **World.GOV** (this repository) | Independently buildable .NET 10 engine, bundled reference catalog, fictional government, CLI, MCP server, tests and static Blazor WebAssembly portal. |
-| **World.GOV.Content** | Independent editorial review copy with a versioned German data candidate. The engine explicitly selects and validates it. The bundled records remain available offline. |
+| **World.GOV.Content** | Danish and German historical additions, sources, standards and inline translations. The engine explicitly selects and validates it. The bundled records remain available offline. |
 | **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. Production selection remains empty. |
 
-[World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content) and [World.GOV.Experiments](https://github.com/Razorsixfive/World.GOV.Experiments) are independently versioned repositories. Neither is required or automatically discovered. Keep historical translations inline and all interface text in [one website file per locale](docs/contributing/translations.md). Hosting does not open submissions or approve publication.
+[World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content) and [World.GOV.Experiments](https://github.com/Razorsixfive/World.GOV.Experiments) version their inputs independently. You can run the engine without either checkout.
 
-Follow the [four local configurations](docs/development.md#ecosystem-rehearsal) and [release checklist](docs/ecosystem-release.md) for immutable pins, independent review, CI, Pages and withdrawal. Both release slots start empty. Roll back with a matched site bundle and retain newer trusted government state. [Revision 6 handoff](docs/specifications/revision-6.23-implementation.md).
+```mermaid
+flowchart LR
+    Studio[Local Studio drafts] --> Review[Human review]
+    Review --> Content[Editorial candidate]
+    Content --> Gate[Explicit selection and validation]
+    Bundled[Reference manifests] --> Catalog[ContentCatalog]
+    Gate --> Catalog
+    Catalog --> CLI[CLI and read-only MCP]
+    Catalog --> Export[StaticSiteExporter]
+    Government[Fictional government] --> Projection[Verified public projection]
+    Projection --> Export
+    Experiments[Private experiments] --> Research[Selected compact research JSON]
+    Research --> Export
+    Export --> Portal[Static Blazor portal and history API]
+```
+
+[Country Creator and Translation Studio](docs/content-studio.md) prepare local review files. A country can have a history without executable policies. Website labels live in [one catalog per language](docs/contributing/translations.md). The portal offers Light, Dark and System independently of language.
+
+For a private build, follow the [four local configurations](docs/development.md#ecosystem-rehearsal). The [release checklist](docs/ecosystem-release.md) covers independent admission, Pages and withdrawal while preserving newer government state.
 
 - [Core](src/World.GOV.Core) defines domain and publication contracts. [Tooling](src/World.GOV.Tooling) loads JSON, validates references, runs simulations and exports [route-specific static data](docs/architecture/ADR-007-route-specific-static-publication.md).
 - [CLI](src/World.GOV.Cli), [Web](src/World.GOV.Web) and [MCP](src/World.GOV.Mcp) expose different parts of that model. The [static history API](docs/public-api.md) also supports .NET clients. An optional [Roslyn analyzer](src/World.GOV.Analyzers/README.md) issues fictional diagnostics.
@@ -82,7 +88,7 @@ Use Git and a stable [.NET 10 SDK](global.json) starting at 10.0.404. From the r
 dotnet build World.GOV.sln -c Release
 dotnet test World.GOV.sln -c Release --no-build
 dotnet run --project src/World.GOV.Cli -c Release --no-build -- validate
-dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output src/World.GOV.Web/wwwroot/data
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output src/World.GOV.Web/wwwroot/data --engineering v1
 dotnet run --project src/World.GOV.Web -c Release --launch-profile http
 ```
 
@@ -119,7 +125,7 @@ There is no public bounty intake. Keep real software vulnerabilities out of fict
 ## Documentation and governance
 
 - [Development profiles](docs/development.md) · [Architecture decisions](docs/architecture) · [Dependency maintenance](docs/dependency-maintenance.md) · [Release and recovery](docs/government-release.md)
-- [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Implementation tracker](docs/specifications/implementation-tracker.md) · [Revision 6 roadmap and open obligations](docs/specifications/revision-6-tracker.md) · [Changelog](CHANGELOG.md)
+- [Design document](docs/World.GOV_GDD_v0.3_EN.md) · [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) · [Community opportunities](docs/community/README.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 
 Project code and original writing use the [MIT license](LICENSE). External works retain their own terms. The fictional [constitutional right to revolution](government/constitution/README.md) is exercised by forking.

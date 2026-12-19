@@ -30,6 +30,15 @@ public sealed partial class McpProcessTests : IDisposable
         var schema = await server.Request("resources/read", new { uri = "worldgov://schema/incident" });
         Assert.Contains("schemaVersion", schema.GetProperty("contents")[0].GetProperty("text").GetString()!);
 
+        var template = await server.Tool("validate_content", new { community = "country" });
+        Assert.True(template.GetProperty("reviewRequired").GetBoolean());
+        Assert.True(template.GetProperty("template").GetProperty("files").TryGetProperty("sources.json", out _));
+        var localeCheck = await server.Tool("validate_content", new
+        {
+            community = "locale",
+            draft = new { schemaVersion = 1, locale = "fr-FR", nativeName = "French", englishName = "French", direction = "ltr", strings = new { } }
+        });
+        Assert.True(localeCheck.GetProperty("valid").GetBoolean());
         var first = await server.Tool("list_countries", new { limit = 1, detail = "metadata" });
         Assert.Equal("QAA", Id(first));
         Assert.False(first.GetProperty("items")[0].TryGetProperty("historicalCoverage", out _));

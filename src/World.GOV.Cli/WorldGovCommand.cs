@@ -21,6 +21,25 @@ public static class WorldGovCommand
         {
             var root = ReadOption(args, "--root") ?? ContentCatalog.FindRepositoryRoot();
             var command = args[0].ToLowerInvariant();
+            if (args is ["community", "record", var publication, var proposalFile])
+            {
+                var proposal = CommunityPreview.ValidateRecord(ContentCatalog.Load(new CatalogReadScope(root)),
+                    publication, CommunityPreview.Read(proposalFile));
+                Console.WriteLine($"Reference wording matched {proposal.Id}. Review publication provenance independently.");
+                return Task.FromResult(0);
+            }
+            if (args is ["community", "locale", var localeFile])
+            {
+                var locale = CommunityPreview.ValidateLocale(root, CommunityPreview.Read(localeFile));
+                Console.WriteLine($"Valid draft {locale.Locale}. Human review required.");
+                return Task.FromResult(0);
+            }
+            if (args is ["community", "preview", var previewName, .. var packages])
+            {
+                var community = CommunityPreview.Discover(root, packages);
+                Console.WriteLine(ContentProfiles.ExportPreview(community, Path.Combine(".artifacts", previewName), null, null, engineering: true));
+                return Task.FromResult(0);
+            }
             if (command == "ecosystem")
             {
                 if (args is not ["ecosystem", "export", _] and not ["ecosystem", "export", _, "--government-state", _]
@@ -398,6 +417,9 @@ public static class WorldGovCommand
         Console.WriteLine("  submission inspect PUBLICATION [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]] < proposal.json");
         Console.WriteLine("  submission replay PUBLICATION JOURNAL [PROFILE PLAN LOCK [SOURCE DESCRIPTOR]] < proposal.json");
         Console.WriteLine("  worldgov content migrations list|dry-run|apply|restore [--source PATH --descriptor FILE --plan FILE --lock FILE] [--pack-store PATH --backup-sha256 HEX]");
+        Console.WriteLine("  worldgov community preview NAME FILE_OR_DIRECTORY [...]  (private data-only drafts)");
+        Console.WriteLine("  worldgov community locale FILE");
+        Console.WriteLine("  worldgov community record PUBLICATION_ID FILE");
         Console.WriteLine("  worldgov content profiles resolve|validate|export --profile NAME --plan FILE [--lock FILE] [--source PATH --descriptor FILE] [--output .artifacts/NAME]");
         Console.WriteLine("  Local validate/export can select DE with --content-root PATH --content-sha256 HEX");
         Console.WriteLine("  Or select an enabled installation with --pack-store PATH --pack-sha256 HEX");

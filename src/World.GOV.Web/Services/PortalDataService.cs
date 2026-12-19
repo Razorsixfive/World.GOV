@@ -24,8 +24,8 @@ public sealed partial class PortalDataService(HttpClient http)
     public string? LoadError { get; private set; }
     public IReadOnlyList<WebsiteLocale> WebsiteLocales { get; private set; } = [];
 
-    public IReadOnlyList<string> AvailableLocales => (Manifest?.IncidentLocales ?? [])
-        .Concat(WebsiteLocales.Where(locale => TranslatedStringCount(locale) > 0).Select(locale => locale.Locale))
+    public IReadOnlyList<string> AvailableLocales => WebsiteLocales
+        .Where(locale => TranslatedStringCount(locale) > 0).Select(locale => locale.Locale)
         .Append("en-US")
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(locale => string.Equals(locale, "en-US", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
