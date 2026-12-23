@@ -91,16 +91,16 @@ internal sealed record TrustedEditorial(string Repository, string Branch, string
                 Match match = workingTree ? Match.Empty : Regex.Match(row, @"\A100644 blob ([a-f0-9]{40}) +([0-9]+)\t([a-zA-Z0-9_./-]+)\z");
                 if (!workingTree && !match.Success) throw new InvalidDataException("Expected regular editorial files.");
                 var path = workingTree ? row : match.Groups[3].Value;
-                if (path is ".github/workflows/verify.yml" or "README.md" or "AGENTS.md" or "CONTRIBUTING.md" or "SECURITY.md" or ".gitignore" or ".gitattributes") continue;
+                var localPath = Path.Combine(repo, path.Replace('/', Path.DirectorySeparatorChar));
+                if (workingTree && (File.GetAttributes(localPath) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("Working-tree editorial files must not be links.");
+                if (IsGuidance(path)) continue;
                 if (path != "LICENSE" && path != "VERSION" &&
                     !Regex.IsMatch(path, @"\Acountries/(denmark|germany)/((incidents|standards)/)?[A-Za-z0-9_-]+\.(json|md)\z"))
                     throw new InvalidDataException($"Unexpected editorial path {path}.");
                 if (Regex.IsMatch(Path.GetFileNameWithoutExtension(path), @"\A(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z",
                         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                     throw new InvalidDataException("Reserved editorial filename.");
-                var localPath = Path.Combine(repo, path.Replace('/', Path.DirectorySeparatorChar));
-                if (workingTree && (File.GetAttributes(localPath) & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidDataException("Working-tree editorial files must not be links.");
                 var bytes = workingTree ? File.ReadAllBytes(localPath) : [];
                 var size = workingTree ? bytes.Length : int.Parse(match.Groups[2].Value);
                 if (size is <= 0 or > 262144 || (total += size) > 2097152 || files.Count >= 120)
@@ -156,6 +156,11 @@ internal sealed record TrustedEditorial(string Repository, string Branch, string
             work.Delete(true);
         }
     }
+
+    internal static bool IsGuidance(string path) =>
+        path is ".github/workflows/verify.yml" or "README.md" or "AGENTS.md" or "CONTRIBUTING.md" or
+            "SECURITY.md" or ".gitignore" or ".gitattributes" ||
+        Regex.IsMatch(path, @"\A(?:docs/|research/[0-9]{4}-[0-9]{2}-[0-9]{2}-)[A-Za-z0-9][A-Za-z0-9_-]*\.md\z");
 
     internal (ContentCatalog Catalog, ReviewedPack Pack) Build(string engine, string source, string work,
         Dictionary<string, string> files, string revision, string head, CancellationToken token)

@@ -27,6 +27,7 @@ def main(content, pack, lf, expanded=False):
     env = dict(os.environ, SOURCE_DATE_EPOCH="1796299200")
     results = {}
     baseline = {}
+    legacy_publications = {}
 
     def run(*args, reject=False):
         result = subprocess.run(["dotnet", cli, *args], env=env, timeout=120, capture_output=True)
@@ -89,6 +90,11 @@ def main(content, pack, lf, expanded=False):
                             require(relation["label"] == target["title"] and
                                     da["relationLabels"][target["id"]] == target["translations"]["da-DK"]["title"],
                                     "Unmatched relationship title")
+        elif not lf:
+            # On Windows the v1 overlay reproduces the reference publication. Only the
+            # selector evidence in Studio and Engineering may differ (6.21).
+            public = {k: v for k, v in files.items() if k not in ("studio-v1.json", "engineering-content.json")}
+            require(legacy_publications.setdefault(research, public) == public, "Legacy publication drift")
         results[label] = dict(publication=publication, selection=summary["selectionDigest"],
                               files=len(files), bytes=sum(map(len, files.values())), digest=digest(files))
         return files
@@ -127,7 +133,9 @@ def main(content, pack, lf, expanded=False):
         changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
         require(changed == {"manifest.json", "api-v1/index.json", "research-v1.json",
                             "studio-v1.json", "engineering-content.json"}, "Unexpected historical drift")
-    require(len({entry["publication"] for entry in results.values()}) == 4, "Publication identity collision")
+    # Git LF differs from the v1 overlay in the two German standards' line endings.
+    require(len({entry["publication"] for entry in results.values()}) == (4 if expanded or lf else 2),
+            "Unexpected publication identities")
     require(source == engineering.snapshot()[0], "Engine changed during rehearsal")
     require(sha(read(cli, 8*MIB)) == cli_digest, "CLI changed during rehearsal")
     print(json.dumps(dict(measured=engineering.now(), engine=source, cli=cli_digest, lock=lock_digest,

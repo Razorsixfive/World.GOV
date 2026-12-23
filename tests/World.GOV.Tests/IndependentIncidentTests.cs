@@ -74,6 +74,7 @@ public sealed partial class ContentPipelineTests
         Assert.Contains("SRC-DE-001", incident.Historical.Sources);
         Assert.Contains(id, html);
         Assert.DoesNotContain("Invented DEV", html);
+        Assert.DoesNotContain("diagnostic-box", html);
         if (!interpretations)
         {
             Assert.DoesNotContain("public-note", html);
@@ -87,7 +88,11 @@ public sealed partial class ContentPipelineTests
         Assert.Contains("Invented DEV-DE-A", developer);
         Assert.Contains("Invented DEV-DE-B", developer);
         Assert.DoesNotContain("Invented SAT", developer);
-        Assert.DoesNotContain("diagnostic-box", developer);
+        Assert.DoesNotContain("Opdigtet brev", developer);
+        Assert.Contains("lang=\"en\"", developer);
+        Assert.Contains("diagnostic-box", developer);
+        Assert.Contains("Fictional interpretation", developer);
+        Assert.Contains("not a compiler diagnostic", developer);
     }
 
     [Theory]

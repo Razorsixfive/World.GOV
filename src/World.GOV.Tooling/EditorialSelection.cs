@@ -61,11 +61,13 @@ internal static class EditorialSelection
             if (!combined || additions.Count < 34) throw new InvalidDataException("Unexpected editorial extension version.");
             // Preserve the original German overlay and all engine-owned DK inputs,
             // including the executable registration. Only append pinned records.
-            var baseline = new CatalogReadScope(engineRoot, token) { Snapshot = reads };
+            // Validate the mirror against the engine, but only the selected DE bytes
+            // contribute to the overlay. Counting both copies changes historical locks.
             foreach (var (path, text) in files)
                 if (Contains(directory, path) && !additions.Contains(Path.GetRelativePath(engine.Root, path).Replace('\\', '/')) &&
-                    text.ReplaceLineEndings("\n") != baseline.ReadText(path).ReplaceLineEndings("\n"))
+                    text.ReplaceLineEndings("\n") != engine.ReadText(path).ReplaceLineEndings("\n"))
                     throw new InvalidDataException($"Changed bundled German record: {path}");
+            var baseline = new CatalogReadScope(engineRoot, token) { Snapshot = reads };
             foreach (var (slug, id) in new[] { ("denmark", "DK"), ("germany", "DE") })
             {
                 var prefix = $"countries/{slug}/";

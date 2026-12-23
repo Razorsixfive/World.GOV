@@ -10,6 +10,20 @@ namespace World.GOV.Tests;
 public sealed partial class ContentPipelineTests
 {
     [Theory]
+    [InlineData("docs/coverage-map.md", true)]
+    [InlineData("docs/editorial-workbench.md", true)]
+    [InlineData("research/2026-12-18-editorial-batch.md", true)]
+    [InlineData("docs/extra.json", false)]
+    [InlineData("docs/tools/run.md", false)]
+    [InlineData("research/council-1.0.0.json", false)]
+    [InlineData("countries/germany/standards/GOV-DE-001.md", false)]
+    [InlineData("countries/denmark/notes.md", false)]
+    [InlineData("LICENSE", false)]
+    [InlineData("VERSION", false)]
+    public void TrustedInventorySeparatesGuidance(string path, bool guidance) =>
+        Assert.Equal(guidance, TrustedEditorial.IsGuidance(path));
+
+    [Theory]
     [InlineData("fork/World.GOV.Content", "main", null)]
     [InlineData("Razorsixfive/World.GOV.Content", "refs/pull/42/head", null)]
     [InlineData("Razorsixfive/World.GOV.Content", "main", "HEAD")]
