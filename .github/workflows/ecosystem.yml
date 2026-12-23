@@ -48,7 +48,7 @@ jobs:
         run: |
           export WORLDGOV_TEST_CONTENT_624="$GITHUB_WORKSPACE/editorial"
           export WORLDGOV_TEST_RESEARCH="$GITHUB_WORKSPACE/study/research/council-1.0.0.json"
-          dotnet test tests/World.GOV.Tests -c Release --no-build --filter FullyQualifiedName~SignedSelection
+          dotnet test tests/World.GOV.Tests -c Release --no-build --filter 'FullyQualifiedName~SignedSelection|FullyQualifiedName~TrustedInventory'
       - name: Verify the engine-owned release selection separately
         working-directory: engine
         run: dotnet src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll ecosystem export integration

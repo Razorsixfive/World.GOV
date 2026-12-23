@@ -32,7 +32,8 @@ public sealed class StudioDraft(StudioIndex index, string country, string kind)
     public Dictionary<string, string> Values { get; } = new();
     public string this[string key] => Values.GetValueOrDefault(key, "");
     public StudioIncident? Target => index.Incidents.FirstOrDefault(i => i.Country == country && i.Id == this["target"]);
-    public string Owner => kind is not ("achievement" or "pattern") && (country == "DE" && index.ExternalVersion != null || index.ExternalVersion == "2.0.0")
+    public string Owner => kind is not ("achievement" or "pattern") &&
+        (country == "DE" && index.ExternalVersion != null || country == "DK" && ReviewedPack.IsCombinedEditorialVersion(index.ExternalVersion))
         ? "World.GOV.Content" : "World.GOV";
     public int Schema => kind is "incident" or "satire" or "developer" ? 2 :
         kind is "translation" or "correction" ? Target?.SchemaVersion ?? 1 : 1;

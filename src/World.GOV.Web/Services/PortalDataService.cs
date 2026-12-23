@@ -53,7 +53,11 @@ public sealed partial class PortalDataService(HttpClient http)
             static bool ValidReview(ReviewedPack item, string name) =>
                 item.Repository == "Razorsixfive/" + name && Regex.IsMatch(item.Revision ?? "", @"\A[a-f0-9]{40}\z") &&
                 Regex.IsMatch(item.Sha256 ?? "", @"\A[a-f0-9]{64}\z") &&
-                Regex.IsMatch(item.DecisionSha256 ?? "", @"\A[a-f0-9]{64}\z");
+                (item.Discovery == null
+                    ? item.Observed == null && item.LockSha256 == null && Regex.IsMatch(item.DecisionSha256 ?? "", @"\A[a-f0-9]{64}\z")
+                    : name == "World.GOV.Content" && item.DecisionSha256 == null && ReviewedPack.IsCombinedEditorialVersion(item.Version) &&
+                      (item.Discovery == "main" && item.Observed == item.Revision || item.Discovery == "pinned") &&
+                      Regex.IsMatch(item.Observed ?? "", @"\A[a-f0-9]{40}\z") && Regex.IsMatch(item.LockSha256 ?? "", @"\A[a-f0-9]{64}\z"));
 
             // Repository metadata is optional. Only link to the form emitted by the Pages exporter.
             if (manifest.RepositoryUrl is { } repository &&

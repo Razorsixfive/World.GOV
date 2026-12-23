@@ -34,6 +34,17 @@ public sealed partial class EditorialSelectionTests : IDisposable
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(rows.Order(StringComparer.Ordinal)))));
     }
 
+    [Theory]
+    [InlineData("2.0.0")]
+    [InlineData("2.0.1")]
+    [InlineData("2.0.17")]
+    public void CombinedVersionRequiresBothCountryExtensions(string version)
+    {
+        File.WriteAllText(FileAt("VERSION"), version + "\n");
+        var error = Assert.Throws<InvalidDataException>(() => ContentCatalog.LoadSelection(_engine, _root, Pin()));
+        Assert.Contains("Missing editorial extensions", error.Message);
+    }
+
     [Fact]
     public void ReadsExternalBytesOnceWithoutChangingEngineOrLogicalPaths()
     {

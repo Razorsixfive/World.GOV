@@ -15,6 +15,20 @@ public class StudioTests
         [new("SRC-DE-001", "Original title", "DE")], [new("PERIOD", "Period", "DE")],
         [new("REPORT", "Report", "DE")], [new("ACH-A", "REPORT")], ["SAT-DE-TAKEN"]);
 
+    [Theory]
+    [InlineData(null, "World.GOV")]
+    [InlineData("1.0.0", "World.GOV")]
+    [InlineData("2.0.0", "World.GOV.Content")]
+    [InlineData("2.0.1", "World.GOV.Content")]
+    [InlineData("2.1.0", "World.GOV")]
+    public void DanishOwnershipFollowsCombinedInventory(string? version, string owner)
+    {
+        var index = Index with { ExternalVersion = version, Countries = ["DK", "DE"] };
+        Assert.Equal(owner, new StudioDraft(index, "DK", "correction").Owner);
+        Assert.Equal("World.GOV", new StudioDraft(index, "DK", "pattern").Owner);
+        Assert.Equal("World.GOV", new StudioDraft(index, "DK", "achievement").Owner);
+    }
+
     private static StudioDraft Example(string kind, StudioIndex? index = null)
     {
         var draft = new StudioDraft(index ?? Index, "DE", kind);

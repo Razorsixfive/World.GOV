@@ -312,6 +312,10 @@ Use `draft_incident` for each separately versioned record. Pass the exact record
 
 ## Local Laboratory preview
 
+On Windows, double-click [Start World.GOV_content_lab.cmd](../Start%20World.GOV_content_lab.cmd). This combines the current trusted editorial selection with the exact local `../World.GOV.Experiments/research/council-1.0.0.json` pack. The launcher uses Git, .NET 10 and Python 3. It reads only the research data and runs no sibling code. It builds a separate site under `.artifacts` and leaves the regular web root, release configuration and government state alone.
+
+Open [Engineering → Static research selection](http://127.0.0.1:5256/engineering#research) to verify the local preview and digest. [Laboratory](http://127.0.0.1:5256/laboratory) shows recorded trials. No research is approved or deployed by this command. Stop with Ctrl+C. Use `-Port 5257` to change the port, `-NoBrowser` to suppress automatic opening or `-Offline` to keep the pack and use bundled history after restoring dependencies.
+
 Use the trusted Release CLI with one independently obtained, reviewed copy of the exact World.GOV.Experiments candidate. No Python installation or connection to a sibling is needed by the reader. A file at any local path works on Windows or Linux x64. Keep it separate from historical inputs and private records. Verify [ADR 052](architecture/ADR-052-research-preview.md), the decision and the receipt pins independently before running.
 
 ~~~sh
@@ -362,7 +366,11 @@ Build examples/HistoryClient in Release first. The reader verifies the API and n
 
 Use the Pages rehearsal and the browser command above with WORLDGOV_BROWSER_AUDIT=1 for the populated archive. Pass a third argument to Test-InstitutionalPortal.mjs for private screenshots. Use WORLDGOV_BROWSER_AUDIT=selected for the optional Studio, Community, Laboratory and Engineering views. Clear the variable before running the full suite. Keep the audit separate from the interaction tests. The [route inventory](specifications/revision-6.22-inventory.md) records the starting point.
 
-## Release integration in 6.23
+## Current editorial integration
+
+Use [trusted publication and recovery](ecosystem-release.md). For an offline snapshot of committed Content run `dotnet run --project src/World.GOV.Cli -c Release --no-build -- ecosystem validate ../World.GOV.Content --save editorial`. Supply the generated files in .artifacts/editorial to [MCP](mcp.md#open-a-locked-content-profile) with the matching checkout. Only the production resolver selects upstream main.
+
+## Historical release integration in 6.23
 
 The mixed checkout example above uses old.lock. For a clean Git LF input tree add --lf to the Python matrix to select the independently checked LF candidate. Never switch profiles to excuse drift. See [ADR 055](architecture/ADR-055-ecosystem-release.md). Run the optional repositories as separate checkouts. On the engine side run the [operator rehearsal](ecosystem-release.md). No state or successful build report is implied when running ecosystem export without options.
 

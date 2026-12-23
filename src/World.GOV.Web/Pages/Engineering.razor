@@ -148,22 +148,30 @@
             var lab = repository == "World.GOV.Experiments";
             var url = "https://github.com/Razorsixfive/" + repository;
             var pack = lab ? Data.Manifest?.Research : engine ? null : Data.Manifest?.Editorial;
+            var trusted = pack?.Discovery != null;
             var included = engine || (lab ? Data.HasResearch : pack != null || evidence?.Content.ExternalVersion != null);
             var delivery = evidence?.ConfirmedDeployment();
             <h3><a href="@url">@repository</a></h3>
             <dl class="repository-status">
                 <dt>@T("Repository availability")</dt>
-                <dd>@T("Local checkout observed") · <a href="@(url + "/commit/" + revision)"><code>@revision</code></a></dd>
+                @if (pack?.Observed is { } observed)
+                {
+                    <dd>@T("Observed on main") · <a href="@(url + "/commit/" + observed)"><code>@observed</code></a></dd>
+                }
+                else
+                {
+                    <dd>@T("Local checkout observed") · <a href="@(url + "/commit/" + revision)"><code>@revision</code></a></dd>
+                }
                 <dt>@T("Integration configuration")</dt>
                 <dd><a href="@(url + "/actions/workflows/" + workflow)">@T("Repository workflow")</a> ·
                     <a href="@(Repository + "/actions/workflows/ecosystem.yml")">@T("Ecosystem compatibility")</a></dd>
-                <dt>@T("Local candidate version")</dt><dd>@version</dd>
+                <dt>@(trusted ? T("Package version") : T("Local candidate version"))</dt><dd>@(pack?.Version ?? version)</dd>
                 <dt>@T("Compatibility verification")</dt>
                 <dd><a href="@Source("docs/specifications/revision-6.24-implementation.md")">@T("Local verification report") · 6.24</a>
                     @if (pack != null) { <span> · @T("Compatible at export")</span> }
                     else if (engine && evidence is { } info) { <span> · @ContextLabel(info.Attempt?.Source == info.Source ? info.Attempt : null)</span> }
                 </dd>
-                <dt>@T("Reviewed selection")</dt>
+                <dt>@(trusted ? T("Trusted repository") : T("Reviewed selection"))</dt>
                 <dd>
                     @if (engine) { @E("Not applicable") }
                     else if (pack is null) { @E("Not selected") }
@@ -171,7 +179,13 @@
                     {
                         <a href="@(url + "/commit/" + pack.Revision)">@pack.Version · <code>@pack.Revision</code></a>
                         <div>SHA-256 <code>@pack.Sha256</code></div>
-                        <div>@T("Review decision") · <code>@pack.DecisionSha256</code></div>
+                        @if (trusted)
+                        {
+                            <div>@T(pack.Discovery == "main" ? "Automatic discovery" : "Pinned recovery") · @T("Automated validation passed")</div>
+                            <div>content.lock · <code>@pack.LockSha256</code></div>
+                            <a href="@(Repository + "/actions/workflows/deploy-pages.yml")">@T("Publication runs and failures")</a>
+                        }
+                        else { <div>@T("Review decision") · <code>@pack.DecisionSha256</code></div> }
                     }
                 </dd>
                 <dt>@T("Publication inclusion")</dt>
@@ -179,7 +193,7 @@
                     @if (engine) { <code>@Data.Manifest?.PublicationId</code> }
                     else if (included)
                     {
-                        @(pack is null ? E("Local development preview") : T("Reviewed selection"))
+                        @(pack is null ? E("Local development preview") : trusted ? T("Trusted repository") : T("Reviewed selection"))
                         @(pack?.Version ?? (lab ? ResearchPack.Candidate : evidence?.Content.ExternalVersion))
                     }
                     else { @(lab || evidence != null ? T("Not included") : Unknown) }
@@ -338,7 +352,7 @@
         </section>
         var content = data.Content;
         <section class="panel">
-            <h2>@E("Resolved content") · @content.Profile</h2>
+            <h2>@E("Resolved content") · @(Data.Manifest?.Editorial?.Discovery != null ? T("Trusted repository") : content.Profile)</h2>
             <p>@(content.ExternalVersion is null ? E("Engine reference content") : "World.GOV.Content " + content.ExternalVersion) · @E("Export validation passed")</p>
             <p>@E("Pending proposals and synthetic fixtures are excluded. Validation does not grant editorial approval.")</p>
             <dl>

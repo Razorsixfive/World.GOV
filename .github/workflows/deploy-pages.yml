@@ -3,6 +3,8 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -18,10 +20,42 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  refresh:
+    if: github.repository == 'Razorsixfive/World.GOV' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      required: ${{ steps.check.outputs.required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          POLL: ${{ github.event_name == 'schedule' && !inputs.include_government_state }}
+        run: |
+          required=true
+          if [[ "$POLL" == true ]]; then
+            if jq -e '.trustedEditorial == null or .trustedEditorial.pin != null' release/selection.json >/dev/null; then
+              required=false
+            else
+              jq -e '.trustedEditorial.repository == "Razorsixfive/World.GOV.Content" and .trustedEditorial.branch == "main"' release/selection.json
+              head=$(git ls-remote --exit-code https://github.com/Razorsixfive/World.GOV.Content.git refs/heads/main | cut -f1)
+              [[ "$head" =~ ^[0-9a-f]{40}$ ]]
+              echo "Observed Content main $head"
+              if curl -fsS --max-time 30 --max-filesize 1048576 "https://razorsixfive.github.io/World.GOV/data/manifest.json?run=$GITHUB_RUN_ID" |
+                 jq -e --arg head "$head" '.editorial.discovery == "main" and .editorial.revision == $head' >/dev/null; then
+                required=false
+              fi
+            fi
+          fi
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: refresh
+    if: needs.refresh.outputs.required == 'true'
     outputs:
       publication: ${{ steps.candidate.outputs.publication }}
     permissions:
@@ -126,6 +160,21 @@ jobs:
           fi
           test -d "$SITE_ROOT/_framework"
           cmp "$SITE_ROOT/index.html" "$SITE_ROOT/404.html"
+
+      - name: Reject stale engine or canonical state before upload
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GOVERNMENT_AUTOMATION_ENABLED: ${{ vars.GOVERNMENT_AUTOMATION_ENABLED }}
+          GOVERNMENT_WEBSITE_PUBLICATION: ${{ vars.GOVERNMENT_WEBSITE_PUBLICATION }}
+        run: |
+          test "$(git ls-remote --exit-code https://github.com/Razorsixfive/World.GOV.git refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          dotnet run --project src/World.GOV.Cli -c Release --no-build -- government remote pull --for-website --state .artifacts/current-state.json --allow-uninitialized
+          if [[ -f .artifacts/government-state.json || -f .artifacts/current-state.json ]]; then
+            cmp .artifacts/government-state.json .artifacts/current-state.json
+          fi
+          cmp src/World.GOV.Web/wwwroot/data/manifest.json "$SITE_ROOT/data/manifest.json"
+          jq '{publicationId, editorial}' "$SITE_ROOT/data/manifest.json" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

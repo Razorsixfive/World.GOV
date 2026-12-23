@@ -2,11 +2,20 @@
 
 <section class="panel developer-panel" lang="en" dir="ltr">
     <p class="eyebrow">SATIRICAL IMPLEMENTATION · FICTION</p><h2>Developer view</h2>
-    @foreach (var entry in Incident.Interpretations ?? [])
+    @if (Incident.Satire is null)
     {
-        @if (entry.Kind == "developer")
+        @foreach (var entry in Incident.Interpretations ?? [])
         {
-            <article><code>@entry.Id · @entry.Form</code><p>@entry.Text</p></article>
+            @if (entry.Kind == "developer")
+            {
+                <div class="code-line"><span>simulated commit</span><code>@SimulatedCommit(Incident, entry)</code></div>
+                <pre class="code-example"><code>@CodeExample(Incident, entry)</code></pre>
+                <div class="diagnostic-box"><strong>@DiagnosticId(Incident) <span>@(Incident.Historical.EvidenceStatus == "Uncertain" ? "WARNING" : "INFO")</span></strong><p>@entry.Text</p><small>Fictional interpretation · not a compiler diagnostic</small></div>
+                <div class="standard-tags"><span class="subheading">GOV STANDARDS</span>
+                    @if (Standards(Incident).Length == 0) { <span class="muted">No standard linked.</span> }
+                    @foreach (var standard in Standards(Incident)) { <a href="@($"standards?id={standard}&country={Incident.Country}")">@standard</a> }
+                </div>
+            }
         }
     }
     @if (Incident.Satire is not null)
@@ -31,4 +40,21 @@
 
 @code {
     [Parameter, EditorRequired] public GovernmentIncident Incident { get; set; } = default!;
+
+    private static string SimulatedCommit(GovernmentIncident incident, IncidentInterpretation entry)
+    {
+        var summary = entry.Text.Split([';', '.'], StringSplitOptions.RemoveEmptyEntries)[0].Trim();
+        if (summary.Length > 62) summary = summary[..62].TrimEnd();
+        if (summary.Length > 0) summary = char.ToLowerInvariant(summary[0]) + summary[1..];
+        return $"docs(history): {summary}";
+    }
+
+    private static string DiagnosticId(GovernmentIncident incident) =>
+        $"GOV{Math.Abs(incident.Date.StartYear ?? 0):D4}";
+
+    private static string[] Standards(GovernmentIncident incident) =>
+        incident.Tags.Where(tag => tag.StartsWith("GOV-", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
+
+    private static string CodeExample(GovernmentIncident incident, IncidentInterpretation entry) =>
+        $"// {entry.Text}\nvar record = History.Load(\"{incident.Id}\");\nrecord.ValidateScope();";
 }

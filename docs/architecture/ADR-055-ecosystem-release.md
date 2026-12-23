@@ -1,5 +1,7 @@
 # ADR 055 · Website identity and reviewed ecosystem releases
 
+[ADR 057](ADR-057-trusted-editorial.md) supersedes editorial admission and fixed addition counts for trusted main. Other contracts remain in effect.
+
 18 December 2026 · Proposed for maintainer review · [Audit](../specifications/revision-6.23-audit.md)
 
 ## Authority

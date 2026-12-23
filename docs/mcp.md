@@ -33,6 +33,12 @@ On Windows, use absolute paths such as `C:/work/World.GOV`. Rebuild after changi
 
 ## Open a locked content profile
 
+For trusted editorial data first [generate the profile](development.md#current-editorial-integration) from the matching clean Content checkout. After `--root` and the absolute engine path pass the following arguments, replacing /work with your workspace. Check `get_content_profile` against the generated lock. Restart after a snapshot change.
+
+~~~text
+--profile development --plan /work/World.GOV/.artifacts/editorial/plan.json --lock /work/World.GOV/.artifacts/editorial/content.lock --source /work/World.GOV.Content --descriptor /work/World.GOV/.artifacts/editorial/pack.json
+~~~
+
 The original launch remains available without any content checkout. To select a profile, insert these arguments after the root and before any staging arguments. Use absolute local paths. For the engine-only example use the matching production lock from the [offline rehearsal](development.md#cross-repository-rehearsal).
 
 ```json

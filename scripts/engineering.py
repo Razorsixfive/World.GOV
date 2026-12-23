@@ -651,6 +651,21 @@ def require_no_preview(data, manifest):
     require(content["publicationId"] == manifest["publicationId"])
     for slot, field in (("content", "editorial"), ("research", "research")):
         selected = policy[slot]
+        if slot == "content" and policy.get("trustedEditorial") is not None:
+            config = policy["trustedEditorial"]
+            pack = manifest[field]
+            pin = config["pin"]
+            require(selected is None and config["branch"] == "main"
+                    and config["repository"] == pack["repository"] == "Razorsixfive/World.GOV.Content"
+                    and pack["discovery"] == ("main" if pin is None else "pinned")
+                    and pack["revision"] == (pack["observed"] if pin is None else pin)
+                    and "decisionSha256" not in pack and content["profile"] == "development"
+                    and pack["lockSha256"] == content["selectionDigest"]
+                    and pack["version"] == content["externalVersion"]
+                    and re.fullmatch(r"2\.0\.(0|[1-9][0-9]*)", pack["version"]))
+            for key, size in (("revision", 40), ("observed", 40), ("sha256", 64), ("lockSha256", 64)):
+                require(re.fullmatch("[0-9a-f]{%d}" % size, pack[key]))
+            continue
         if selected is None:
             require(field not in manifest)
             if slot == "content":
@@ -677,10 +692,10 @@ def require_no_preview(data, manifest):
         require(not plain(data / ("research-v1.json" + suffix)).exists())
 
 
-def generate(data, receipts=False, ci=False):
+def generate(data, receipts=False, ci=False, check_selection=False):
     source, files = snapshot()
     manifest = load(data / "manifest.json")
-    if ci:
+    if ci or check_selection:
         require_no_preview(data, manifest)
     content = load(data / "engineering-content.json")
     validate(wire.content, content)
@@ -737,6 +752,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--without-coverage", action="store_true", help="local verification only")
     parser.add_argument("--ci", action="store_true")
+    parser.add_argument("--check-selection", action="store_true", help="verify the release selection without claiming a CI run")
     parser.add_argument("--receipts", action="store_true")
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--finalize-site", type=Path)
@@ -763,5 +779,5 @@ if __name__ == "__main__":
         verify(args.ci, args.without_coverage)
     else:
         require(args.data == DATA or (args.data.parent == Path(".artifacts") and re.fullmatch("[A-Za-z0-9_-]+", args.data.name)))
-        evidence = generate(args.data, args.receipts, args.ci)
+        evidence = generate(args.data, args.receipts, args.ci, args.check_selection)
         print("Engineering evidence generated for", evidence["source"]["revision"])

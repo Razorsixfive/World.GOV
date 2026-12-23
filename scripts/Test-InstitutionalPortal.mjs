@@ -743,7 +743,7 @@ async function check() {
             await waitFor(`document.querySelector("main h1").textContent === "${locale === "da-DK" ? "Indholdsværksted" : "Content Studio"}"`);
             await evaluate("localStorage.setItem('worldgov.studio.v1', '{')");
             await open("#restore");
-            await waitFor("document.querySelector('.studio [role=status]').textContent.length > 10");
+            await waitFor("document.querySelector('.studio > section > p[role=status]:last-child').textContent.length > 10");
             await checkRelated("community");
             await field("#country", "DE");
             await evaluate("document.querySelector('#create').focus()");
@@ -798,7 +798,7 @@ async function check() {
             await evaluate("Storage.prototype.setItem = () => { throw new Error('unavailable'); }");
             acceptDraftReplacement = true;
             await open("#save");
-            await waitFor("document.querySelector('.studio [role=status]').textContent.length > 30");
+            await waitFor("document.querySelector('.studio > section > p[role=status]:last-child').textContent.length > 30");
             const title = json("incidents/DE.json").find(i => i.id === "DE-1940-001").translations["da-DK"].title;
             await field("#text", title, "input");
             await field("#origin", "Local round trip of the published Danish title", "input");
@@ -896,6 +896,17 @@ async function check() {
             await waitFor("document.activeElement.id === 'main-content'");
             await dimensions(1440, 900);
             await screenshot(`dashboard-${locale}`);
+            if (json("manifest.json").editorial?.discovery) {
+                for (const country of ["DK", "DE"]) {
+                    const { id } = json("incidents/" + country + ".json").find(row => row.schemaVersion === 2);
+                    await go("incidents");
+                    await waitFor("document.querySelector('.filter-search input')");
+                    await field(".filter-search input", id, "input");
+                    await waitFor(`document.querySelector('.incident-title small')?.textContent === '${id}'`);
+                    await open(`a[href="incident/${id}"]`);
+                    await waitFor(`location.pathname.endsWith('/incident/${id}') && document.querySelector('main h1')`);
+                }
+            }
             console.log({ locale, viewports: times.length, menuMs: times });
         }
         assert.deepEqual(javascriptErrors, []);
@@ -922,6 +933,12 @@ async function check() {
             const format = n => n.toLocaleString(locale);
             const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.repository-status'), el => el.querySelectorAll('dt').length)"), [7, 7, 7]);
+            const editorial = json("manifest.json").editorial;
+            if (editorial?.discovery) {
+                const status = await evaluate("document.querySelectorAll('.repository-status')[1].textContent");
+                for (const value of [editorial.observed, editorial.revision, editorial.sha256, editorial.lockSha256])
+                    assert.ok(status.includes(value), "Missing trusted editorial identity");
+            }
             const bars = await evaluate(`Array.from(document.querySelectorAll(".source-list li"), li => ({
                 name: li.dataset.language, share: li.querySelector("b").textContent,
                 widths: Array.from(li.querySelectorAll("i"), el => parseFloat(el.style.width)),

@@ -15,6 +15,26 @@ class EvidenceTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve().relative_to(Path.cwd())
 
+    def test_trusted_selection_matches_discovery_and_verified_lock(self):
+        repo = "Razorsixfive/World.GOV.Content"
+        config = dict(repository=repo, branch="main", pin=None)
+        policy = dict(content=None, trustedEditorial=config, research=None)
+        content = dict(publicationId="site", profile="development", selectionDigest="a"*64, externalVersion="2.0.1")
+        pack = dict(repository=repo, version="2.0.1", revision="b"*40, observed="b"*40,
+                    lockSha256="a"*64, sha256="c"*64, discovery="main")
+        manifest = dict(publicationId="site", editorial=pack, datasets=[])
+        with patch.object(e, "load", side_effect=lambda path: policy if path.name == "selection.json" else content):
+            e.require_no_preview(self.root, manifest)
+            pack["revision"] = "d"*40
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+            config["pin"] = pack["revision"]
+            pack["discovery"] = "pinned"
+            e.require_no_preview(self.root, manifest)
+            pack["lockSha256"] = "e"*64
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, manifest)
+
     def test_ci_refuses_preview_and_unadvertised_research(self):
         policy = dict(content=None, research=None, revoked=[])
         content = dict(publicationId="site", profile="reference", selectionDigest=None, externalVersion=None)

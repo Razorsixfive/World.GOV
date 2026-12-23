@@ -2,7 +2,20 @@ using System.Text.Json.Serialization;
 
 namespace World.GOV.Core;
 
-public sealed record ReviewedPack(string Repository, string Revision, string Version, string Sha256, string DecisionSha256);
+public sealed record ReviewedPack(string Repository, string Revision, string Version, string Sha256, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DecisionSha256 = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Discovery { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Observed { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LockSha256 { get; init; }
+
+    // The DK + DE inventory contract covers only the canonical 2.0.x line.
+    public static bool IsCombinedEditorialVersion(string? value) =>
+        System.Version.TryParse(value, out var version) &&
+        version is { Major: 2, Minor: 0, Build: >= 0, Revision: -1 } && version.ToString() == value;
+}
 
 public sealed record PublishManifest(
     int SchemaVersion,

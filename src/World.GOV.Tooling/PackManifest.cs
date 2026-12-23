@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using World.GOV.Core;
 
 namespace World.GOV.Tooling;
 
@@ -39,7 +40,7 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
             throw new InvalidDataException("Expected editorial-v1 and schema 1 with format 1 or format 2 with explicit compatible record schemas. Restore a compatible pack.");
         string[] kinds = ["country", "sources", "history", "postmortems", "incidents", "standards"];
         if (pack.RecordSchemas == Independent) kinds = [.. kinds, "satire", "developer"];
-        var combined = pack.Version == "2.0.0";
+        var combined = ReviewedPack.IsCombinedEditorialVersion(pack.Version);
         if ((combined ? pack.Id != "collection.history" || pack.Owner != "DK+DE" || pack.RecordSchemas != Independent
                       : pack.Id != "worldgov.de" || pack.Owner != "DE") ||
             !pack.Kinds.SequenceEqual(kinds) ||
@@ -51,7 +52,7 @@ public sealed record PackManifest(int Format, string Id, string Version, string 
             version.Revision >= 0 || version.ToString() != pack.Version ||
             !Label(pack.License) || !Label(pack.Provenance))
             throw new InvalidDataException("Expected major.minor.patch, provenance and license.");
-        if (pack.Files.Count != (combined ? 46 : 12) || pack.Files.Values.Any(hash => hash is not { Length: 64 } || !hash.All(char.IsAsciiHexDigitLower)))
+        if ((combined ? pack.Files.Count is < 46 or > 120 : pack.Files.Count != 12) || pack.Files.Values.Any(hash => hash is not { Length: 64 } || !hash.All(char.IsAsciiHexDigitLower)))
             throw new InvalidDataException("Expected a complete inventory of lowercase SHA-256 file pins.");
         return pack;
 

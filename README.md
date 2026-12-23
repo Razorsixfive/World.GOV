@@ -40,7 +40,7 @@ Explore [constitutional scenarios](docs/constitutional-sandbox.md), trace a [leg
 
 1. Open [Content Studio](https://razorsixfive.github.io/World.GOV/studio) or follow an incident’s Studio link. Register a missing source first. Preserve its original title, cite the supporting passage and explain uncertainty.
 2. [Check and preview](docs/content-studio.md), then copy or download the proposal. It stays local until you share it. Keep historical claims, translations, satire and Developer interpretations separate.
-3. Check ownership and prior submissions. Use the [editorial form](https://github.com/Razorsixfive/World.GOV/issues/new?template=community.yml) for bundled records or submit a focused pull request. [Human review](docs/community-submissions.md) covers the exact revision, evidence, rights and attribution. Publication requires separate approval.
+3. Check ownership and prior submissions. Use the [editorial form](https://github.com/Razorsixfive/World.GOV/issues/new?template=community.yml) for bundled records or submit a focused pull request. [Human review](docs/community-submissions.md) covers the exact revision, evidence, rights and attribution. A maintainer merge or push to [Content main](https://github.com/Razorsixfive/World.GOV.Content) starts the [automated publication process](docs/ecosystem-release.md).
 
 Start with a [data-only country](templates/NO_COUNTRY), [propose a country](https://github.com/Razorsixfive/World.GOV/issues/new?template=country-proposal.yml), [translate a record](docs/contributing/translations.md) or contribute a fictional [agency](docs/contributing/government-agency.md) or [administrative pattern](docs/contributing/administrative-pattern.md). English supplies missing interface text. Technical Developer output stays in English.
 
@@ -51,7 +51,7 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 | Repository | Responsibility |
 | --- | --- |
 | **World.GOV** (this repository) | Independently buildable .NET 10 engine, bundled reference catalog, fictional government, CLI, MCP server, tests and static Blazor WebAssembly portal. |
-| **World.GOV.Content** | Danish and German historical additions, sources, standards and inline translations. The engine explicitly selects and validates it. The bundled records remain available offline. |
+| **World.GOV.Content** | Danish and German historical additions, sources, standards and inline translations. Pages discovers main every six hours and validates the exact commit. The bundled records remain available offline. |
 | **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. Production selection remains empty. |
 
 [World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content) and [World.GOV.Experiments](https://github.com/Razorsixfive/World.GOV.Experiments) version their inputs independently. You can run the engine without either checkout.
@@ -60,7 +60,7 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 flowchart LR
     Studio[Local Studio drafts] --> Review[Human review]
     Review --> Content[Editorial candidate]
-    Content --> Gate[Explicit selection and validation]
+    Content --> Gate[Resolve main and validate immutable inputs]
     Bundled[Reference manifests] --> Catalog[ContentCatalog]
     Gate --> Catalog
     Catalog --> CLI[CLI and read-only MCP]
@@ -92,7 +92,15 @@ dotnet run --project src/World.GOV.Cli -c Release --no-build -- export --output 
 dotnet run --project src/World.GOV.Web -c Release --launch-profile http
 ```
 
-Open the [local tour](http://localhost:5255/start). The web build picks up the exported assets. Stop with Ctrl+C. On Windows, [Start World.GOV.cmd](Start%20World.GOV.cmd) automates startup. For an isolated fictional administration, see the [local demo](docs/government-operations.md#local-demonstration).
+Open the [local tour](http://localhost:5255/start). The web build picks up the exported assets. Stop with Ctrl+C. On Windows, [Start World.GOV.cmd](Start%20World.GOV.cmd) starts the bundled catalog. For an isolated fictional administration, see the [local demo](docs/government-operations.md#local-demonstration).
+
+For the production editorial selection, stop any running local portal and open [Start World.GOV_content_export.cmd](Start%20World.GOV_content_export.cmd). It uses Git to fetch the trusted revision and Python 3 to generate [local Engineering](http://localhost:5255/engineering). A failed fetch stops startup. To use the bundled catalog without network access after dependencies have been restored, use the following command.
+
+```powershell
+& ".\Start World.GOV_content_export.cmd" -Offline
+```
+
+To explore recorded experiments alongside trusted Content, open [Start World.GOV_content_lab.cmd](Start%20World.GOV_content_lab.cmd). It reads the verified council pack from the adjacent World.GOV.Experiments checkout and opens the [local Laboratory](http://127.0.0.1:5256/laboratory). Use `-Offline` for the same pack with bundled history. [Preview details](docs/development.md#local-laboratory-preview).
 
 Try the [Historical Compiler](docs/historical-compiler.md) and [time travel](docs/historical-time-travel.md) from a second terminal.
 

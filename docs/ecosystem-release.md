@@ -1,8 +1,29 @@
-# Ecosystem activation and rollback
+# Trusted publication and recovery
 
-[ADR 055](architecture/ADR-055-ecosystem-release.md) · [Local matrix](development.md#ecosystem-rehearsal) · [Government recovery](government-release.md)
+[ADR 057](architecture/ADR-057-trusted-editorial.md) · [Government recovery](government-release.md) · [Engineering](engineering/README.md)
 
-The engine selection in release/selection.json starts with both slots null. No reviewer key, signed decision or activation is supplied. The following steps are for an authorized maintainer. A private rehearsal cannot be deployed.
+## Publish an editorial update
+
+1. Research the claim and document the supporting passage, source title, uncertainty, authorship, attribution and reuse terms. Keep fictional interpretations separate. Withhold material with unresolved permission problems.
+2. Follow [Content contributions](https://github.com/Razorsixfive/World.GOV.Content/blob/main/CONTRIBUTING.md). The maintainer checks the diff and languages. Run the [local validator](development.md#current-editorial-integration) on the proposed Git snapshot. CI repeats validation on pushes and pull requests with read-only permissions.
+3. A maintainer push or merge to Razorsixfive/World.GOV.Content main expresses publication intent. Pages checks every six hours at minute 17 UTC. Engine main pushes, government publications and **Actions → Deploy GitHub Pages → Run workflow → main** build immediately. A poll skips a matching public manifest. The engine repeats authoritative validation even if Content CI has not finished.
+4. Inspect the [Pages run](https://github.com/Razorsixfive/World.GOV/actions/workflows/deploy-pages.yml). The export logs the exact selection. The summary binds the inventory and lock to the publication ID and separately records the deploy action outcome. Compare the successful run with the [public manifest](https://razorsixfive.github.io/World.GOV/data/manifest.json) and Engineering. A local export cannot confirm delivery.
+
+Use Pages with GitHub Actions and the github-pages environment restricted to main. Routine deployment needs no required reviewers or wait timer. Only the deployment job gets Pages write and OIDC. Content requires public Git read access and no cross-repository secrets. The existing government workflow alone handles canonical writes. No change to government automation settings is needed.
+
+## Failure and withdrawal
+
+Failed discovery, validation, state checks or verification stop before upload. The last deployed site remains available. Check the first failing step and commit in Actions. Correct the data on Content main and let the next poll retry, or use the manual refresh. A rejected commit cannot report itself through the unchanged public site.
+
+For recovery change only `trustedEditorial` in the engine's [selection](../release/selection.json). Keep content and research null and preserve revoked entries. Use the same verified deployment path with current government state.
+
+| Intent | Configuration |
+| --- | --- |
+| Pin a compatible prior selection | Set trustedEditorial.pin to its full lowercase 40-character commit from main history. |
+| Withdraw external content | Set trustedEditorial to null. The bundled engine catalog remains available. |
+| Resume automatic discovery | Restore `{"repository":"Razorsixfive/World.GOV.Content","branch":"main","pin":null}`. |
+
+The resolver revalidates every restored input. Never deploy an old site over newer canonical state. Correct rights issues by withdrawing or reverting the affected material. Historical signed decisions retain their original expiry, signature and revocation rules. Research remains disabled and requires its own separate admission.
 
 ## Local verification
 
@@ -17,7 +38,77 @@ dotnet run --project src/World.GOV.Cli -c Release --no-build -- ecosystem export
 python -B scripts/engineering.py --data .artifacts/rehearsal623
 ~~~
 
-The export command requires no Python, network or siblings when both slots are null. The last, optional command measures the local checkout. Ordinary export remains independent of release configuration. Use the existing four-way rehearsal for private development combinations. With a fixed SOURCE_DATE_EPOCH, pin the checkout bytes, engine, state, build inputs, repository metadata and decisions for deterministic comparisons. Compare data before adding time-dependent Engineering receipts. A decision may expire between runs.
+With automatic discovery the export reads public Git. Ordinary bundled validation stays offline. A local export without a state path has no canonical records. Use a fresh name and fixed SOURCE_DATE_EPOCH for repeat comparisons before Engineering receipts.
+
+## Content-only queue
+
+Historical preparation from 19 December 2026. The following source observations remain useful. The previous approval queue is retired.
+
+The rehearsal used Content `3c9a496cece8ff19385bf8d673c664ca80c33c00`, version 2.0.0, editorial-v1, with the [existing inventory and hashes](specifications/revision-6.24-implementation.md#content-review-dossier). The hosted engine matrix consumes this object. The later Content main has identical VERSION and countries. Keep the existing research pin for compatibility only. Do not select research. The [evidence index](https://github.com/Razorsixfive/World.GOV.Content/blob/20beaf1b9805bbd15d158b3b17ba4f610a9cc92d/CONTRIBUTING.md) is a review aid outside the selected inventory.
+
+| Scope | Passage and review focus |
+|---|---|
+| SRC-DK-100 | [Folkeafstemninger](https://www.ft.dk/-/media/sites/ft/pdf/folkestyret/valg-og-afstemninger/folkeafstemninger.pdf), dated rows. Check 1939 against all eligible voters (44.5%), 1969 rejection against 1978 adoption (174,616 more yes votes), 1986 advisory status, 1992 defeat (46,847 more no votes), 1993 supplemented proposal, 2009 birth order, 2014 court and separate 2015 justice and 2022 defence decisions. |
+| SRC-DE-101 | [Die freie Volkskammer 1990](https://www.bundestag.de/parlament/geschichte/75jahre/ddr/freie-volkskammer-934446), opening paragraphs. Distinguish the March election from the April sitting and presidency. |
+| SRC-DE-100 | [Der Weg zur Deutschen Einheit](https://webarchiv.bundestag.de/archive/2015/1223/blob/388614/8b191cc25d95b20295ff3055bc69ebbd/dossier_deutsche_einheit-data.pdf), printed chronology pp. 88–90. Compare May signature with July commencement, 22 July legislation with August accession vote, 31 August signature with 20 September votes (442 and 299), 4 October attendance with December turnout and separate thresholds. Review “both chambers” in DE-1990-009 for clarity about two separate parliaments. |
+| Inherited DE records | Review the five incidents, periods, two standards and postmortem against SRC-DE-001 through 010. The cited occupation pages support the invasion and occupation. The operation name was absent from the passages checked. [Danmarkshistorien](https://danmarkshistorien.lex.dk/Bes%C3%A6ttelsen_den_9._april_1940) corroborates it outside the inventory. Resolve coverage of DE-1940-001 and the sovereignty interpretation. Check the [museum heading](https://en.natmus.dk/historical-knowledge/denmark/german-occupation-1940-1945/) against SRC-DE-002 and preserve both country IDs. Direct reading of [Article 9](https://www.gesetze-im-internet.de/einigvtr/art_9.html) failed in the review reader. The [official consolidated treaty](https://www.gesetze-im-internet.de/einigvtr/BJNR208890990.html), Article 9 paragraphs 1–3, supports conditional continuation. Recheck the direct link and conditions for DE-1990-001 and DE-HIST-1990-UNITY. Recheck promulgation and entry into force, the travel announcement embargo and barrier opening, and airport postponement versus staged opening. Preserve DE-1989-001 English fallback. |
+
+Review the twenty SAT memos and GOV-DK/DE-101 through 105 as fictional procedures, the twenty Related links as comparisons without causality and DK-PM-MAASTRICHT and DE-PM-DMARK as limited comparisons. Keep interpretive lessons and missing evidence visible. Do not infer motives or economic benefit. Keep pending relationships excluded.
+
+The maintainer must resolve AI-assisted text and translation attribution, authorship, contributor consent, notice retention, third-party terms per source, privacy and public disclosure for every included file. Retain the World.GOV MIT notice for covered original work. Check [Folketinget usage guidance](https://www.ft.dk/da/aktuelt/presse-og-kommunikation) and [Bundestag terms](https://www.bundestag.de/services/impressum/impressum-196472) for each work. Do not assume parliamentary document permissions cover explanatory web pages or archived dossiers. Exclude source reproductions, images and private review material.
+
+<details>
+<summary>Historical signed operator procedure and research controls</summary>
+
+The editorial instructions below apply only to legacy signed inputs. ADR 057 supersedes the former editorial and deployment approval requirements. Preserve all independent research safeguards.
+
+### Preparing the state copy
+
+Use the existing authenticated read-only operator environment on a trusted engine, separate from the signing station. Supply a fresh private STATE path, check the canonical branch SHA independently and pin it for the entire comparison. Do not pass credentials to sibling downloads. Before delivery check for a newer state and rebuild if it has advanced.
+
+~~~sh
+set -euo pipefail
+cli=src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll
+git ls-remote https://github.com/Razorsixfive/World.GOV.git refs/heads/government-state
+dotnet "$cli" government remote pull --revision "${VERIFIED_STATE_SHA:?}" --state "${STATE:?}"
+openssl dgst -sha256 "$STATE"
+~~~
+
+### Offline content operator
+
+Run the first block in Bash at the verified Git LF engine root after building Release. Supply EDITORIAL as the isolated VERSION and countries tree from the approved commit, REVIEW as a fresh private directory outside Git containing only the newly reviewed pack.json and plan.json, and STATE as the latest independently verified local state copy. Check the descriptor digest against the plan before resolution. Compare all three hashes with a second operator's results. Never overwrite an earlier lock.
+
+~~~sh
+set -euo pipefail
+set -C
+cli=src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll
+opts=(--profile development --plan "${REVIEW:?}/plan.json" --source "${EDITORIAL:?}" --descriptor "$REVIEW/pack.json")
+dotnet "$cli" content profiles resolve "${opts[@]}" > "$REVIEW/content.lock"
+openssl dgst -sha256 "$REVIEW/pack.json" "$REVIEW/plan.json" "$REVIEW/content.lock"
+opts+=(--lock "$REVIEW/content.lock")
+dotnet "$cli" content profiles validate "${opts[@]}"
+dotnet "$cli" content profiles export "${opts[@]}" --government-state "${STATE:?}" --engineering v1 --output ".artifacts/${FRESH:?}"
+dotnet "$cli" government verify-publication --state "$STATE" --data ".artifacts/$FRESH"
+~~~
+
+On the offline signing station use a fresh directory outside Git. Supply EVIDENCE as the sealed private record and AUTHORIZED_KEY as the custodian's existing offline P-256 key path. Compare the public key's DER SHA-256 with the independently authorized fingerprint. Stop on any mismatch. After approvals, prepare content.json with exactly the fields in [Selection files](#selection-files-in-the-trusted-engine). Verify the inventory against the proposed commit, the lock and evidence hashes against the files, the approved UTC expiry and the decision's scope. Sign only after that comparison and explicit signing authority.
+
+~~~sh
+set -euo pipefail
+set -C
+openssl dgst -sha256 "${EVIDENCE:?}" "${REVIEW:?}/content.lock"
+openssl pkey -in "${AUTHORIZED_KEY:?}" -pubout > content.pub
+openssl pkey -pubin -in content.pub -text -noout
+openssl pkey -pubin -in content.pub -outform DER | openssl dgst -sha256
+~~~
+
+~~~sh
+openssl dgst -sha256 -sign "$AUTHORIZED_KEY" content.json > content.sig
+openssl dgst -sha256 -verify content.pub -signature content.sig content.json
+openssl dgst -sha256 content.json
+~~~
+
+Have the independent verifier repeat fingerprint and signature verification on the transferred bytes. Only the last digest is eligible for the content slot. Keep evidence and key material private. Use the existing release attributes for LF text and binary signatures. After authorized assembly run the [export and withdrawal checks](#freeze-and-admit-only-after-authorization) against the exact protected files. Pending rights, an unsigned profile and ephemeral test keys cannot authorize that export.
 
 ## Operator checklist
 
@@ -53,7 +144,7 @@ For content prepare release/pack.json, plan.json and content.lock as a separatel
 
 Set only the selected keys in release/selection.json to the SHA-256 of their signed decision bytes. Preserve format 1 and the revoked array of decision digests. Null disables one slot. An authorized change to this protected file controls selection. Approval is separate from permission to publish. The export validates signatures before downloading, then verifies each byte pin, compatibility and complete catalog in fresh staging. Pages binds receipts to the resulting publication. Review public pack metadata only, never expose decision documents or keys in a site.
 
-## Failure and withdrawal
+## Signed withdrawal
 
 Stop on a fetch failure, digest mismatch, stale lock, invalid signature, failed projection or missing evidence. Do not recalculate approval hashes, reuse an output name, delete the prior installation or silently fall back. Reproduce in a new workspace with the original inputs. For revocation add the decision digest to revoked and set that slot to null. For rollback select a still authorized previous decision and its matching files, or withdraw that slot. Verify the other slot and compare state hashes. Rebuild with the current trusted government state. Restore a previous complete site only if all its approvals and state still apply. A site rollback must never roll back the government. Rotate compromised keys and review all affected decisions before any further release.
 
@@ -119,3 +210,5 @@ python -B scripts/engineering.py --data .artifacts/FRESH
 ~~~
 
 Expect complete public projection and matching state revision, publication, lock and selected decisions. Local measurement alone cannot replace hosted CI or the Pages gate. Require a separate delivery authorization and matching successful deployment receipt. Check the [live portal](https://razorsixfive.github.io/World.GOV/) only against that authorized publication. On withdrawal follow the earlier revocation procedure, repeat these commands with another fresh name, verify the retained slot and compare government hashes. Preserve all prior receipts.
+
+</details>

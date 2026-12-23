@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using World.GOV.Core;
 
 namespace World.GOV.Tooling;
 
@@ -54,12 +55,17 @@ internal static class EditorialSelection
             throw new InvalidDataException("Editorial bytes differ from the selected review pin.");
 
         var danishSources = 0;
+        var combined = ReviewedPack.IsCombinedEditorialVersion(selected);
         if (additions.Count > 0)
         {
-            if (selected != "2.0.0" || additions.Count != 34) throw new InvalidDataException("Unexpected editorial extension version.");
+            if (!combined || additions.Count < 34) throw new InvalidDataException("Unexpected editorial extension version.");
             // Preserve the original German overlay and all engine-owned DK inputs,
             // including the executable registration. Only append pinned records.
             var baseline = new CatalogReadScope(engineRoot, token) { Snapshot = reads };
+            foreach (var (path, text) in files)
+                if (Contains(directory, path) && !additions.Contains(Path.GetRelativePath(engine.Root, path).Replace('\\', '/')) &&
+                    text.ReplaceLineEndings("\n") != baseline.ReadText(path).ReplaceLineEndings("\n"))
+                    throw new InvalidDataException($"Changed bundled German record: {path}");
             foreach (var (slug, id) in new[] { ("denmark", "DK"), ("germany", "DE") })
             {
                 var prefix = $"countries/{slug}/";
@@ -72,7 +78,7 @@ internal static class EditorialSelection
                     var paths = country[field]!.AsArray();
                     var names = paths.Select(p => p!.GetValue<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
                     var added = additions.Where(n => n.StartsWith(prefix + kind + "/", StringComparison.Ordinal)).ToArray();
-                    if (added.Length != (kind == "incidents" ? 10 : 5))
+                    if (added.Length < (kind == "incidents" ? 10 : 5))
                         throw new InvalidDataException("Incomplete country extension.");
                     foreach (var name in added.Order(StringComparer.Ordinal))
                     {
@@ -101,7 +107,7 @@ internal static class EditorialSelection
                 }
             }
         }
-        else if (selected == "2.0.0") throw new InvalidDataException("Missing editorial extensions.");
+        else if (combined) throw new InvalidDataException("Missing editorial extensions.");
         return new CatalogReadScope(engine.Root, token) { Snapshot = reads, SelectedDirectory = directory, SelectedFiles = files, AddedDanishSources = danishSources };
 
         void Visit(string parent)
@@ -144,7 +150,8 @@ internal static class EditorialSelection
                 var text = Utf8.GetString(bytes);
                 if (name == "VERSION")
                 {
-                    if (!Version.TryParse(text.Trim(), out var version) || version.Build < 0 || version.Revision >= 0)
+                    if (!Version.TryParse(text.Trim(), out var version) || version.Build < 0 || version.Revision >= 0 ||
+                        version.ToString() != text.Trim())
                         throw new InvalidDataException("Expected a three-part editorial version.");
                     selected = version.ToString();
                     selectedVersion?.Invoke(selected);

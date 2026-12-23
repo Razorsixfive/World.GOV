@@ -1,5 +1,7 @@
 # Contributing
 
+For Danish and German additions use [World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content/blob/main/CONTRIBUTING.md). Maintainer changes to its main branch enter [automated validation and publication](docs/ecosystem-release.md). Keep new country ownership and schema changes in an engine proposal.
+
 The **Community Hub** under Historical records explains fictional medals and GOV Credits. You can contribute without a profile. Public enrollment is closed. Keep identity and consent details out of proposals and public issues. See the [recognition rules](docs/community-recognition.md).
 
 Open **Historical records → Content Studio** to prepare a [local contribution](docs/content-studio.md) in English or Danish. An incident's Studio link selects that record. Download the proposal for review. Keep it outside reviewed directories. Follow the [submission and withdrawal guide](docs/community-submissions.md) to choose the owner and explicitly share a revision. Plain text is welcome.

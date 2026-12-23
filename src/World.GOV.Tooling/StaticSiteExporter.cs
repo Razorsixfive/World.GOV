@@ -37,7 +37,10 @@ public static class StaticSiteExporter
         return buffer[..count];
     }
 
-    public static string PreviewResearch(ContentCatalog catalog, string file, string name)
+    public static string PreviewResearch(ContentCatalog catalog, string file, string name) =>
+        PreviewResearch(catalog, file, name, null);
+
+    internal static string PreviewResearch(ContentCatalog catalog, string file, string name, ReviewedPack? editorial)
     {
         if (name.Length is < 1 or > 40 || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             throw new ArgumentException("Expected a short preview name.");
@@ -47,7 +50,7 @@ public static class StaticSiteExporter
             throw new IOException("Use a fresh preview name.");
         var research = ReadResearchPreview(file);
         return ContentProfiles.StagePreview(catalog, output, default,
-            stage => ExportCore(catalog, stage, null, null, true, research));
+            stage => ExportCore(catalog, stage, null, null, true, research, editorial));
     }
 
     internal static string ExportReviewed(ContentCatalog catalog, string output, string? state, string? buildStatus,

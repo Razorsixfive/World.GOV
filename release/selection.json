@@ -1,6 +1,11 @@
 {
   "format": 1,
   "content": null,
+  "trustedEditorial": {
+    "repository": "Razorsixfive/World.GOV.Content",
+    "branch": "main",
+    "pin": null
+  },
   "research": null,
   "revoked": []
 }

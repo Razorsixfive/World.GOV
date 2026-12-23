@@ -7,6 +7,19 @@ namespace World.GOV.Tests;
 
 public sealed partial class ContentPipelineTests
 {
+    [Theory]
+    [InlineData("null", "\"signed-research\"")]
+    [InlineData("\"signed-content\"", "null")]
+    public void TrustedLaboratoryPreviewCannotReplaceSignedSelections(string content, string research)
+    {
+        var release = Directory.CreateDirectory(Path.Combine(_root, "release"));
+        File.WriteAllText(Path.Combine(release.FullName, "selection.json"), $$"""
+            {"format":1,"revoked":[],"content":{{content}},"research":{{research}},
+             "trustedEditorial":{"repository":"Razorsixfive/World.GOV.Content","branch":"main","pin":null} }
+            """);
+        Assert.Throws<InvalidDataException>(() => EcosystemRelease.PreviewLaboratory(_root, "missing", "sample"));
+    }
+
     [Fact]
     public void ResearchRejectsUnselectedDataAndOversizedFilesBeforeWriting()
     {

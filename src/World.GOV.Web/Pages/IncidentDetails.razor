@@ -120,9 +120,10 @@ else
                     @if (entry.Kind == "satire")
                     {
                         var language = entry.Translations?.ContainsKey(SelectedLocale) == true ? SelectedLocale : "en-US";
-                        <section class="panel public-note"><h2>@T("SATIRICAL MEMO · FICTION")</h2><code>@entry.Id</code>
+                        <section class="panel public-note"><p class="eyebrow">@T("SATIRICAL MEMO · FICTION")</p><h2>@T("From the administration")</h2>
                             <p lang="@language">@entry.LocalizedText(SelectedLocale)</p>
                             @if (language != SelectedLocale) { <small>@FallbackMessage</small> }
+                            <p class="muted">@T("An invented joke about bureaucracy. Switch to Developer view to inspect the implementation.")</p>
                         </section>
                     }
                 }

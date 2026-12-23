@@ -9,7 +9,15 @@ namespace World.GOV.Tooling;
 /// <summary>Only the trusted engine checkout supplies selection, reviewer keys and decisions.</summary>
 public static class EcosystemRelease
 {
-    private sealed record Policy(int Format, string? Content, string? Research, string[] Revoked);
+    private sealed record Policy(int Format, string? Content, string? Research, string[] Revoked, TrustedEditorial? TrustedEditorial = null);
+
+    public static void ValidateEditorial(string root, string candidate, string? save = null, bool workingTree = false)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var (catalog, pack) = new TrustedEditorial(TrustedEditorial.Allowed, "main", null)
+            .Resolve(root, deadline.Token, Path.GetFullPath(candidate), save, workingTree);
+        Console.WriteLine($"{pack.Revision} {pack.Version} {pack.Sha256} {catalog.Countries.Count} countries, {catalog.Incidents.Count} incidents, {catalog.Sources.Count} sources");
+    }
     private sealed record Decision(string Repository, string Revision, string Version, string Sha256,
         string Contract, string EvidenceSha256, DateTimeOffset Expires, string? LockSha256,
         bool RightsCleared, bool PublicDisclosure, bool ReplayVerified);
@@ -22,6 +30,32 @@ public static class EcosystemRelease
         return Export(root, name, state, client, deadline.Token, buildStatus);
     }
 
+    private static byte[] ReadInput(CatalogReadScope scope, string path)
+    {
+        var file = Path.Combine(scope.Root, path);
+        scope.RequirePrivateFile(file);
+        if (new FileInfo(file).Length is <= 0 or > 32768) throw new InvalidDataException($"Invalid release input {path}.");
+        return scope.ReadBytes(file);
+    }
+
+    private static Policy ReadPolicy(CatalogReadScope scope)
+    {
+        var policy = JsonSerializer.Deserialize<Policy>(ReadInput(scope, "selection.json"), PackManifest.Options);
+        if (policy is not { Format: 1 } || policy.Revoked.Any(id => !Digest(id)))
+            throw new InvalidDataException("Invalid ecosystem policy.");
+        return policy;
+    }
+
+    public static string PreviewLaboratory(string root, string file, string name)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var policy = ReadPolicy(new CatalogReadScope(Path.Combine(root, "release"), deadline.Token));
+        if (policy is not { TrustedEditorial: { } trusted, Content: null, Research: null })
+            throw new InvalidDataException("Expected trusted editorial content and an empty production research slot.");
+        var (catalog, editorial) = trusted.Resolve(root, deadline.Token);
+        return StaticSiteExporter.PreviewResearch(catalog, file, name, editorial);
+    }
+
     internal static string Export(string root, string name, string? state, HttpClient client, CancellationToken token, string? buildStatus = null)
     {
         if (!Regex.IsMatch(name, @"\A[a-zA-Z0-9_-]{1,48}\z")) throw new InvalidDataException("Invalid candidate name.");
@@ -29,16 +63,8 @@ public static class EcosystemRelease
         var directory = Path.Combine(root, "release");
         var scope = new CatalogReadScope(directory, token);
         string PathAt(string path) => Path.Combine(directory, path);
-        byte[] Input(string path)
-        {
-            var file = PathAt(path);
-            scope.RequirePrivateFile(file);
-            if (new FileInfo(file).Length is <= 0 or > 32768) throw new InvalidDataException($"Invalid release input {path}.");
-            return scope.ReadBytes(file);
-        }
-        var policy = JsonSerializer.Deserialize<Policy>(Input("selection.json"), PackManifest.Options);
-        if (policy is not { Format: 1 } || policy.Revoked.Any(id => !Digest(id)))
-            throw new InvalidDataException("Invalid ecosystem policy.");
+        byte[] Input(string path) => ReadInput(scope, path);
+        var policy = ReadPolicy(scope);
         Decision? Review(string slot, string? id, string repository, string contract)
         {
             if (id is null) return null;
@@ -75,7 +101,13 @@ public static class EcosystemRelease
         }
 
         ContentCatalog catalog;
-        if (content is null) catalog = ContentCatalog.Load(root);
+        var editorial = Summary(content, policy.Content);
+        if (policy.TrustedEditorial is { } trusted)
+        {
+            if (content != null) throw new InvalidDataException("Conflicting editorial selections.");
+            (catalog, editorial) = trusted.Resolve(root, token);
+        }
+        else if (content is null) catalog = ContentCatalog.Load(root);
         else
         {
             var descriptor = PackManifest.Read(Input("pack.json"));
@@ -112,7 +144,7 @@ public static class EcosystemRelease
         if (content?.Expires <= DateTimeOffset.UtcNow || research?.Expires <= DateTimeOffset.UtcNow)
             throw new InvalidDataException("Review expired during integration.");
         return StaticSiteExporter.ExportReviewed(catalog, Path.Combine(root, ".artifacts", name), state, buildStatus,
-            Summary(content, policy.Content), Summary(research, policy.Research), study);
+            editorial, Summary(research, policy.Research), study);
     }
 
     private static ReviewedPack? Summary(Decision? decision, string? id) => decision is null ? null :

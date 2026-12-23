@@ -132,7 +132,7 @@ public static class ContentProfiles
             throw new InvalidDataException("Expected a fresh direct child of .artifacts.");
         token.ThrowIfCancellationRequested();
         ContentFixture.RequirePlainDirectories(parent);
-        var stage = Path.Combine(parent, "profile-" + Guid.NewGuid().ToString("N"));
+        var stage = Path.Combine(parent, ".pending-profile-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
         try
         {

@@ -45,7 +45,7 @@ internal sealed partial class Workspace
                 profile.LockSha256, plan.DescriptorSha256, descriptorFormat = profile.Manifest?.Format,
                 recordSchemas = profile.Manifest?.RecordSchemas, contentRevision = profile.Manifest?.Revision,
                 compatible = true, releaseAuthorized = false, _draftCatalog!.BaseRevision, section, page,
-                review = "Untrusted proposals only. Restart after any change. Independent human review required."
+                review = "Untrusted proposals only. Restart after any change. Maintainer review required."
             };
         }, [new("section", "Defaults to packs.", Choices: ["packs", "dependencies", "references"])], paged: true);
 
