@@ -97,9 +97,11 @@ public static class StaticSiteExporter
         bool engineering = false, byte[]? research = null, ReviewedPack? editorial = null, ReviewedPack? study = null)
     {
         var fixture = catalog.IsFixture;
-        var researchPath = Path.Combine(outputRoot, ResearchPack.Dataset);
+        var dataset = study?.Discovery == null ? ResearchPack.Dataset : ResearchInventory.DatasetName;
+        string[] researchFiles = [ResearchPack.Dataset, ResearchInventory.DatasetName];
+        foreach (var file in researchFiles)
         foreach (var suffix in new[] { "", ".br", ".gz" })
-            if (new FileInfo(researchPath + suffix).LinkTarget is not null)
+            if (new FileInfo(Path.Combine(outputRoot, file + suffix)).LinkTarget is not null)
                 throw new IOException("Linked research output.");
         var registry = TerritorialRegistry.Load(catalog);
         var json = fixture ? FixtureJsonOptions : JsonOptions;
@@ -160,7 +162,7 @@ public static class StaticSiteExporter
                 graphIndexPath, HistoricalCompilerInput.Directory,
                 .. library is null ? Array.Empty<string>() : new[] { CivilizationalLibrary.Path },
                 .. register is null ? Array.Empty<string>() : new[] { FictionalRegister.Path },
-                .. research is null ? Array.Empty<string>() : new[] { ResearchPack.Dataset },
+                .. research is null ? Array.Empty<string>() : new[] { dataset },
                 .. postmortems.Count == 0 ? Array.Empty<string>() : new[] { PublishedPostmortemIndex.Path },
                 .. registry is null ? Array.Empty<string>() : new[] { PublishedTerritorialRegistry.DatasetPath, PublishedTerritorialRegistry.GeometryPath }],
             fixture ? null : GetRepositoryUrl(),
@@ -172,10 +174,13 @@ public static class StaticSiteExporter
         };
         publicationHash.AppendData(JsonSerializer.SerializeToUtf8Bytes(manifest, json));
         Write("countries.json", countries);
-        if (research is not null) WriteBytes(ResearchPack.Dataset, research);
-        else if (File.Exists(researchPath)) File.Delete(researchPath);
-        File.Delete(researchPath + ".br");
-        File.Delete(researchPath + ".gz");
+        foreach (var file in researchFiles)
+        {
+            if (research != null && dataset == file) WriteBytes(file, research);
+            else File.Delete(Path.Combine(outputRoot, file));
+            File.Delete(Path.Combine(outputRoot, file + ".br"));
+            File.Delete(Path.Combine(outputRoot, file + ".gz"));
+        }
         if (library is not null) WriteBytes(CivilizationalLibrary.Path, library);
         else if (File.Exists(libraryPath)) File.Delete(libraryPath);
         if (register is not null) WriteBytes(FictionalRegister.Path, register);

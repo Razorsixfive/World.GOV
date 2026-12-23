@@ -15,7 +15,7 @@ public sealed record ResearchPack(int Version, string Revision, string Attributi
     public const string Candidate = "council-1.0.0";
     // The bounded reader establishes compatibility only. Admission is separate.
     public const string PreviewDigest = "1472d267cec92b29002edb3144d5499daa95f0253c06a82fb80803171ad3e785";
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, MaxDepth = 12,
         RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true,

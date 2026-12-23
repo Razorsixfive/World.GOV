@@ -7,5 +7,10 @@
     "pin": null
   },
   "research": null,
+  "trustedResearch": {
+    "repository": "Razorsixfive/World.GOV.Experiments",
+    "branch": "main",
+    "pin": null
+  },
   "revoked": []
 }

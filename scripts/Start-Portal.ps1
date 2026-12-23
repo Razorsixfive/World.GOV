@@ -66,6 +66,7 @@ $labInputDirectory = $null
 $selectedContentSource = $ContentSource
 $selectedLabSource = $LabSource
 $labPackPath = $null
+$productionInventory = $false
 $engineeringOptions = @()
 if ($ContentExport) {
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python 3 is required for Engineering.' }
@@ -90,7 +91,11 @@ if ($ContentExport -and -not $Offline) {
 
     if ($selectedLabSource -eq 'Prompt') {
         Write-Host 'Lab source:'
-        Write-Host '  1. Trusted remote main (candidate must match its fixed pin)'
+        if ($selectedContentSource -eq 'TrustedRemote') {
+            Write-Host '  1. Trusted production research inventory'
+        } else {
+            Write-Host '  1. Remote council compatibility preview (fixed digest)'
+        }
         Write-Host '  2. Local committed main (ignores uncommitted changes)'
         Write-Host '  3. Local working tree (includes uncommitted and untracked files)'
         Write-Host '  N. Skip the Lab pack'
@@ -104,15 +109,20 @@ if ($ContentExport -and -not $Offline) {
         }
     }
 
-    if ($selectedLabSource -ne 'None') {
+    $productionInventory = $selectedContentSource -eq 'TrustedRemote' -and $selectedLabSource -eq 'TrustedRemote'
+    if ($selectedLabSource -ne 'None' -and -not $productionInventory) {
         $labInputDirectory = ".artifacts/lab-input-$([guid]::NewGuid().ToString('N'))"
         $labPackPath = Join-Path $labInputDirectory 'council-1.0.0.json'
     }
 
     if ($selectedContentSource -eq 'TrustedRemote') {
         Write-Host 'Resolving the trusted production selection from release/selection.json.'
-        $engineeringOptions += '--check-selection'
-        $exportArguments = @('ecosystem', 'export', $name, '--build-status', 'succeeded')
+        if ($productionInventory) {
+            $engineeringOptions += '--check-selection'
+            $exportArguments = @('ecosystem', 'export', $name, '--build-status', 'succeeded')
+        } else {
+            $exportArguments = @('ecosystem', 'preview-editorial', $name)
+        }
     } else {
         $localContent = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path '..\World.GOV.Content'))
         if (-not (Test-Path -LiteralPath (Join-Path $localContent '.git'))) {
@@ -239,7 +249,8 @@ if ($ContentExport) {
     if ($labSelection -and $manifest.datasets -notcontains 'research-v1.json') {
         throw 'The selected Lab pack is missing from the exported publication.'
     }
-    if (-not $labSelection -and $manifest.datasets -contains 'research-v1.json') {
+    if (-not $labSelection -and -not $productionInventory -and
+        ($manifest.datasets -contains 'research-v1.json' -or $manifest.datasets -contains 'research-index-v1.json')) {
         throw 'The publication contains an unselected Lab pack.'
     }
     if ($Offline) {
@@ -266,6 +277,9 @@ if ($ContentExport) {
         $labSummary = "$($labSelection.candidate) | $labSourceSummary | SHA-256 $($labSelection.sha256)"
     } else {
         $labSummary = 'Not included'
+        if ($productionInventory -and $manifest.research) {
+            $labSummary = "$($manifest.research.version) | World.GOV.Experiments @ $($manifest.research.revision) | SHA-256 $($manifest.research.sha256)"
+        }
     }
     # Swap complete directories so withdrawal cannot leave stale datasets behind.
     $backup = ".artifacts/$name-previous"

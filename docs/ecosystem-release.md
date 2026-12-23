@@ -2,6 +2,12 @@
 
 [ADR 057](architecture/ADR-057-trusted-editorial.md) · [Government recovery](government-release.md) · [Engineering](engineering/README.md)
 
+## Publish or withdraw research
+
+[ADR 058](architecture/ADR-058-research.md) defines the manifest and the recorded evidence required for each study. Check committed Experiments HEAD with the trusted engine using `dotnet run --project src/World.GOV.Cli -c Release --no-build -- research inventory ../World.GOV.Experiments`. This ignores uncommitted changes. Inspect the selected studies and verify the rights, attribution, public disclosure, method, retained failures and replay record before merging to Experiments main. Only that branch authorizes automatic research updates. The six-hour Pages poll checks both repositories independently.
+
+To withdraw one study remove its manifest entry. An empty packs array withdraws all studies. For emergency isolation set `trustedResearch` to null in [selection](../release/selection.json). For recovery set its pin to a full lowercase commit from Experiments main history with a compatible manifest or the documented migration commit. Restore `{"repository":"Razorsixfive/World.GOV.Experiments","branch":"main","pin":null}` to resume polling. Leave the legacy research slot null and the Content selection untouched. Use a fresh build with current canonical state for every change. Confirm the selected and observed commits, inventory and manifest SHA-256 values in Engineering. A bad selection fails the entire candidate before upload. Correct the source or pin a good commit to resume updates.
+
 ## Publish an editorial update
 
 1. Research the claim and document the supporting passage, source title, uncertainty, authorship, attribution and reuse terms. Keep fictional interpretations separate. Withhold material with unresolved permission problems.
@@ -23,7 +29,7 @@ For recovery change only `trustedEditorial` in the engine's [selection](../relea
 | Withdraw external content | Set trustedEditorial to null. The bundled engine catalog remains available. |
 | Resume automatic discovery | Restore `{"repository":"Razorsixfive/World.GOV.Content","branch":"main","pin":null}`. |
 
-The resolver revalidates every restored input. Never deploy an old site over newer canonical state. Correct rights issues by withdrawing or reverting the affected material. Historical signed decisions retain their original expiry, signature and revocation rules. Research remains disabled and requires its own separate admission.
+The resolver revalidates every restored input. Never deploy an old site over newer canonical state. Correct rights issues by withdrawing or reverting the affected material. Historical signed decisions retain their original expiry, signature and revocation rules.
 
 ## Local verification
 
@@ -44,7 +50,7 @@ With automatic discovery the export reads public Git. Ordinary bundled validatio
 
 Historical preparation from 19 December 2026. The following source observations remain useful. The previous approval queue is retired.
 
-The rehearsal used Content `3c9a496cece8ff19385bf8d673c664ca80c33c00`, version 2.0.0, editorial-v1, with the [existing inventory and hashes](specifications/revision-6.24-implementation.md#content-review-dossier). The hosted engine matrix consumes this object. The later Content main has identical VERSION and countries. Keep the existing research pin for compatibility only. Do not select research. The [evidence index](https://github.com/Razorsixfive/World.GOV.Content/blob/20beaf1b9805bbd15d158b3b17ba4f610a9cc92d/CONTRIBUTING.md) is a review aid outside the selected inventory.
+The rehearsal used Content `3c9a496cece8ff19385bf8d673c664ca80c33c00`, version 2.0.0, editorial-v1, with the [existing inventory and hashes](specifications/revision-6.24-implementation.md#content-review-dossier). The hosted engine matrix consumes this object. The old council checkout is retained for compatibility tests. Current production discovery runs separately. The [evidence index](https://github.com/Razorsixfive/World.GOV.Content/blob/20beaf1b9805bbd15d158b3b17ba4f610a9cc92d/CONTRIBUTING.md) is a review aid outside the selected inventory.
 
 | Scope | Passage and review focus |
 |---|---|
@@ -60,7 +66,7 @@ The maintainer must resolve AI-assisted text and translation attribution, author
 <details>
 <summary>Historical signed operator procedure and research controls</summary>
 
-The editorial instructions below apply only to legacy signed inputs. ADR 057 supersedes the former editorial and deployment approval requirements. Preserve all independent research safeguards.
+The editorial instructions below apply only to legacy signed inputs. ADR 057 supersedes the former editorial and deployment approval requirements. ADR 058 governs automatic research discovery. Signed research decisions below remain valid only under the legacy policy.
 
 ### Preparing the state copy
 

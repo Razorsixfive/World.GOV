@@ -51,4 +51,6 @@ jobs:
           dotnet test tests/World.GOV.Tests -c Release --no-build --filter 'FullyQualifiedName~SignedSelection|FullyQualifiedName~TrustedInventory'
       - name: Verify the engine-owned release selection separately
         working-directory: engine
-        run: dotnet src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll ecosystem export integration
+        run: |
+          dotnet src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll ecosystem export integration
+          python3 -B scripts/engineering.py --data .artifacts/integration --check-selection

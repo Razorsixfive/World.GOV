@@ -56,9 +56,7 @@ jobs:
       - name: Serve only the digest-verified research representation
         run: |
           cd .artifacts/web/wwwroot/data
-          if [[ -f research-v1.json ]]; then
-            rm -f -- research-v1.json.br research-v1.json.gz
-          fi
+          rm -f -- research-v1.json.br research-v1.json.gz research-index-v1.json.br research-index-v1.json.gz
 
       - name: Verify candidate and finalized Engineering dashboard
         timeout-minutes: 13

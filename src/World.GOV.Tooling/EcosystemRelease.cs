@@ -9,7 +9,8 @@ namespace World.GOV.Tooling;
 /// <summary>Only the trusted engine checkout supplies selection, reviewer keys and decisions.</summary>
 public static class EcosystemRelease
 {
-    private sealed record Policy(int Format, string? Content, string? Research, string[] Revoked, TrustedEditorial? TrustedEditorial = null);
+    private sealed record Policy(int Format, string? Content, string? Research, string[] Revoked, TrustedEditorial? TrustedEditorial = null,
+        TrustedResearch? TrustedResearch = null);
 
     public static void ValidateEditorial(string root, string candidate, string? save = null, bool workingTree = false)
     {
@@ -18,9 +19,33 @@ public static class EcosystemRelease
             .Resolve(root, deadline.Token, Path.GetFullPath(candidate), save, workingTree);
         Console.WriteLine($"{pack.Revision} {pack.Version} {pack.Sha256} {catalog.Countries.Count} countries, {catalog.Incidents.Count} incidents, {catalog.Sources.Count} sources");
     }
+    public static void ValidateResearch(string root, string candidate)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var release = new CatalogReadScope(Path.Combine(root, "release"), deadline.Token);
+        var source = new TrustedResearch(ResearchInventory.Repository, "main", null);
+        var (bytes, identity) = source.Resolve(deadline.Token, () => ReadInput(release, "research-bootstrap.json"),
+            Path.GetFullPath(candidate));
+        foreach (var study in ResearchInventory.Read(bytes, identity))
+            Console.WriteLine($"{study.Entry!.Id} {study.Entry.Version} {study.Entry.Contract} {study.Entry.Sha256}");
+        Console.WriteLine($"Local validation only: {identity.Revision} {identity.Sha256}");
+    }
+
     private sealed record Decision(string Repository, string Revision, string Version, string Sha256,
         string Contract, string EvidenceSha256, DateTimeOffset Expires, string? LockSha256,
         bool RightsCleared, bool PublicDisclosure, bool ReplayVerified);
+
+    public static string PreviewEditorial(string root, string name, string? state)
+    {
+        if (!Regex.IsMatch(name, @"\A[a-zA-Z0-9_-]{1,48}\z")) throw new InvalidDataException("Invalid preview name.");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var policy = ReadPolicy(new CatalogReadScope(Path.Combine(root, "release"), deadline.Token));
+        if (policy is not { TrustedEditorial: { } trusted, Content: null })
+            throw new InvalidDataException("Editorial preview requires trusted Content.");
+        var (catalog, editorial) = trusted.Resolve(root, deadline.Token);
+        return StaticSiteExporter.ExportReviewed(catalog, Path.Combine(root, ".artifacts", name), state,
+            "succeeded", editorial, null, null);
+    }
 
     public static string Export(string root, string name, string? state, string? buildStatus = null)
     {
@@ -51,7 +76,7 @@ public static class EcosystemRelease
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var policy = ReadPolicy(new CatalogReadScope(Path.Combine(root, "release"), deadline.Token));
         if (policy is not { TrustedEditorial: { } trusted, Content: null, Research: null })
-            throw new InvalidDataException("Expected trusted editorial content and an empty production research slot.");
+            throw new InvalidDataException("Expected trusted editorial content and no legacy signed research override.");
         var (catalog, editorial) = trusted.Resolve(root, deadline.Token);
         return StaticSiteExporter.PreviewResearch(catalog, file, name, editorial);
     }
@@ -133,7 +158,13 @@ public static class EcosystemRelease
             finally { temp.Delete(true); }
         }
         byte[]? study = null;
-        if (research is not null)
+        var identity = Summary(research, policy.Research);
+        if (policy.TrustedResearch is { } source)
+        {
+            if (research != null) throw new InvalidDataException("Conflicting research selections.");
+            (study, identity) = source.Resolve(token, () => Input("research-bootstrap.json"));
+        }
+        else if (research is not null)
         {
             if (research.Version != ResearchPack.Candidate || research.Sha256 != ResearchPack.PreviewDigest)
                 throw new InvalidDataException("Unsupported research revision.");
@@ -144,7 +175,7 @@ public static class EcosystemRelease
         if (content?.Expires <= DateTimeOffset.UtcNow || research?.Expires <= DateTimeOffset.UtcNow)
             throw new InvalidDataException("Review expired during integration.");
         return StaticSiteExporter.ExportReviewed(catalog, Path.Combine(root, ".artifacts", name), state, buildStatus,
-            editorial, Summary(research, policy.Research), study);
+            editorial, identity, study);
     }
 
     private static ReviewedPack? Summary(Decision? decision, string? id) => decision is null ? null :

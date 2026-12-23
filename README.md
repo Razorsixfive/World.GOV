@@ -52,7 +52,7 @@ The [Community Hub](docs/community-recognition.md) (local route `/community`) ex
 | --- | --- |
 | **World.GOV** (this repository) | Independently buildable .NET 10 engine, bundled reference catalog, fictional government, CLI, MCP server, tests and static Blazor WebAssembly portal. |
 | **World.GOV.Content** | Danish and German historical additions, sources, standards and inline translations. Pages discovers main every six hours and validates the exact commit. The bundled records remain available offline. |
-| **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. Production selection remains empty. |
+| **World.GOV.Experiments** | Private optional Python studies and .NET adapter. The engine can display a [reviewed local projection](docs/development.md#local-laboratory-preview) without training or Python. [Trusted research discovery](docs/architecture/ADR-058-research.md) selects compatible static projections from Experiments main. |
 
 [World.GOV.Content](https://github.com/Razorsixfive/World.GOV.Content) and [World.GOV.Experiments](https://github.com/Razorsixfive/World.GOV.Experiments) version their inputs independently. You can run the engine without either checkout.
 

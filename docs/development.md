@@ -312,6 +312,8 @@ Use `draft_incident` for each separately versioned record. Pass the exact record
 
 ## Local Laboratory preview
 
+In Start-Portal.ps1 with -ContentExport choose TrustedRemote for both sources to exercise the production manifest, or choose None for an editorial-only preview. Explicit local selections and the dedicated council launcher retain their fixed compatibility preview. See [research discovery and recovery](ecosystem-release.md#publish-or-withdraw-research).
+
 On Windows, double-click [Start World.GOV_content_lab.cmd](../Start%20World.GOV_content_lab.cmd). This combines the current trusted editorial selection with the exact local `../World.GOV.Experiments/research/council-1.0.0.json` pack. The launcher uses Git, .NET 10 and Python 3. It reads only the research data and runs no sibling code. It builds a separate site under `.artifacts` and leaves the regular web root, release configuration and government state alone.
 
 Open [Engineering → Static research selection](http://127.0.0.1:5256/engineering#research) to verify the local preview and digest. [Laboratory](http://127.0.0.1:5256/laboratory) shows recorded trials. No research is approved or deployed by this command. Stop with Ctrl+C. Use `-Port 5257` to change the port, `-NoBrowser` to suppress automatic opening or `-Offline` to keep the pack and use bundled history after restoring dependencies.

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World.GOV research-manifest-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "packs"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "packs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "contract",
+          "bytes",
+          "sha256",
+          "evidenceSha256",
+          "rightsCleared",
+          "publicDisclosure",
+          "methodsReviewed",
+          "replayVerified"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+          },
+          "contract": {
+            "enum": [
+              "research-v1",
+              "comparison-v1"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^(?!0{64})[a-f0-9]{64}$"
+          },
+          "evidenceSha256": {
+            "type": "string",
+            "pattern": "^(?!0{64})[a-f0-9]{64}$"
+          },
+          "rightsCleared": {
+            "const": true
+          },
+          "publicDisclosure": {
+            "const": true
+          },
+          "methodsReviewed": {
+            "const": true
+          },
+          "replayVerified": {
+            "const": true
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "contract": {
+                "const": "research-v1"
+              },
+              "id": {
+                "const": "council"
+              },
+              "version": {
+                "const": "1.0.0"
+              },
+              "sha256": {
+                "const": "1472d267cec92b29002edb3144d5499daa95f0253c06a82fb80803171ad3e785"
+              }
+            }
+          },
+          {
+            "properties": {
+              "contract": {
+                "const": "comparison-v1"
+              },
+              "id": {
+                "not": {
+                  "const": "council"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

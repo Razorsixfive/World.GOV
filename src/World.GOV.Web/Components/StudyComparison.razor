@@ -1,0 +1,93 @@
+<h3>@Study.Title · @Study.Category</h3>
+<p>@Study.Description</p>
+<p>@Translate("Recorded research") · @Study.Attribution</p>
+<div class="registry-filters">
+    @foreach (var dimension in Dimensions.Where(d => d.Value(Study.Trials[0]) != null))
+    {
+        var values = Study.Trials.Select(dimension.Value).Distinct().ToArray();
+        @if (values.Length > 1)
+        {
+            <label>@Translate(dimension.Label)
+                <select id="@("research-" + dimension.Id)" value="@filters.GetValueOrDefault(dimension.Id)"
+                        @onchange="e => filters[dimension.Id] = e.Value?.ToString()">
+                    <option value="">@Translate("All trials")</option>
+                    @foreach (var value in values)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </label>
+        }
+    }
+    @if (Study.Metrics.Length > 1)
+    {
+        <label>@Translate("Metric")
+            <select id="research-metric" @bind="metric">
+                <option value="-1">@Translate("All metrics")</option>
+                @for (var i = 0; i < Study.Metrics.Length; i++)
+                {
+                    <option value="@i">@Study.Metrics[i].Name</option>
+                }
+            </select>
+        </label>
+    }
+</div>
+@{ var rows = Study.Trials.Where(Matches).ToArray(); }
+<p role="status">@Translate("Matching trials") · @rows.Length</p>
+<div class="research-table" role="region" aria-label="@Study.Title" tabindex="0">
+    <table>
+        <caption>@Study.Title</caption>
+        <thead><tr>
+            @foreach (var dimension in Dimensions.Where(d => d.Value(Study.Trials[0]) != null))
+            {
+                <th scope="col">@Translate(dimension.Label)</th>
+            }
+            @foreach (var i in Columns)
+            {
+                <th scope="col">@Study.Metrics[i].Name (@Study.Metrics[i].Unit)</th>
+            }
+            <th scope="col">@Translate("Outcome")</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                <tr>
+                    <th scope="row">@row.Trial</th>
+                    @if (row.Environment != null) { <td>@row.Environment</td> }
+                    @if (row.Algorithm != null) { <td>@row.Algorithm</td> }
+                    @if (row.Seed != null) { <td>@row.Seed</td> }
+                    @foreach (var i in Columns) { <td>@row.Values[i].Value</td> }
+                    <td>@row.Outcome</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<details>
+    <summary>@Translate("Method, objectives and uncertainty")</summary>
+    <p>@Study.Method</p><p>@Study.Configuration</p><p>@Study.Limitations</p>
+</details>
+<details>
+    <summary>@Translate("Reproduction and provenance")</summary>
+    <p>@Study.Reproduction</p>
+    <p>@Translate("Study source") · <code>@Study.SourceCommit</code></p>
+    <p>@Translate("Inputs") · <code>@Study.InputsSha256</code></p>
+    <p>@Translate("Environment") · <code>@Study.EnvironmentSha256</code></p>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public Comparison Study { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<string, string> Translate { get; set; } = null!;
+    private readonly Dictionary<string, string?> filters = [];
+    private int metric = -1;
+    private IEnumerable<int> Columns => metric < 0 ? Enumerable.Range(0, Study.Metrics.Length) : [metric];
+    private static readonly (string Id, string Label, Func<Observation, string?> Value)[] Dimensions =
+    [
+        ("trial", "Trial", row => row.Trial),
+        ("environment", "Environment", row => row.Environment),
+        ("algorithm", "Algorithm", row => row.Algorithm),
+        ("seed", "Test seed", row => row.Seed?.ToString())
+    ];
+    private bool Matches(Observation row) => Dimensions.All(d =>
+        string.IsNullOrEmpty(filters.GetValueOrDefault(d.Id)) || filters[d.Id] == d.Value(row));
+}

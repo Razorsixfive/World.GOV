@@ -76,4 +76,5 @@ actual=$(timeout 10 "$browser" --version)
 [[ "$actual" == *" $version" ]]
 echo "Node $(node -v), Chrome $actual"
 export WORLDGOV_EXPECTED_CHROME="$version"
+WORLDGOV_BROWSER_RESEARCH=1 WORLDGOV_BROWSER_CANONICAL_PAGES=1 node scripts/Test-InstitutionalPortal.mjs "$1" "$browser"
 python3 -B scripts/engineering.py --finalize-site "$1" --browser "$browser"

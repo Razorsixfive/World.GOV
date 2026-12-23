@@ -64,6 +64,32 @@ const graphAdjacency = (node, page) => {
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".geojson": "application/geo+json", ".svg": "image/svg+xml" };
 const dataDelay = Number(process.env.WORLDGOV_BROWSER_DATA_DELAY || 0);
 let fixtureMode = "";
+const researchFile = json("manifest.json").research?.discovery ? "research-index-v1.json" : "research-v1.json";
+
+// Test server only. Never write these synthetic results into a site or source repository.
+function comparisonFixture(asset) {
+    const site = json("manifest.json");
+    const studies = ["dispatch-test", "failure-test"].map((id, i) => Buffer.from(JSON.stringify({
+        id, version: "1.0.0", title: id, description: "Synthetic only", category: "test", attribution: "test",
+        method: "test", configuration: "test", inputsSha256: graphKey(id), environmentSha256: graphKey(id),
+        sourceCommit: "a".repeat(40), reproduction: "test", limitations: "test",
+        metrics: i ? [] : [{ name: "Delay", unit: "ms" }, { name: "Distance", unit: "m" }],
+        trials: i ? [{ trial: "failed", environment: null, algorithm: null, seed: null, outcome: "aborted", values: [] }]
+            : [1, 2].map(n => ({ trial: "run" + n, environment: "map" + n, algorithm: "route" + n,
+                seed: n, outcome: "finished", values: [n, n + 4] }))
+    })));
+    const source = JSON.stringify({ format: 1, packs: studies.map(bytes => ({
+        id: JSON.parse(bytes).id, version: "1.0.0", contract: "comparison-v1", bytes: bytes.length,
+        sha256: graphKey(bytes), evidenceSha256: graphKey("test"), rightsCleared: true, publicDisclosure: true,
+        methodsReviewed: true, replayVerified: true
+    })) });
+    const data = JSON.stringify({ manifest: Buffer.from(source).toString("base64"), artifacts: studies.map(b => b.toString("base64")) });
+    site.research = { repository: "Razorsixfive/World.GOV.Experiments", discovery: "main", version: "research-index-v1",
+        revision: "a".repeat(40), observed: "a".repeat(40), sha256: graphKey(data), lockSha256: graphKey(source) };
+    site.datasets = [...site.datasets.filter(d => d !== researchFile), "research-index-v1.json"];
+    site.publicationId = graphKey(data);
+    return asset === "data/manifest.json" ? JSON.stringify(site) : data;
+}
 const citizenOnly = process.env.WORLDGOV_BROWSER_CITIZEN === "1";
 const sandboxOnly = process.env.WORLDGOV_BROWSER_SANDBOX === "1";
 const pressOnly = process.env.WORLDGOV_BROWSER_PRESS === "1";
@@ -81,7 +107,11 @@ const server = http.createServer(async (request, response) => {
         response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(locales));
         return;
     }
-    if (asset === "data/research-v1.json" && fixtureMode === "research-drift") {
+    if (fixtureMode === "comparisons" && ["data/manifest.json", "data/research-index-v1.json"].includes(asset)) {
+        response.writeHead(200, { "Content-Type": "application/json" }).end(comparisonFixture(asset));
+        return;
+    }
+    if (asset === "data/" + researchFile && fixtureMode === "research-drift") {
         response.writeHead(200, { "Content-Type": "application/json" }).end('{"version":2}');
         return;
     }
@@ -559,7 +589,7 @@ async function check() {
         return;
     }
     if (process.env.WORLDGOV_BROWSER_RESEARCH) {
-        const reads = () => received.filter(r => r.url.includes("/data/research-v1.json"));
+        const reads = () => received.filter(r => r.url.includes("/data/" + researchFile));
         const rows = n => waitFor(`document.querySelectorAll('.research tbody tr').length === ${n}`);
         const fit = async () => {
             for (const width of widths) {
@@ -573,10 +603,18 @@ async function check() {
             await field("#site-language", locale);
             await waitFor(`document.querySelector("main h1").textContent === "${locale === "da-DK" ? "Laboratorium" : "Laboratory"}"`);
             await checkRelated("engineering");
-            if (!json("manifest.json").datasets.includes("research-v1.json")) {
+            if (!json("manifest.json").datasets.includes(researchFile)) {
                 await waitFor("document.querySelector('.research-empty')");
                 assert.equal(reads().length, start);
                 continue;
+            }
+            if (researchFile === "research-index-v1.json") {
+                const packs = JSON.parse(Buffer.from(json(researchFile).manifest, "base64")).packs;
+                if (!packs.length) { await waitFor("document.querySelector('.research-empty')"); continue; }
+                await waitFor("document.querySelector('.research table')");
+                const council = packs.findIndex(p => p.contract === "research-v1");
+                if (council < 0) { await fit(); continue; }
+                if (council > 0) await field("#research-study", String(council));
             }
             await rows(10);
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.outcomes strong'), node => Number(node.textContent))"),
@@ -610,6 +648,24 @@ async function check() {
             await waitFor("document.querySelector('#research-next').disabled && document.querySelector('#research-back').disabled && document.querySelector('#research-frame').textContent.includes('MOT → DEA')");
             await navigate("laboratory/unknown/4211/consent");
             await waitFor("document.querySelector('.research-empty')");
+        }
+        fixtureMode = "comparisons";
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("laboratory");
+            await field("#site-language", locale);
+            await rows(2);
+            await waitFor("document.querySelector('#research-study')");
+            for (const id of ["algorithm", "trial", "seed", "environment", "metric"])
+                assert.ok(await evaluate("!!document.querySelector('#research-" + id + "')"));
+            await field("#research-algorithm", "route2");
+            await rows(1);
+            await field("#research-metric", "1");
+            await waitFor("document.querySelector('.research table').textContent.includes('Distance') && !document.querySelector('.research table').textContent.includes('Delay')");
+            await fit();
+            await field("#research-study", "1");
+            await waitFor("document.querySelector('.research table').textContent.includes('aborted')");
+            assert.equal(await evaluate("document.querySelectorAll('.research select').length"), 1);
+            await fit();
         }
         fixtureMode = "research-drift";
         await go("laboratory");
@@ -929,10 +985,16 @@ async function check() {
             const evidence = json("engineering-v1.json");
             const runs = [evidence.attempt, evidence.previous].filter(Boolean).length;
             assert.equal(count, evidence.projects.length + 4 + runs + Number(!!evidence.repository) +
-                Number(json("manifest.json").datasets.includes("research-v1.json")));
+                Number(json("manifest.json").datasets.some(name => ["research-v1.json", "research-index-v1.json"].includes(name))));
             const format = n => n.toLocaleString(locale);
             const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.repository-status'), el => el.querySelectorAll('dt').length)"), [7, 7, 7]);
+            const research = json("manifest.json").research;
+            if (research?.discovery) {
+                const status = await evaluate("document.querySelectorAll('.repository-status')[2].textContent");
+                for (const value of [research.observed, research.revision, research.sha256, research.lockSha256])
+                    assert.ok(status.includes(value), "Missing trusted research identity");
+            }
             const editorial = json("manifest.json").editorial;
             if (editorial?.discovery) {
                 const status = await evaluate("document.querySelectorAll('.repository-status')[1].textContent");

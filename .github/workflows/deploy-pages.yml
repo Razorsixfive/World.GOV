@@ -38,18 +38,21 @@ jobs:
         run: |
           required=true
           if [[ "$POLL" == true ]]; then
-            if jq -e '.trustedEditorial == null or .trustedEditorial.pin != null' release/selection.json >/dev/null; then
-              required=false
-            else
-              jq -e '.trustedEditorial.repository == "Razorsixfive/World.GOV.Content" and .trustedEditorial.branch == "main"' release/selection.json
-              head=$(git ls-remote --exit-code https://github.com/Razorsixfive/World.GOV.Content.git refs/heads/main | cut -f1)
+            required=false
+            for source in trustedEditorial trustedResearch; do
+              if jq -e --arg key "$source" '.[$key] == null or .[$key].pin != null' release/selection.json >/dev/null; then continue; fi
+              repo=World.GOV.Content
+              field=editorial
+              if [[ "$source" == trustedResearch ]]; then repo=World.GOV.Experiments; field=research; fi
+              jq -e --arg key "$source" --arg repo "Razorsixfive/$repo" '.[$key].repository == $repo and .[$key].branch == "main"' release/selection.json
+              head=$(git ls-remote --exit-code "https://github.com/Razorsixfive/$repo.git" refs/heads/main | cut -f1)
               [[ "$head" =~ ^[0-9a-f]{40}$ ]]
-              echo "Observed Content main $head"
-              if curl -fsS --max-time 30 --max-filesize 1048576 "https://razorsixfive.github.io/World.GOV/data/manifest.json?run=$GITHUB_RUN_ID" |
-                 jq -e --arg head "$head" '.editorial.discovery == "main" and .editorial.revision == $head' >/dev/null; then
-                required=false
+              echo "Observed $repo main $head"
+              if ! curl -fsS --max-time 30 --max-filesize 1048576 "https://razorsixfive.github.io/World.GOV/data/manifest.json?run=$GITHUB_RUN_ID" |
+                 jq -e --arg head "$head" --arg key "$field" '.[$key].discovery == "main" and .[$key].revision == $head' >/dev/null; then
+                required=true
               fi
-            fi
+            done
           fi
           echo "required=$required" >> "$GITHUB_OUTPUT"
 
@@ -142,9 +145,7 @@ jobs:
       - name: Serve only the digest-verified research representation
         run: |
           cd .artifacts/web/wwwroot/data
-          if [[ -f research-v1.json ]]; then
-            rm -f -- research-v1.json.br research-v1.json.gz
-          fi
+          rm -f -- research-v1.json.br research-v1.json.gz research-index-v1.json.br research-index-v1.json.gz
 
       - name: Verify candidate and finalized Engineering dashboard
         timeout-minutes: 13
@@ -174,7 +175,7 @@ jobs:
             cmp .artifacts/government-state.json .artifacts/current-state.json
           fi
           cmp src/World.GOV.Web/wwwroot/data/manifest.json "$SITE_ROOT/data/manifest.json"
-          jq '{publicationId, editorial}' "$SITE_ROOT/data/manifest.json" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          jq '{publicationId, editorial, research}' "$SITE_ROOT/data/manifest.json" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

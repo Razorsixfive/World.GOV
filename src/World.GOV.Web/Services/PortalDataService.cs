@@ -45,9 +45,11 @@ public sealed partial class PortalDataService(HttpClient http)
                 throw new JsonException("Invalid publication manifest.");
 
             if (manifest.Editorial is { } editorial && !ValidReview(editorial, "World.GOV.Content") ||
+                manifest.Datasets.Contains(ResearchInventory.DatasetName) != (manifest.Research?.Discovery != null) ||
                 manifest.Research is { } study && (!ValidReview(study, "World.GOV.Experiments") ||
-                    !manifest.Datasets.Contains(ResearchPack.Dataset) || study.Sha256 != ResearchPack.PreviewDigest ||
-                    study.Version != ResearchPack.Candidate))
+                    (study.Discovery != null ? manifest.Datasets.Contains(ResearchPack.Dataset) :
+                        !manifest.Datasets.Contains(ResearchPack.Dataset) || study.Sha256 != ResearchPack.PreviewDigest ||
+                        study.Version != ResearchPack.Candidate)))
                 throw new JsonException("Invalid selection metadata.");
 
             static bool ValidReview(ReviewedPack item, string name) =>
@@ -55,7 +57,8 @@ public sealed partial class PortalDataService(HttpClient http)
                 Regex.IsMatch(item.Sha256 ?? "", @"\A[a-f0-9]{64}\z") &&
                 (item.Discovery == null
                     ? item.Observed == null && item.LockSha256 == null && Regex.IsMatch(item.DecisionSha256 ?? "", @"\A[a-f0-9]{64}\z")
-                    : name == "World.GOV.Content" && item.DecisionSha256 == null && ReviewedPack.IsCombinedEditorialVersion(item.Version) &&
+                    : item.DecisionSha256 == null && (name == "World.GOV.Content"
+                        ? ReviewedPack.IsCombinedEditorialVersion(item.Version) : item.Version == ResearchInventory.Contract) &&
                       (item.Discovery == "main" && item.Observed == item.Revision || item.Discovery == "pinned") &&
                       Regex.IsMatch(item.Observed ?? "", @"\A[a-f0-9]{40}\z") && Regex.IsMatch(item.LockSha256 ?? "", @"\A[a-f0-9]{64}\z"));
 

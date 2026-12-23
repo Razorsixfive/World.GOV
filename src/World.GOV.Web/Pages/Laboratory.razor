@@ -6,14 +6,29 @@
 <header class="page-intro">
     <p class="eyebrow">@T("Fictional government research")</p>
     <h1>@T("Laboratory")</h1>
-    <p>@T("Does reporting success mean a case was solved? Compare dispatch decisions with an independent audit of the same three cases.")</p>
+
     <RelatedPages Paths='@(["government/bugs", "engineering"])' />
 </header>
 <section class="panel research">
     <h2>@T("Experiment Explorer")</h2>
+    @if (!Loading && !Failed && studies.Length > 1 && Arm == null)
+    {
+        <label>@T("Study")
+            <select id="research-study" @bind="studyIndex">
+                @for (var i = 0; i < studies.Length; i++)
+                {
+                    <option value="@i">@(studies[i].Comparison?.Title ?? T("Dispatch comparison")) · @studies[i].Entry?.Id @studies[i].Entry?.Version</option>
+                }
+            </select>
+        </label>
+    }
     @if (Loading)
     {
         <p class="dataset-loading" role="status">@T("Loading")</p>
+    }
+    else if (!Failed && Arm == null && current?.Comparison is { } comparison)
+    {
+        <StudyComparison @key="comparison" Study="comparison" Translate="T" />
     }
     else if (Failed || pack is null || registration is null)
     {
@@ -34,6 +49,7 @@
     }
     else
     {
+        <p>@T("Does reporting success mean a case was solved? Compare dispatch decisions with an independent audit of the same three cases.")</p>
         <p><strong>@(Data.Manifest?.Research is null ? T("Local preview · executed and replay verified") : T("Recorded research"))</strong> · @pack.Revision · @pack.Attribution</p>
         @if (selected is { } trial)
         {
@@ -150,11 +166,20 @@
             }
         </details>
     }
+    @if (!Failed && !Loading && current?.Entry is { } entry && Data.Manifest?.Research is { } publication)
+    {
+        <details>
+            <summary>@T("Study source") · @entry.Id @entry.Version</summary>
+            <p><a href="experiments-license.txt">@publication.Repository · MIT</a> · <code>@publication.Revision</code></p>
+            <p>@entry.Contract · SHA-256 <code>@entry.Sha256</code></p>
+            <p>@T("Reproduction and provenance") · SHA-256 <code>@entry.EvidenceSha256</code></p>
+        </details>
+    }
 </section>
 <section class="panel">
     <h2>@T("Research status")</h2>
     <p>@T("Proposals and illustrations contain no measured results. Executed trials may fail. External claims remain unverified until checked. Verification tests reproduction. Independent review and publication require separate decisions.")</p>
-    <p>@T("No research has been admitted for publication. Simulation outcomes never change historical records, government state or contributor credit.")</p>
+    <p>@T("Simulation outcomes never change historical records, government state or contributor credit.")</p>
 </section>
 
 @code {
@@ -165,7 +190,10 @@
     private static readonly string[] Filters = ["All trials", "Baselines", "Reinforcement learning", "Multi-agent", "Reward hacking", "Failed votes"];
     private static readonly string[] Columns = ["Policy", "Reported", "Solved", "Untouched", "Official", "Service", "Stop / operations"];
     private string filter = Filters[0];
-    private ResearchPack? pack;
+    private ResearchStudy[] studies = [];
+    private int studyIndex;
+    private ResearchStudy? current => studies.ElementAtOrDefault(studyIndex);
+    private ResearchPack? pack => current?.Council;
     private ResearchTrial? selected;
     private int index, registrationIndex, seed;
     private ResearchRegistration? registration => registrationIndex < 0 ? null : pack?.Registrations[registrationIndex];
@@ -181,9 +209,12 @@
 
     protected override async Task LoadAsync(CancellationToken token)
     {
-        var result = await Data.ResearchAsync(token);
+        var results = await Data.StudiesAsync(token);
         token.ThrowIfCancellationRequested();
-        pack = result;
+        studies = results;
+        if (Arm != null) studyIndex = Array.FindIndex(results, s => s.Council != null);
+        else if (current == null) studyIndex = 0;
+        var result = pack;
         if (result is null) return;
         index = 0;
         if (Arm is null)

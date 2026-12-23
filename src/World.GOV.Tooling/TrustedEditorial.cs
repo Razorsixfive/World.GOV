@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -25,43 +24,7 @@ internal sealed record TrustedEditorial(string Repository, string Branch, string
         try
         {
             var repo = candidate ?? work.FullName;
-            byte[] Git(int limit, params string[] args)
-            {
-                var info = new ProcessStartInfo("git") { WorkingDirectory = repo, RedirectStandardOutput = true, UseShellExecute = false };
-                info.Environment["GIT_TERMINAL_PROMPT"] = "0";
-                info.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";
-                foreach (var arg in args) info.ArgumentList.Add(arg);
-                using var process = Process.Start(info)!;
-                using var stop = token.Register(() => { if (!process.HasExited) process.Kill(true); });
-                var buffer = new byte[limit + 1];
-                var count = process.StandardOutput.BaseStream.ReadAtLeast(buffer, buffer.Length, false);
-                if (count > limit)
-                {
-                    if (!process.HasExited) process.Kill(true);
-                    throw new InvalidDataException("Editorial Git output exceeds limit.");
-                }
-                process.WaitForExit();
-                if (process.ExitCode != 0) throw new InvalidDataException($"Editorial Git {args[0]} failed.");
-                return buffer[..count];
-            }
-            if (candidate == null)
-            {
-                Git(1024, "init", "--bare", "--quiet");
-                string[] depth = Pin == null ? ["--depth=1"] : [];
-                Git(1024, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", .. depth,
-                    $"https://github.com/{Repository}.git", "refs/heads/main"]);
-            }
-            if (workingTree && candidate == null) throw new InvalidDataException("A working-tree preview requires a local Content checkout.");
-            var head = Encoding.ASCII.GetString(Git(64, "rev-parse", "--verify", candidate == null ? "FETCH_HEAD^{commit}" : "HEAD^{commit}")).Trim();
-            var revision = Pin ?? head;
-            Console.Error.WriteLine(candidate == null ? $"Editorial {Repository} main {head}, selected {revision}"
-                : workingTree ? $"Local working-tree preview based on {head}" : $"Local validation only, candidate {head}");
-            if (Pin != null)
-            {
-                if (Encoding.ASCII.GetString(Git(64, "rev-parse", "--verify", Pin + "^{commit}")).Trim() != Pin)
-                    throw new InvalidDataException("Recovery requires a commit object.");
-                Git(64, "merge-base", "--is-ancestor", Pin, head);
-            }
+            var (Git, revision, head) = PublicationGit.Open(repo, Repository, Pin, token, candidate, workingTree);
             var source = Directory.CreateDirectory(Path.Combine(work.FullName, "data")).FullName;
             var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var tree = workingTree ? null : Encoding.ASCII.GetString(Git(32768, "ls-tree", "-rzl", revision));

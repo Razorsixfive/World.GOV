@@ -1,5 +1,6 @@
 """Offline, opt-in engineering projection. Run from a trusted engine checkout."""
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
@@ -649,8 +650,33 @@ def require_no_preview(data, manifest):
     policy = load(Path("release/selection.json"))
     content = load(data / "engineering-content.json")
     require(content["publicationId"] == manifest["publicationId"])
+    index = "research-index-v1.json"
+    trusted = policy.get("trustedResearch")
+    require((index in manifest["datasets"]) == (trusted is not None))
+    for suffix in ((".br", ".gz") if trusted is not None else ("", ".br", ".gz")):
+        require(not plain(data / (index + suffix)).exists())
     for slot, field in (("content", "editorial"), ("research", "research")):
         selected = policy[slot]
+        if slot == "research" and trusted is not None:
+            pack = manifest[field]
+            pin = trusted["pin"]
+            require(selected is None and trusted["branch"] == "main" and
+                    trusted["repository"] == pack["repository"] == "Razorsixfive/World.GOV.Experiments" and
+                    pack["discovery"] == ("main" if pin is None else "pinned") and
+                    pack["revision"] == (pack["observed"] if pin is None else pin) and
+                    all(re.fullmatch("[0-9a-f]{40}", pack[k]) for k in ("revision", "observed")) and
+                    "decisionSha256" not in pack and pack["version"] == "research-index-v1")
+            raw = read(data / index, 1600000)
+            require(hashlib.sha256(raw).hexdigest() == pack["sha256"])
+            bundle = json.loads(raw, object_pairs_hook=unique)
+            source = base64.b64decode(bundle["manifest"], validate=True)
+            require(hashlib.sha256(source).hexdigest() == pack["lockSha256"])
+            inventory = json.loads(source, object_pairs_hook=unique)
+            require(inventory["format"] == 1 and len(inventory["packs"]) == len(bundle["artifacts"]) <= 16)
+            for entry, payload in zip(inventory["packs"], bundle["artifacts"]):
+                artifact = base64.b64decode(payload, validate=True)
+                require(len(artifact) == entry["bytes"] and hashlib.sha256(artifact).hexdigest() == entry["sha256"])
+            continue
         if slot == "content" and policy.get("trustedEditorial") is not None:
             config = policy["trustedEditorial"]
             pack = manifest[field]

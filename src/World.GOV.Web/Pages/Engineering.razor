@@ -182,7 +182,7 @@
                         @if (trusted)
                         {
                             <div>@T(pack.Discovery == "main" ? "Automatic discovery" : "Pinned recovery") · @T("Automated validation passed")</div>
-                            <div>content.lock · <code>@pack.LockSha256</code></div>
+                            <div>@(lab ? "research/manifest.json" : "content.lock") · <code>@pack.LockSha256</code></div>
                             <a href="@(Repository + "/actions/workflows/deploy-pages.yml")">@T("Publication runs and failures")</a>
                         }
                         else { <div>@T("Review decision") · <code>@pack.DecisionSha256</code></div> }
@@ -214,8 +214,8 @@
         <h2>World.GOV.Experiments · @E("Static research selection")</h2>
         @if (Data.HasResearch)
         {
-            <details><summary>@(Data.Manifest?.Research is null ? E("Local preview · expected pack") : T("Reviewed selection")) · @ResearchPack.Candidate</summary>
-                SHA-256 <code>@ResearchPack.PreviewDigest</code></details>
+            <details><summary>@(Data.Manifest?.Research is null ? E("Local preview · expected pack") : T(Data.Manifest.Research.Discovery == null ? "Reviewed selection" : "Trusted repository")) · @(Data.Manifest?.Research?.Version ?? ResearchPack.Candidate)</summary>
+                SHA-256 <code>@(Data.Manifest?.Research?.Sha256 ?? ResearchPack.PreviewDigest)</code></details>
         }
         else { <p>@E("No research pack selected")</p> }
         <a class="text-link" href="@Source("docs/development.md")">@T("Local preview guide")</a>

@@ -35,6 +35,36 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 e.require_no_preview(self.root, manifest)
 
+    def test_trusted_research_recovery_and_withdrawal(self):
+        config = dict(repository="Razorsixfive/World.GOV.Experiments", branch="main", pin=None)
+        policy = dict(content=None, trustedResearch=config, research=None)
+        content = dict(publicationId="site", profile="reference", selectionDigest=None, externalVersion=None)
+        source = e.encode(dict(format=1, packs=[]))
+        bundle = e.encode(dict(manifest=e.base64.b64encode(source).decode(), artifacts=[]))
+        path = self.root / "research-index-v1.json"
+        path.write_bytes(bundle)
+        pack = dict(repository=config["repository"], version="research-index-v1", discovery="main",
+                    revision="a"*40, observed="a"*40, sha256=e.hashlib.sha256(bundle).hexdigest(),
+                    lockSha256=e.hashlib.sha256(source).hexdigest())
+        site = dict(publicationId="site", research=pack, datasets=[path.name])
+        with patch.object(e, "load", side_effect=lambda p: policy if p.name == "selection.json" else content):
+            e.require_no_preview(self.root, site)
+            pack["observed"] = "b"*40
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, site)
+            pack["discovery"] = "pinned"
+            config["pin"] = pack["revision"]
+            e.require_no_preview(self.root, site)
+            path.write_bytes(bundle + b" ")
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, site)
+            policy["trustedResearch"] = None
+            withdrawn = dict(publicationId="site", datasets=[])
+            with self.assertRaises(ValueError):
+                e.require_no_preview(self.root, withdrawn)
+            path.unlink()
+            e.require_no_preview(self.root, withdrawn)
+
     def test_ci_refuses_preview_and_unadvertised_research(self):
         policy = dict(content=None, research=None, revoked=[])
         content = dict(publicationId="site", profile="reference", selectionDigest=None, externalVersion=None)

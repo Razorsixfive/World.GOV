@@ -708,6 +708,7 @@ summary:focus-visible { outline: 3px solid #148879; outline-offset: 3px; }
 .experiment [role=status]:focus, .experiment input:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 
 .research { min-width: 0; overflow-wrap: anywhere; }
+.research select { max-width: 100%; }
 .research details { border-top: 1px solid var(--line); margin-top: 1rem; }
 .research summary { padding: .8rem 0; font-weight: 700; cursor: pointer; }
 .research-table { overflow-x: auto; margin: 1rem 0; }

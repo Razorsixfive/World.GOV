@@ -53,6 +53,11 @@ public static class WorldGovCommand
                     EcosystemRelease.ValidateEditorial(root, args[2], save, workingTree);
                     return Task.FromResult(0);
                 }
+                if (args is ["ecosystem", "preview-editorial", _] or ["ecosystem", "preview-editorial", _, "--government-state", _])
+                {
+                    Console.WriteLine(EcosystemRelease.PreviewEditorial(root, args[2], ReadOption(args, "--government-state")));
+                    return Task.FromResult(0);
+                }
                 if (args is not ["ecosystem", "export", _] and not ["ecosystem", "export", _, "--government-state", _]
                     and not ["ecosystem", "export", _, "--build-status", "succeeded"]
                     and not ["ecosystem", "export", _, "--build-status", "succeeded", "--government-state", _])
@@ -62,7 +67,9 @@ public static class WorldGovCommand
             }
             if (command == "research")
             {
-                if (args is ["research", "validate", var file])
+                if (args is ["research", "inventory", var repository])
+                    EcosystemRelease.ValidateResearch(root, repository);
+                else if (args is ["research", "validate", var file])
                 {
                     StaticSiteExporter.ReadResearchPreview(file);
                     Console.WriteLine($"{ResearchPack.Candidate} {ResearchPack.PreviewDigest} verified for local preview only.");
@@ -81,7 +88,7 @@ public static class WorldGovCommand
                             selection.Source, selection.Descriptor, timeout.Token);
                     Console.WriteLine(StaticSiteExporter.PreviewResearch(previewCatalog, input, name));
                 }
-                else throw new ArgumentException("Use research validate FILE or research preview FILE NAME [trusted | PROFILE PLAN LOCK [SOURCE DESCRIPTOR]].");
+                else throw new ArgumentException("Use research inventory EXPERIMENTS_GIT_ROOT, research validate FILE or research preview FILE NAME [trusted | PROFILE PLAN LOCK [SOURCE DESCRIPTOR]].");
                 return Task.FromResult(0);
             }
             if (command == "submission") return SubmissionCommand.RunAsync(root, args);
@@ -492,6 +499,8 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov export --government-state PATH --output PATH");
         Console.WriteLine("  worldgov ecosystem validate CONTENT_GIT_ROOT [--working-tree] [--save NAME]");
         Console.WriteLine("  worldgov ecosystem export NAME [--build-status succeeded] [--government-state FILE]");
+        Console.WriteLine("  worldgov ecosystem preview-editorial NAME [--government-state FILE]");
+        Console.WriteLine("  worldgov research inventory EXPERIMENTS_GIT_ROOT");
         Console.WriteLine("  worldgov research validate FILE | research preview FILE NAME [trusted | PROFILE PLAN LOCK [SOURCE DESCRIPTOR]]");
         Console.WriteLine("  worldgov real-blame <file> [--root PATH] authentic local git blame");
     }
