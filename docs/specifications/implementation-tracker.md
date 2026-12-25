@@ -1,5 +1,7 @@
 # World.GOV implementation tracker
 
+**Local Laboratory extension · 24 December 2026** · [Workbench verification and architectural handoff](laboratory-workbench.md). Private paired analysis, queue, playback and draft preparation in Experiments. Exact execution verification and recorded-action replay passed for the new service-gap study. Original council bytes and public contracts retained. No release action.
+
 **Revision 6.27** · [Dynamic Laboratory and Revision 7 handoff](revision-6.27-implementation.md). Trusted Experiments main and Content main enabled locally. Verified the exact council projection, repeat exports and bilingual playback with synthetic comparisons. Hosted delivery unobserved.
 
 **Revision 6.26** (21 December 2026) [Implementation evidence and handoff](revision-6.26-implementation.md). Trusted Content main enabled locally. Release passed 501 application and 17 analyzer tests, plus 34 Python checks. Combined export verified 42 incidents and 51 sources across 153 deterministic files. Bilingual Edge, MCP, pin recovery, withdrawal and synthetic state verification passed. Hosted delivery unobserved. Research inactive.
