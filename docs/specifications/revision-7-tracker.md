@@ -2,12 +2,12 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-MASTER planning recorded. **Active phase none. Next eligible 7.0, awaiting IMPLEMENT.** No implementation reports or Phase 7 passes yet. Latest prior report [Laboratory Workbench](laboratory-workbench.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Evidence column names expected outputs only.
+**No active phase. Next eligible [7.G1](revision-7.G1-handoff.md), awaiting IMPLEMENT.** Latest [7.0 verification](revision-7.0-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
-| [7.0](revision-7.0-prompt.md) | R0a–b | W + E | SimulationEnvironmentTests, test_lab, test_dispatch, test_workbench | CPU profile and verified decision | Confirm recoverable pins and first forkable step | Eligible |
-| [7.G1](revision-7.G1-prompt.md) | G1a–b | W | GovernmentEngineTests, InstitutionalReviewTests, GovernmentPressTests | Legacy traces and three scope paths | Review service authority and storage delta | Waiting |
+| [7.0](revision-7.0-prompt.md) | R0a–b | W + E | SimulationEnvironmentTests, test_lab, test_dispatch, test_workbench | [CPU profile and decision](revision-7.0-implementation.md) | Recovered originals, action 1 on first/4311 | Locally verified |
+| [7.G1](revision-7.G1-prompt.md) | G1a–b | W | GovernmentEngineTests, InstitutionalReviewTests, GovernmentPressTests | Legacy traces and three scope paths | Review service authority and storage delta | Eligible |
 | [7.G2](revision-7.G2-prompt.md) | G2a–b | W | SimulationEnvironmentTests, GovernmentPolicyTests, GovernmentPublicationTests, portal | Roster and disablement matrix | Choose approved emblems and drain behavior | Waiting |
 | [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | Frozen comparisons and two weeks | Calibrate memory, gates, seeds and policy version before tuning | Waiting |
 | [7.1](revision-7.1-prompt.md) | R1a–b | E | test_dispatch, test_lab, test_workbench, browser | Fork controls and replay pairs | Confirm parent eligibility and child encoding | Waiting |
@@ -26,3 +26,11 @@ MASTER planning recorded. **Active phase none. Next eligible 7.0, awaiting IMPLE
 * Use Active, Partially verified, Blocked or Locally verified. Keep unfinished phase identified for RESUME. On blockage record exact missing prerequisite, affected claims, completed checks and safe recovery. Clear active only after local gates and handoff. Keep prior operator obligations and human or hosted observations separate. Never start the next phase automatically.
 
 Deferred GPU and agent work has no implementation slot. R7b carries dependencies, experiments, open questions and admission criteria forward.
+
+## 27 December 2026 · 7.0 locally verified
+
+Activated with R0a–b and X1–X5 outstanding after the [Workbench exit](laboratory-workbench.md). [Report and commands](revision-7.0-implementation.md) · [7.G1 handoff](revision-7.G1-handoff.md).
+
+R0a and R0b passed. First/4311 chose DEA from DEA, DOJ at action 1. Four fresh jobs, four network-isolated regenerations, exact verification, policy-free replay and CLI parity agreed within the new pins. Original Service Gap, closure and both council registrations recovered under their own pins. Offline warm median run 20.5548 s for 255 steps. No new contract.
+
+X1–X3 passed for applicable local checks, including 520 application, 17 analyzer, 35 script, 33 E tests, signed/trusted fixtures and two private browser journeys. Fresh hard-link writes and browser checks ran outside the network-restricted sandbox. Separate isolated regeneration matched the records. Retain the report's failed attempts and scope limits. X4 and X5 introduced no public UI or integration obligation. No hosted observation, release, independent reproduction or G1 implementation.

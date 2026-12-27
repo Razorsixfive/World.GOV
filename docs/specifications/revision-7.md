@@ -4,7 +4,7 @@
 
 [Baseline and reuse](revision-7-baseline.md) · [Government design](revision-7-government.md) · [Tracker and prompts](revision-7-tracker.md) · [Acceptance](revision-7-acceptance.md) · [First handoff](revision-7.0-handoff.md)
 
-MASTER planning only. No competing assignment found in the inspected trackers or later handoff. Preserve identifiers in this dependency order.
+Master plan. See the [tracker](revision-7-tracker.md) for implementation status. No competing assignment found in the inspected trackers or later handoff. Preserve identifiers in this dependency order.
 
 **7.0 → 7.G1 → 7.G2 → 7.G3 → 7.1 → 7.2 → 7.3 → 7.4 → 7.5 → 7.6 → 7.7**
 

@@ -1,6 +1,6 @@
 # World.GOV implementation tracker
 
-**Revision 7 · planning only** · [Master specification](revision-7.md) · [Tracker and phase prompts](revision-7-tracker.md) · [Acceptance matrix](revision-7-acceptance.md) · [7.0 architectural handoff](revision-7.0-handoff.md). No phase active. Prior obligations remain open.
+**Revision 7 · [7.0 CPU reference](revision-7.0-implementation.md)** · [Master specification](revision-7.md) · [Tracker and phase prompts](revision-7-tracker.md) · [Acceptance matrix](revision-7-acceptance.md) · [7.G1 architectural handoff](revision-7.G1-handoff.md). Follow the tracker for eligibility. Prior obligations remain open.
 
 **Local Laboratory extension · 24 December 2026** · [Workbench verification and architectural handoff](laboratory-workbench.md). Private paired analysis, queue, playback and draft preparation in Experiments. Exact execution verification and recorded-action replay passed for the new service-gap study. Original council bytes and public contracts retained. No release action.
 

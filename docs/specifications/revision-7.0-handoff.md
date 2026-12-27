@@ -2,7 +2,7 @@
 
 [Master](revision-7.md) · [Tracker](revision-7-tracker.md) · [Baseline](revision-7-baseline.md) · [Acceptance](revision-7-acceptance.md) · [Last local verification](laboratory-workbench.md)
 
-Ready for a later IMPLEMENT 7.0 request. No active phase. Establish the smallest reproducible CPU decision. Leave ministries, policy changes, fork controls, new public contracts and rollout for later.
+Original entry conditions for [7.0 implementation](revision-7.0-implementation.md). Establish the smallest reproducible CPU decision. Leave ministries, policy changes, fork controls, new public contracts and rollout for later.
 
 ## Intake
 
