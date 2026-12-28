@@ -9,6 +9,14 @@ internal static class GovernmentCommand
 {
     public static int Run(ContentCatalog content, string[] args)
     {
+        if (args.ElementAtOrDefault(1) == "permit-v1")
+        {
+            if (args.Length != 4 || args[3] != "--dry-run")
+                throw new ArgumentException("Use permit-v1 brief|register|recurring --dry-run.");
+            var local = GovernmentCatalog.LoadPermitV1(content.RepositoryRoot, args[2]);
+            Print(new { registration = "permit-v1", request = args[2], review = PermitReview.Demonstrate(local) });
+            return 0;
+        }
         var catalog = GovernmentCatalog.Load(content.RepositoryRoot);
         catalog.ThrowIfInvalid();
         if (!catalog.Available) throw new InvalidOperationException("No government configuration is installed.");

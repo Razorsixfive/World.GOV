@@ -8,7 +8,7 @@ public sealed record GovernmentRun(GovernmentState State, int Operations, string
 
 public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistry? operations = null)
 {
-    private readonly OperationRegistry _operations = operations ?? new();
+    private readonly OperationRegistry _operations = operations ?? catalog.CreateOperations();
 
     internal static bool CanRoute(GovernmentConfiguration config, AgencyManifest agency, AdministrativeEvent message) =>
         agency.Enabled && message.Depth <= config.Limits.MessageDepth &&
@@ -30,6 +30,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         bool demonstration, string? agencyFilter, CancellationToken cancellationToken, ScenarioCase? privateReview)
     {
         catalog.ThrowIfInvalid();
+        if (catalog.Permit is not null && (scenarioId is not null || !demonstration))
+            throw new InvalidOperationException("Permit registration accepts only private reviews.");
         GovernmentStateStore.Validate(input, catalog, allowUnassignedReferences: true);
         // All changes are detached; cancellation or failure cannot partially mutate caller state.
         var state = JsonSerializer.Deserialize<GovernmentState>(JsonSerializer.Serialize(input, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions)!;
@@ -103,7 +105,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     JsonSerializer.SerializeToUtf8Bytes(transition, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions);
                 context = context with { ConstitutionalTransition = receipt };
             }
-            if (InstitutionalOperations.Handles(route.Operation))
+            if (catalog.Permit is not null || InstitutionalOperations.Handles(route.Operation))
             {
                 context = context with
                 {
@@ -156,7 +158,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
             completed++;
             var nextAgency = route.NextAgency;
-            var nextEvent = route.NextEvent;
+            var nextEvent = catalog.Permit is null ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
             if (localConstitutionalReview && message.Depth + 1 < catalog.ConstitutionalTimelines[original.Id].Count)
             {
                 nextAgency = agency.Id;

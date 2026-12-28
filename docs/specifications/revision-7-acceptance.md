@@ -1,6 +1,6 @@
 # Revision 7 · acceptance matrix
 
-[Tracker](revision-7-tracker.md) owns phase state, responsible repository, report destination and decisions. [Reuse map](revision-7-baseline.md) supplies paths. Rows start **unverified**. See the [7.0 ledger](revision-7.0-implementation.md) for X1–X5 and R0a–b results. Later phases reassess the cross-cutting checks. Each phase must account for X1–X5 and its own rows. Record individual result, evidence locator, residual risk and reason for any inapplicable check in its report. No silent omissions.
+[Tracker](revision-7-tracker.md) owns phase state, responsible repository, report destination and decisions. [Reuse map](revision-7-baseline.md) supplies paths. Rows start **unverified**. See the [7.0 ledger](revision-7.0-implementation.md) for X1–X5 and R0a–b results. The [7.G1 ledger](revision-7.G1-implementation.md) records local passes for G1a, G1b and applicable X1–X3, the X4 press regression and X5 scope. Later phases reassess the cross-cutting checks. Each phase must account for X1–X5 and its own rows. Record individual result, evidence locator, residual risk and reason for any inapplicable check in its report. No silent omissions.
 
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|

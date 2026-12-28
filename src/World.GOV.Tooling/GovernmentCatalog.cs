@@ -14,6 +14,28 @@ public sealed class GovernmentCatalog
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
+    internal PermitReview? Permit { get; private set; }
+
+    public static GovernmentCatalog LoadPermitV1(string root, string request)
+    {
+        var catalog = Load(root);
+        catalog.ThrowIfInvalid();
+        var config = catalog.Configuration;
+        catalog.Configuration = config with
+        {
+            Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
+            GitHubWrites = false, WebsitePublication = false,
+            Limits = config.Limits with { OperationsPerRun = 1 }
+        };
+        catalog.Permit = new PermitReview(request);
+        catalog.Permit.Register(catalog);
+        catalog.Validate(ContentCatalog.Load(root), catalog.CreateOperations());
+        catalog.ThrowIfInvalid();
+        return catalog;
+    }
+
+    internal OperationRegistry CreateOperations() => new(Permit?.Operations);
+
     public bool Available { get; private set; }
     public string RepositoryRoot { get; private set; } = "";
     public GovernmentConfiguration Configuration { get; private set; } = new();

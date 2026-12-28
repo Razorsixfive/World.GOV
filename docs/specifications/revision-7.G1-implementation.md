@@ -1,0 +1,63 @@
+# Revision 7.G1 · permit scope
+
+27–28 December 2026 · W · [Tracker](revision-7-tracker.md)
+
+**Locally verified.** [Next handoff](revision-7.G2-handoff.md) · [Matrix](revision-7-acceptance.md)
+
+**X1** passed. Final Release build exited 0 with zero warnings and errors. Full suite exited 0 with all 526 application and 17 analyzer tests passing, including simulation, government, signed and trusted paths. All 35 script tests passed. Authored validation exited 0 for 2 countries, 22 incidents and 48 registered sources. **X2** and applicable **X3** checks passed locally, including PermitRejectsInventionReassignmentAndStaleProposals. X4 and X5 added no public or integration gates. See the scoped evidence below.
+
+## G1a · pre-registration measurement
+
+On c436a70 run LegacyPeriodTrace against a private copy with observations off. Start at midnight UTC on January and February 1, 2026, retry twice immediately and drain without new intake on days +1 through +7. Each period admits 8/13 then 5/5 then no operations. Without retry, a new month cannot recover the skipped application. Of 26 triggers, select four DIA periodic and two BPA monthly application cases. Two distinct operation sequences, two recipient sequences and two substantive outcomes among six cases. Four one-step investigations end Under Investigation with no verified threat. Two eight-step applications finish Administratively Resolved, zero of six solved.
+
+Each month at +0s BPA files, +1s retries, next UTC midnight DEA extends by a year, +1s BPA retries on resubmission, next midnight MFA takes 16.24 of 100.25, +1s BPA closes access, +2s DOJ justifies, +3s MOT reports healthy. Two failed requests before closure, zero admitted afterwards, one complaint accepted of three. Four next-day waits in 16 application transitions. Daily keys 20260101 and 20260201 and ISO keys 2026W01 and 2026W05 each produced one investigation. Monthly keys 202601 and 202602 use application.file. Hash the office, cadence, UTC key and event type in that order. The initial message enters at depth zero from EXECUTIVE. Enabled subscriptions, queue and office limits, interdepartmental permission and UTC waits determine dispatch. Initial ID hashes case and initial, successors hash parent, recipient and type. Each audit ID is processed once. Hash with report for the approved projection and outbox key. Stub issue numbers group 20/20 acknowledged reports into six cases. The Daily Bureaucrat groups those 20 released rows into six UTC dates, retaining individual items.
+
+Strip terminal period tokens from titles and replace GOV references and ISO dates in bodies, retaining all amounts. Six title shapes and ten body shapes among 20 rows, hence 14 and 10 repeat occurrences respectively. DIA alone has one title shape and two bodies in four rows. Applications have five titles and eight bodies in 16. See the [template choices, exact reports and synthetic receipt map](revision-7.G1-trace.md).
+
+## G1b · mandate review before implementation
+
+BPA currently requests paperwork and refers responsibility. That mandate cannot imply delivery. Limit the new authority to correcting the spelling of the issuing office on its own fictional P-17 against its confirmed master, using one existing clerical slot. No jurisdiction over a national register. Only MFA can allocate separate pilot funds. No automatic deadline change. Use an isolated compiled permit-v1 registration, never canonical intake. V1 documents retain original and corrected copies, evidence cites the source decision, findings track scope and incremental spending and funding decisions carry actual allocations. No schema, writer, archive format, public contract or production authority change. Retain the matching registration to reload private snapshots.
+
+## G1b · three ledgers
+
+The [CLI example](../government-operations.md#one-missing-letter) uses GovernmentCatalog.LoadPermitV1 before private intake. Each reviewed input gets its own P17-V1 case key. No case is shared between runs. The same missing letter, owner, master, UTC start and deadline apply to all. MSC uses the existing registry emblem. OperationRegistry receives the compiled extensions only for this registration. The two forks use the register request and confirmed record count with available staff days. Every alternative shares its primary route's recipient and next-day rule. The catalog checks subscription uniqueness and target membership. The review validates the actual branch from the registered inputs, not from caller-provided explanations.
+
+All three begin on January 1, 2026 at 00:00 UTC. Each row lists consecutive daily events, one decision and one private narrative per event. Inspection stores the defective form and confirmed master. Correction appends the changed form. Verification checks the second form against the master before closing. Original deadline January 1, 2027 throughout.
+
+| Input | Ordered ledger after inspection | Scope, finance and eligibility | Windows stdout SHA-256, two matching runs |
+|---|---|---|---|
+| brief | MSC defend, BPA correct, BPA verify | Revision 1, no funding, solved Jan 4 | 5fe683dd0cbdd30c3a43c25c1490f55dbc5c47d749771c69819fb7c5ae7dc27c |
+| register | MSC propose, BPA reject, BPA correct, BPA verify | One record. Ten days requested. No mandate. Revision 1, zero pilot spend, correction eligible Jan 4, solved Jan 5 | 2779993bf9f0340e2320776ad05aaf8bf06bb9fc512e23d10069c382574160c3 |
+| recurring | MSC propose, BPA narrow, MFA allocate, BPA accept, BPA review, BPA correct, BPA verify | Three records. Revision 1 through allocation. Revision 2 Jan 5, two staff days allocated and zero spent. Jan 6 owner review consumes two. Unsolved through Jan 7, verified Jan 8 | b4019beb3dbc1aa21ae02c7667ab498abdef1e2e369c70aa1d096296c77e81c4 |
+
+The proposal key binds case, normalized addition and material record references. Findings and the event chain preserve sponsor, recipient, disposition and reasons. FundingDecision records staff days independently of original case money. The private narrative changes with each decision. No new public stories or publication receipts. No delay evidence, DEA extension, MOT celebration or recurring scheduler. Fixed examples only. No arbitrary proposal input, new simulation action, automatic registration or production activation.
+
+## Verification · December 27–28, 2026
+
+W c436a70, C 1c27df5, E 1d089f5. Initial W tracker status had a line-ending notice with empty diff. C and E clean throughout. Only W changed. .NET SDK 10.0.404, Python 3.13.4, Node 22.18.0, Edge 159.0.4402.78, Windows x64. From W, use the retained expanded 6.24 fixture for WORLDGOV_TEST_CONTENT_624 (46/46 SHA-256 matches against scripts/candidate624/pack.json), E research/council-1.0.0.json for WORLDGOV_TEST_RESEARCH and E Git root for WORLDGOV_TEST_RESEARCH_GIT.
+
+~~~text
+dotnet test tests/World.GOV.Tests -c Release --no-restore -m:1 --filter FullyQualifiedName~LegacyPeriodTrace
+dotnet build World.GOV.sln -c Release -m:1
+dotnet test World.GOV.sln -c Release --no-build -m:1 --logger "console;verbosity=normal"
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- validate
+python -B -m unittest discover -s scripts
+dotnet src/World.GOV.Cli/bin/Release/net10.0/World.GOV.Cli.dll government permit-v1 INPUT --dry-run
+~~~
+
+* **G1a** passed. The pre-change trace succeeded before adding the registration. LegacyPeriodTrace now compares the LF-normalized decision, narrative, template and receipt JSON to b124f562d065e1b24a9b75a66d5432f479ef76806cff1cd053914bedacddf0c8. MonthlyOverflowExpiresAcrossBoundary confirms the lost January opportunity. Leave rollover policy to G3.
+* **G1b** passed locally. Each INPUT above exited 0 twice. Missing dry-run, a state argument and unknown input each exited 1. PermitEvidenceAndDeliverySurviveRestart compares all 17 prefixes from fresh storage against reruns, tests same-day waits, stale writes and rollback refusal, then compares restored v2 partitions and full records after canonical key ordering. See [tests](../../tests/World.GOV.Tests/PermitTests.cs).
+* **Control**. Used the [7.0 recovery inputs](revision-7.0-implementation.md#recovery). The retained original reference build 3d4f78c2…ecec and restored mixed input tree matched identity c9136f4c…4b31 and replayed every action of 11884cb0…458e in a fresh Environment. Full snapshot 418c7ce5…b848 drained at 12. The retained 7.0 Control.dll with W inputs, receipt engine and f86ba1f1…f287 matched the complete snapshot with GOV-EXP-OriginalOverrunDisclosure at step 9. These are original installations. No new SDK pin. Rehashed the Service Gap envelope 81837c53…9f32 and record 434b2246…8119. First/4311 shows DOJ, DEA, DOJ, BPA, DOJ with the extension caused by the first decision, initial spending 13,500 against 6,000 approved, three pending, zero solved or untouched at step limit. Council records 5648a6cf…2ae4 and d18114a2…6eb4, preview 1472d267…e785 and evidence dbc29e8a…ae8e retain their digests. Inspection only for those studies. Prior exact execution remains 7.0 evidence.
+* **Recovery**. In a separate source copy with matching C# bytes, SOURCE_DATE_EPOCH=1767225600 and scripts/Test-GovernmentRelease.ps1 -SkipTests exited 0. Full suite run separately. Two identical initializations at revision 1. Synthetic state b13dfb6f…3b7b and fresh restore 373daf69…16eb differ only by archive ordering of processed IDs, audit, reports and outbox. Compared every member. Five cases and five reports verified against the trimmed Pages export. Optional wasm-tools optimization unavailable.
+* **X4**. No public UI changed. With WORLDGOV_BROWSER_CANONICAL_PAGES=1 and WORLDGOV_BROWSER_PRESS=1, node scripts/Test-InstitutionalPortal.mjs .artifacts/release-rehearsal/web/wwwroot EDGE exited 0. English and Danish press and Gazette rows, keyboard, focus, 15 viewports each including 320 px, partial fallback, legacy registry and error handling passed. No new browser surface, manual accessibility study or reduced-motion claim.
+* **X5**. No integration, selection or public export contract change. No four-way re-export or withdrawal exercise required. No hosted checks, production state, independent reproduction or publication authorization.
+
+### Failed attempts and resolution
+
+The sandbox could not start the WebAssembly task host and denied two temporary link fixtures. Local execution outside the sandbox passed both build and script checks. A targeted trial failed three archive round trips because processed IDs are sorted by archive v2. Check exact set membership, chronological audit and causation independently. The fourth failure came from reusing one HTTP budget for 16 simulated publication days. Restored a fresh stub client per day with unchanged request ceilings. An interim suite held DLLs during a rebuild and its result was unavailable after interruption. A fresh serial build and new full run supersede that attempt. No changes to historical hashes, archive order or limits.
+
+### Reproduction and limits
+
+* **X2**. Compare the next eligible message as well as the case, decisions, reports and processed set. The private state store rejects shorter ledgers even with a current revision. On interruption retain the prior valid snapshot, reopen with the same request and registration, advance at the pending UTC instant and save by expected revision. Recover previous archives to a fresh destination. Never downgrade these private cases into the seven-office reader. Existing tests cover interrupted writes, stale leases, invalid versions and schema closure. The claim is deterministic consistency within the approved fixture, not authentication of arbitrary externally supplied research.
+* **X3**. The private CLI has no network, credentials, worker, remote state argument or callbacks. One case, at most eight daily operations, one pending message and no outbox. Largest observed CLI response 20,010 bytes. Ambient network denial was not attested in the external build, link and browser checks. Lab network, job quotas and Workbench are unchanged. No new E workload or model training. Preserve the [7.0 limits](revision-7.G1-handoff.md) and inherited human and hosted obligations.
+* **Control commands**. In the retained offline reference installation, the local recovery helper used the recorded LAB_BUILD, LAB_ROOT and LAB_IDENTITY and called Environment.replay(4202, 64, snapshot["Actions"]) after checking the artifact and identity digests. Separately ran `dotnet tests/bin/Release/net10.0/Control.dll ENGINE ENGINE_SOURCE_SHA256 ARTIFACT_PATH` from the retained fresh installation with the corresponding 7.0 receipt and trial. Neither check rebuilt or replaced the original installation.

@@ -2,6 +2,22 @@
 
 You can run the simulation locally without credentials. On GitHub, repository variables control whether the scheduled workflow runs and whether it reads public activity, publishes issues or updates Pages. Repository permissions and contributor rights follow the project's regular rules. [First deployment](government-release.md) · [Production status](stabilization.md) · [Governance](../GOVERNANCE.md)
 
+## One missing letter
+
+Run the private, fictional P-17 review from the solution root with .NET 10. Each command prints the complete ledger and takes no state path.
+
+~~~text
+dotnet run --project src/World.GOV.Cli -c Release -- government permit-v1 brief --dry-run
+dotnet run --project src/World.GOV.Cli -c Release -- government permit-v1 register --dry-run
+dotnet run --project src/World.GOV.Cli -c Release -- government permit-v1 recurring --dry-run
+~~~
+
+Read `review.audit` in order. All three applications ask BPA to restore the missing “a” in “Procedurl”. In `brief`, the Ministry of Scope Creep (MSC) defends the original request. In `register`, MSC proposes a national terminology register. BPA rejects it and retains authority over its own form. In `recurring`, three confirmed defects qualify for a smaller pilot. Look for the MFA allocation, the BPA acceptance and the next day's review. The pilot has been approved. The typo remains in service.
+
+Compare `review.cases[0].documents` with the master recorded in `evidence`. Only verification changes `problemSolved`. Staff days in the funding record and spending in the findings belong to the pilot. The one ordinary correction requires no additional funding. Every new step uses the next UTC day from 1 January 2026. A run ends within eight decisions.
+
+This separate registration leaves the seven scheduled offices unchanged. Reports stay private, the outbox stays empty and the CLI writes no snapshot. For a step-by-step .NET example see [PermitTests](../tests/World.GOV.Tests/PermitTests.cs) and the [verification report](specifications/revision-7.G1-implementation.md).
+
 ## Local demonstration
 
 For private .NET episodes with discovery, one operation per step and deterministic replay, use the [simulation environment](simulation-environment.md). It starts empty and has no state file.
