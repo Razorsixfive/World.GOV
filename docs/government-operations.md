@@ -2,6 +2,22 @@
 
 You can run the simulation locally without credentials. On GitHub, repository variables control whether the scheduled workflow runs and whether it reads public activity, publishes issues or updates Pages. Repository permissions and contributor rights follow the project's regular rules. [First deployment](government-release.md) · [Production status](stabilization.md) · [Governance](../GOVERNANCE.md)
 
+## Compare 98 fictional days
+
+From the World.GOV root, run one pair at a time. Redirect stdout to a fresh private file outside any web root. The optional Python step prints the paired counts, denominators, rate differences and failed gates. It only reads the local file.
+
+~~~text
+dotnet build World.GOV.sln -c Release
+dotnet run --project src/World.GOV.Cli -c Release --no-build -- government schedule-v1 expanded 101 --dry-run > ../my-schedule-pair.json
+python -B scripts/g3_metrics.py ../my-schedule-pair.json
+~~~
+
+Choose `original` for seven agencies or `expanded` for eleven. Seed 17 is calibration. Seeds 101, 202 and 303 shift when counter discrepancies arrive. The returned array contains legacy then contextual results. Each starts empty on January 1, 2026. A delayed check retains its first due day and case key. Look at day 31, then day 32 under pressure. The contextual desk may simply file a receipt when nothing changed.
+
+Each journal contains private diagnostics and synthetic outbox entries. Keep it separate from portal data and all government state files. This command accepts no state path, never publishes, and writes no checkpoint. It checks the day 31 restart, final action replay and archive round trip internally. A refusal leaves no authorized continuation. Preserve the failed inputs and investigate the version, registration and limits before rerunning in fresh storage. The existing scheduled workflow stays on its original registration and can still miss a key if a saturated period ends before retry.
+
+See the [comparison ledger](specifications/revision-7.G3-ledger.md), [parallel editions](specifications/revision-7.G3-weeks.md) and [recovery design](architecture/ADR-059-schedule-rehearsal.md).
+
 ## One missing letter
 
 Run the private, fictional P-17 review from the solution root with .NET 10. Each command prints the complete ledger and takes no state path.

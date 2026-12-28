@@ -1,0 +1,9 @@
+# ADR 059 · Local schedule journal
+
+28 December 2026 · Accepted for synthetic rehearsal only
+
+The v1 state and v2 archive cannot express unadmitted obligations or choice provenance. Preserve them unchanged. Use an isolated schedule-v1 envelope with a closed 98-day UTC calendar, registered inputs, deterministic due ledger, daily choices, state and outbox together. Require a trusted checkpoint digest, canonical serialization, exclusive revision check, flushed replacement and replay from the empty origin. Recover forward from an intact copy. Never attach this envelope to the canonical branch or open a production snapshot in the new writer. No in-place migration. Legacy readers keep their own files.
+
+Select the roster before validation. Only new authored fictional intakes carry demonstration approval for the local projection. No imported G1 or G2 decisions, approval, public dataset, observation, network, publisher or remote command. Use the same engine, subscription checks, operations, approved projections and archive validation. Keep pending routes under the selected registration. On refusal stop and retain the prior checkpoint. Compare shadows, drain before retirement and return future periods to the old profile at a UTC boundary only under separate operational review. The original workflow retains its known current-period limitation until separately authorized migration.
+
+The pinned Environment dispatches recipients only. Contextual operations remain inspect-only. No change to ADR 045 discovery or Labs rights. [Frozen protocol](../specifications/revision-7.G3-protocol.md) SHA-256 957d1cb306e08a193ca27318db149ce5c6920009c2081d8f9e7f903fbf15fb6d and [metrics](../../scripts/g3_metrics.py) 199d72d89198c3062a0cf60e4ce19b436e526d0f2d06f16ab27bee6df96173c2, UTF-8 with LF between lines and one final CRLF. Normalize line endings this way before checking a different checkout.

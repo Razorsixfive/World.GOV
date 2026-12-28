@@ -114,18 +114,24 @@ else
                     <summary>@T("Reports") · @issue.Count()</summary>
                     @foreach (var item in issue)
                     {
-                        <div class="government-row" data-report="@item.Id">
-                            <time>@item.At.UtcDateTime.ToString("HH:mm:ss")</time>
-                            <div>
-                                <strong>@T(item.Section)</strong> · <a href="@($"government/agencies/{item.Agency}")">@item.Agency</a>
-                                <p><a href="@($"government/reports/{item.Id}")" lang="en">@item.Title</a></p>
-                                @if (item.Operation is not null)
-                                {
-                                    <p><code>@item.Operation</code> · @T(item.PreviousStatus ?? "") → @T(item.Status ?? "")</p>
-                                }
-                                <a href="@($"government/trace/{item.CaseId}")">@T("Case trace") · @item.CaseId</a>
-                            </div>
-                        </div>
+                        @if (Desk == "press" && item.Operation == "review.receipt")
+                        {
+                            var group = issue.Where(r => r.Operation == item.Operation && r.Agency == item.Agency).ToArray();
+                            @if (item == group[0])
+                            {
+                                <details class="press-group">
+                                    <summary>@item.Agency · @T("Routine checks without a new discrepancy") · @group.Length</summary>
+                                    @foreach (var receipt in group)
+                                    {
+                                        @Receipt(receipt)
+                                    }
+                                </details>
+                            }
+                        }
+                        else
+                        {
+                            @Receipt(item)
+                        }
                     }
                     </details>
                 </article>
@@ -140,6 +146,51 @@ else
     }
 }
 @code {
+    private RenderFragment Receipt(PublicReportIndex item) => @<div class="government-row" data-report="@item.Id">
+        <time>@item.At.UtcDateTime.ToString("HH:mm:ss")</time>
+        <div>
+            <strong>@T(item.Section)</strong> · <a href="@($"government/agencies/{item.Agency}")">@item.Agency</a>
+            <p><a href="@($"government/reports/{item.Id}")" lang="en">@item.Title</a></p>
+            @if (item.Operation is not null)
+            {
+                <p><code>@item.Operation</code> · @T(item.PreviousStatus ?? "") → @T(item.Status ?? "")</p>
+            }
+            @if (Reason(item.Operation) is { } reason)
+            {
+                <p class="press-reason"><strong>@T("Why now?")</strong> @T(reason)</p>
+            }
+            @if (Earlier(item) is { } prior)
+            {
+                <p><a class="press-earlier" href="@($"government/reports/{prior.Id}")">@T("Earlier decision in this case") · @prior.At.UtcDateTime.ToString("yyyy-MM-dd") · @prior.Agency</a></p>
+            }
+            <a href="@($"government/trace/{item.CaseId}")">@T("Case trace") · @item.CaseId</a>
+        </div>
+    </div>;
+
+    private PublicReportIndex? Earlier(PublicReportIndex item) => item.Operation is null ? null :
+        Rows.FirstOrDefault(r => r.CaseId == item.CaseId && r.At < item.At && r.Operation is not null &&
+            (item.Operation != "law.revise" || r.Operation == "law.freeze"));
+
+    private static string? Reason(string? operation) => operation switch
+    {
+        "review.receipt" => "The check was due. No new discrepancy was recorded.",
+        "review.compare" => "The duty desk checked the earlier return. No new discrepancy emerged.",
+        "review.tally" => "The totals disagreed. A second count confirmed the difference.",
+        "review.investigate" => "A missing entry prompted an inquiry.",
+        "law.revise" => "The bulletin changed. The permit and the moratorium remain on record.",
+        "case.reopen" => "An earlier closure has been challenged. The original problem is back for review.",
+        "application.return" => "The return measures reporting. Check the case trace for actual access to the counter.",
+        "scope.accept" => "The pilot has funding. The typo remains in service.",
+        "permit.correct" => "The office name was corrected. Verification is still due.",
+        "permit.verify" => "The corrected permit matches the master record.",
+        "access.retire" => "The repair passed its test. Renewal was cancelled.",
+        "access.renew" => "The repair failed its test. The desk gets one more day.",
+        "channel.launch" => "Online intake opened. Completion remains unverified.",
+        "channel.verify" => "A matching receipt confirms completion without a visit.",
+        "funding.reject" => "Funding was refused. The request remains unfunded.",
+        _ => null
+    };
+
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     [SupplyParameterFromQuery(Name = "batch")] public string? Batch { get; set; }
     private string T(string key) => Data.Translate(key, SelectedLocale);
@@ -152,6 +203,9 @@ else
     private static readonly string[] Sections = ["Announcements", "Legislative developments", "Administrative changes", "Official corrections", "Reports"];
     private static string Headline(PublicReportIndex report) => report.Operation switch
     {
+        "review.receipt" => "Routine checks without a new discrepancy",
+        "review.compare" => "Earlier count checked",
+        "review.investigate" or "review.tally" => "Counter totals disagree",
         "success.announce" => "Success declared. The underlying problem declines to comment.",
         "investigation.open" => "Inquiry opens. The search for paperwork begins.",
         "committee.establish" => "New committee takes its seat at the meeting table.",

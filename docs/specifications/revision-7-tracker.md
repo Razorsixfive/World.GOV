@@ -2,16 +2,16 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-**No active phase. Next eligible [7.G3](revision-7.G3-handoff.md), awaiting IMPLEMENT.** Latest [7.G2 verification](revision-7.G2-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
+**No active phase. Next eligible [7.2](revision-7.2-handoff.md).** Latest [7.1 verification](revision-7.1-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
 | [7.0](revision-7.0-prompt.md) | R0a–b | W + E | SimulationEnvironmentTests, test_lab, test_dispatch, test_workbench | [CPU profile and decision](revision-7.0-implementation.md) | Recovered originals, action 1 on first/4311 | Locally verified |
 | [7.G1](revision-7.G1-prompt.md) | G1a–b | W | GovernmentEngineTests, InstitutionalReviewTests, GovernmentPressTests | [Traces and three ledgers](revision-7.G1-implementation.md) | Private P-17 authority, unchanged v1 records | Locally verified |
 | [7.G2](revision-7.G2-prompt.md) | G2a–b | W | SimulationEnvironmentTests, GovernmentPolicyTests, GovernmentPublicationTests, portal | [Roster and disablement matrix](revision-7.G2-implementation.md) | Registry, clock and broadcast. Drain committed work | Locally verified |
-| [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | Frozen comparisons and two weeks | Calibrate memory, gates, seeds and policy version before tuning | Eligible |
-| [7.1](revision-7.1-prompt.md) | R1a–b | E | test_dispatch, test_lab, test_workbench, browser | Fork controls and replay pairs | Confirm parent eligibility and child encoding | Waiting |
-| [7.2](revision-7.2-prompt.md) | R2a–b | E | test_workbench, browser | Timeline fixtures | Confirm frame coverage and monotonic predicates | Waiting |
+| [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | [Six comparisons](revision-7.G3-ledger.md) and [two weeks](revision-7.G3-weeks.md) | Private schedule-v1, contextual-v1, inspect-only internal choices | Locally verified |
+| [7.1](revision-7.1-prompt.md) | R1a–b | E | test_dispatch, test_lab, test_forks, test_workbench, browser | [Fork controls and replay pairs](revision-7.1-implementation.md) | Verified held-out first only, private first-fork-v1 | Locally verified |
+| [7.2](revision-7.2-prompt.md) | R2a–b | E | test_workbench, browser | [Handoff](revision-7.2-handoff.md) and expected timeline fixtures | Confirm frame coverage and monotonic predicates | Eligible |
 | [7.3](revision-7.3-prompt.md) | R3a–b | E | test_dispatch, test_council, test_workbench, browser | Effective grid and cancellation ledger | Freeze factors, quotas and independent units | Waiting |
 | [7.4](revision-7.4-prompt.md) | R4a–b | E | test_dispatch, test_council, test_workbench, browser | Takeover and refusal traces | Choose expiry and RNG consumption rules | Waiting |
 | [7.5](revision-7.5-prompt.md) | R5a–b | W + E | ResearchInventoryTests, ResearchTests, test_research, both browsers | Import and withdrawal journey | Decide recipe eligibility and need for public ADR | Waiting |
@@ -50,3 +50,21 @@ Activated with G2a–b and X1–X5 outstanding after verified 7.G1. [Report, mat
 G2a passed on ten private service-v1 trials with 36 decisions, two verified applicant receipts and no public approvals. G2b passed independent MAS, MPTS and MDT pauses, restart, restoration, cancellation and single consumption. The seven-office control and G1 ledgers remain available. Only W changed.
 
 X1–X4 passed applicable local gates. Clean Release, 542 application, 17 analyzer and 35 script tests, authored validation, both committed sibling inventories, original replay, local release rehearsal and trimmed bilingual Edge checks passed. Retain the report's failed attempts, including the initial preview directory move failure. X5 had no changed ecosystem integration. No production or hosted verification, admission, independent reproduction or G3 implementation. Carry rollover, human review and earlier obligations forward.
+
+## 28 December 2026 · 7.G3 locally verified
+
+Activated with G3a–c and X1–X5 outstanding after verified 7.G2. [Report, failures and recovery](revision-7.G3-implementation.md) · [ADR 059](../architecture/ADR-059-schedule-rehearsal.md) · [7.1 handoff](revision-7.1-handoff.md).
+
+G3a passed six 98-day matched pairs across two rosters. Fewer repeated optional decisions and stories, unchanged required throughput and service within roster. G3b passed recorded choice replay, disabled owners, rollover, recovery, saturation and rollback. G3c passed localized press and receipt checks. The pinned Labs recipient action cannot express internal choices. Use the separate first/4311 example.
+
+W only. X1–X4 passed locally, 547 application, 17 analyzer and 35 script tests plus authored validation, direct controls, synthetic release and bilingual Edge. X5 had no changed ecosystem integration. Retain calibration headline failure, corrected quiet-day assertion, callback capacity fix, separate before/after hashes and sandbox failures in the report. Original workflow retains the legacy rollover limitation. No production migration, hosted verification, admission, independent reproduction, reader panel or fork work.
+
+## 28 December 2026 · 7.2 blocked before activation
+
+[Prerequisite inspection](revision-7.2-implementation.md) found no 7.1 local exit or outgoing handoff. R1a–b remain unverified. R2a–b and X1–X5 remain outstanding for 7.2. No active phase. Follow the [7.1 handoff](revision-7.1-handoff.md) under a separate IMPLEMENT 7.1 instruction, then recheck eligibility before starting 7.2.
+
+## 28 December 2026 · 7.1 locally verified
+
+Activated after G3 with R1a–b and X1–X5 outstanding. [Report, failures, recovery and evidence](revision-7.1-implementation.md) · [7.2 handoff](revision-7.2-handoff.md). This exit resolves the earlier prerequisite block.
+
+E added private first-fork-v1, admission and comparison. R1a passed four first/4311 pairs, fresh execution and policy-free replay, unchanged parent and restored-copy replay. R1b passed refusal, active-session isolation and short-path tests. X1–X4 passed locally with 36 E tests, direct closure control, Edge and W validation. X5 had no integration change. C unchanged. Human review, hosted checks, rights and independent reproduction remain separate. No 7.2 work started.

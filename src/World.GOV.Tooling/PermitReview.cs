@@ -44,6 +44,9 @@ public sealed class PermitReview
         _seed = new("P17-V1-" + request.ToUpperInvariant(), "One missing letter", Need, "BPA", "permit.inspect");
     }
 
+    internal ScenarioCase ScheduledSeed => _seed with { Id = "G3-" + _seed.Id };
+    internal OperationOutcome ScheduledOutcome(string operation, OperationContext context) => Apply(operation, context, true);
+
     private sealed class Operation(PermitReview review, string id) : IAdministrativeOperation
     {
         public string Id => id;
@@ -79,9 +82,9 @@ public sealed class PermitReview
             Mandate = "Defend the brief or refer one related addition to the service owner.", Emblem = "registry"
         };
 
-    internal void Register(GovernmentCatalog catalog)
+    internal void Register(GovernmentCatalog catalog, bool includeMinistry = true)
     {
-        catalog.Agencies.Add(Ministry);
+        if (includeMinistry) catalog.Agencies.Add(Ministry);
         foreach (var office in Routes.Values.Select(s => s.Owner).Distinct())
         {
             var index = catalog.Agencies.FindIndex(a => a.Id == office);
@@ -129,12 +132,12 @@ public sealed class PermitReview
         if (!condition) throw new InvalidOperationException("Invalid permit-v1 registration, evidence or transition.");
     }
 
-    private OperationOutcome Apply(string operation, OperationContext context)
+    private OperationOutcome Apply(string operation, OperationContext context, bool scheduled = false)
     {
         var item = context.Case;
         var e = context.Event;
         var history = context.History;
-        Require(item.Id == _seed.Id && item.OriginalProblem == Need && !item.ProblemSolved &&
+        Require(item.Id == (scheduled ? ScheduledSeed.Id : _seed.Id) && item.OriginalProblem == Need && !item.ProblemSolved &&
             history.Count < MaximumSteps && e.Recipient == Routes[operation].Owner && e.Type == operation);
         var key = GovernmentEngine.StableId(e.Id, operation);
         var recurring = _records.Length > 1;

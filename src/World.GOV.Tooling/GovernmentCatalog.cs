@@ -14,6 +14,21 @@ public sealed class GovernmentCatalog
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
+    internal static GovernmentCatalog ScheduleCatalog(string root, ScheduleSession session)
+    {
+        var catalog = Load(root);
+        catalog.ThrowIfInvalid();
+        catalog.Configuration = catalog.Configuration with
+        {
+            Enabled = false, ScheduledOperations = false, GitHubWrites = false,
+            WebsitePublication = false, RepositoryObservations = false
+        };
+        session.Register(catalog);
+        catalog.Validate(ContentCatalog.Load(root), session.Operations);
+        catalog.ThrowIfInvalid();
+        return catalog;
+    }
+
     internal PermitReview? Permit { get; private set; }
 
     internal ServiceReview? Service { get; private set; }

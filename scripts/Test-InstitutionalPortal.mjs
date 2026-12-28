@@ -171,6 +171,21 @@ const server = http.createServer(async (request, response) => {
     }
     if (asset === "data/government/reports/pages/000001.json" && fixtureMode.startsWith("press-")) {
         const rows = json("government/reports/pages/000001.json");
+        if (fixtureMode === "press-schedule") {
+            // In-memory presentation fixture. Never rewrite a publication or sign a synthetic report.
+            const ids = rows.map(r => r.id).sort();
+            const operations = ["review.receipt", "review.receipt", "law.revise", "permit.verify", "law.freeze"];
+            for (const [i, row] of rows.entries()) {
+                row.id = ids[i];
+                row.agency = i < 2 ? "DIA" : i === 3 ? "BPA" : "MOT";
+                row.operation = operations[i];
+                row.previousStatus = i < 2 ? "Registered" : "Under Review";
+                row.status = i < 2 || i === 3 ? "Closed" : "Administratively Resolved";
+                row.title = "Fictional review " + (i + 1);
+                row.at = i === 4 ? "2026-01-30T00:00:00Z" : "2026-02-01T00:00:00Z";
+            }
+            rows[4].caseId = rows[2].caseId;
+        }
         if (fixtureMode === "press-duplicate") rows[1] = rows[0];
         if (fixtureMode === "press-large") rows[0].title = "x".repeat(524288);
         if (fixtureMode === "press-legacy") {
@@ -1190,6 +1205,31 @@ async function check() {
                 await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
                 console.log({ office, locale, count, offline: true, reduced: true });
             }
+        }
+        await command("Emulation.setEmulatedMedia", { features: [] });
+        fixtureMode = "press-schedule";
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+        for (const locale of ["en-US", "da-DK"]) {
+            await go("government/press?batch=1");
+            await field("#site-language", locale);
+            await waitFor('document.querySelector(".press-group summary")');
+            await open(".edition summary");
+            await evaluate('document.querySelector(".press-group summary").focus()');
+            assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+            await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            await enter();
+            await waitFor('document.querySelector(".press-group[open]")');
+            assert.equal(await evaluate('document.querySelectorAll(".press-group a[href*=reports]").length'), 2);
+            assert.equal(await evaluate('document.querySelector(".press-reason strong").innerText'), locale === "da-DK" ? "Hvorfor nu?" : "Why now?");
+            assert.equal(await evaluate('document.querySelector(".press-earlier").getAttribute("href")'),
+                "government/reports/" + json("government/reports/pages/000001.json").map(r => r.id).sort()[4]);
+            assert.ok(await evaluate('document.querySelector(".press-group summary").innerText.endsWith("2")'));
+            await layout();
+            await dimensions(320, 844);
+            await screenshot("schedule-" + locale);
+            await dimensions(1440, 900);
+            await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            console.log({ locale, schedule: true, offline: true, widths: widths.length + 2 });
         }
         await command("Emulation.setEmulatedMedia", { features: [] });
         for (const mode of ["press-duplicate", "press-large", "operations-stale"]) {

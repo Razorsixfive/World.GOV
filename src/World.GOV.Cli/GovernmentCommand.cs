@@ -9,6 +9,14 @@ internal static class GovernmentCommand
 {
     public static int Run(ContentCatalog content, string[] args)
     {
+        if (args.ElementAtOrDefault(1) == "schedule-v1")
+        {
+            if (args.Length != 5 || args[2] is not ("original" or "expanded") ||
+                !int.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out int seed) || args[4] != "--dry-run")
+                throw new ArgumentException("Use schedule-v1 original|expanded SEED --dry-run.");
+            Print(ScheduleRehearsal.Compare(content.RepositoryRoot, args[2] == "expanded", seed));
+            return 0;
+        }
         if (args.ElementAtOrDefault(1) == "service-v1")
         {
             if (args.Length is not (4 or 6) || args[^1] != "--dry-run" || args.Length == 6 && args[3] != "--pause")

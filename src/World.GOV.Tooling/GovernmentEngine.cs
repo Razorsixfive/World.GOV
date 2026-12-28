@@ -26,8 +26,11 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         return Run(input, null, at, true, null, cancellationToken, seed);
     }
 
+    internal GovernmentRun Tick(GovernmentState input, DateTimeOffset at, ScheduleSession session, CancellationToken token) =>
+        Run(input, null, at, true, null, token, null, session);
+
     private GovernmentRun Run(GovernmentState input, string? scenarioId, DateTimeOffset at,
-        bool demonstration, string? agencyFilter, CancellationToken cancellationToken, ScenarioCase? privateReview)
+        bool demonstration, string? agencyFilter, CancellationToken cancellationToken, ScenarioCase? privateReview, ScheduleSession? schedule = null)
     {
         catalog.ThrowIfInvalid();
         if ((catalog.Permit is not null || catalog.Service is not null) && (scenarioId is not null || !demonstration))
@@ -38,13 +41,13 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         var config = catalog.Configuration;
         if (!config.Enabled && !demonstration) return new(state, 0, "Disabled");
         if (agencyFilter is not null && !catalog.Agencies.Any(x => x.Id == agencyFilter)) throw new ArgumentException("Unknown agency filter.");
-        var limits = config.Limits;
+        var limits = schedule?.Limits ?? config.Limits;
         var constitutional = catalog.ConstitutionalScenarios.SingleOrDefault(x => x.Id == scenarioId);
         if (constitutional is not null && (!demonstration || state.CanonicalRepository is not null))
             throw new InvalidOperationException("Constitutional simulations require explicit local demonstration state.");
-        if (scenarioId is not null || privateReview is not null)
+        if (scenarioId is not null || privateReview is not null || schedule is not null)
         {
-            IReadOnlyList<ScenarioCase> seeds = privateReview is not null ? [privateReview] : constitutional is null
+            IReadOnlyList<ScenarioCase> seeds = schedule is not null ? schedule.Intake : privateReview is not null ? [privateReview] : constitutional is null
                 ? (catalog.Scenarios.SingleOrDefault(x => x.Id == scenarioId) ?? throw new ArgumentException($"Unknown scenario: {scenarioId}")).Cases
                 : [new(constitutional.CaseId, constitutional.Title, "Review the fictional constitutional transition.",
                     ConstitutionalRuntime.Agency, ConstitutionalRuntime.Operation, ConstitutionalRuntime.Origin)
@@ -70,6 +73,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             }
         }
         state = GovernmentCaseReferences.Assign(state);
+        schedule?.Order(state.Pending);
         var processed = state.ProcessedEvents.ToHashSet(StringComparer.Ordinal);
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var clock = Stopwatch.StartNew();
@@ -84,7 +88,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.Pending.RemoveAt(0);
             if (processed.Contains(message.Id)) continue;
             // A renewal may never overtake a deferred repair test.
-            if (catalog.Service is not null && deferred.Count != 0)
+            if (catalog.Service is not null && deferred.Count != 0 || schedule?.Blocked(message, deferred, state.Pending.Count) == true)
             {
                 deferred.Add(message);
                 continue;
@@ -100,6 +104,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 continue;
             }
             var route = agency.Subscriptions.Single(x => x.EventType == message.Type);
+            if (schedule is not null) route = schedule.Resolve(state, message, route);
             var index = state.Cases.FindIndex(x => x.Id == message.CaseId);
             var original = state.Cases[index];
             var context = new OperationContext(original, message);
@@ -111,7 +116,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     JsonSerializer.SerializeToUtf8Bytes(transition, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions);
                 context = context with { ConstitutionalTransition = receipt };
             }
-            if (catalog.Permit is not null || InstitutionalOperations.Handles(route.Operation))
+            if (catalog.Permit is not null || schedule?.Permit(message) == true || InstitutionalOperations.Handles(route.Operation))
             {
                 context = context with
                 {
@@ -153,7 +158,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies)
             { Finding = outcome.Finding, ConstitutionalTransition = outcome.ConstitutionalTransition });
             var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
-                $"{agency.Id} — {original.Title}", GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
+                GovernmentNarrative.Headline(agency.Id, original.Title, route.Operation),
+                GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
                 outcome.Case.Classification, original.Origin, original.ApprovedForPublicRelease);
             state.Reports.Add(report);
             if (report.ApprovedForPublicRelease)
@@ -163,13 +169,14 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.ProcessedEvents.Add(message.Id);
             counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
             completed++;
-            if (catalog.Service is { } service)
+            schedule?.Record(agency, state.Audit[^1], report);
+            if ((catalog.Service ?? schedule?.Service(message)) is { } service)
             {
                 service.Schedule(state, message);
                 continue;
             }
             var nextAgency = route.NextAgency;
-            var nextEvent = catalog.Permit is null ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
+            var nextEvent = catalog.Permit is null && schedule?.Permit(message) != true ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
             if (localConstitutionalReview && message.Depth + 1 < catalog.ConstitutionalTimelines[original.Id].Count)
             {
                 nextAgency = agency.Id;
@@ -186,6 +193,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     nextAgency, nextAt, message.CaseId, message.CorrelationId, message.Id, message.Depth + 1) { ScheduledForLater = route.NextDay });
             }
         }
+        if (schedule is not null && clock.Elapsed.TotalSeconds >= limits.DurationSeconds)
+            throw new TimeoutException("Schedule tick rolled back.");
         state.Pending.AddRange(deferred);
         var changed = completed > 0 || state.Cases.Count != input.Cases.Count;
         state = state with { LastRunAt = changed ? at : input.LastRunAt };

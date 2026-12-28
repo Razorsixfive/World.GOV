@@ -48,6 +48,10 @@ public sealed class ServiceReview
         }
     }
 
+    internal bool RequiresCallback => _steps.Any(s => s.Operation == "access.open");
+    internal ScenarioCase ScheduledSeed => _seed with { Id = "G3-" + _seed.Id };
+    internal OperationOutcome ScheduledOutcome(string operation, OperationContext context) => Apply(operation, context, true);
+
     private sealed class Operation(ServiceReview review, string type) : IAdministrativeOperation
     {
         public string Id => type;
@@ -56,12 +60,12 @@ public sealed class ServiceReview
 
     internal IEnumerable<IAdministrativeOperation> Operations => Owners.Keys.Select(type => new Operation(this, type));
 
-    private OperationOutcome Apply(string type, OperationContext context)
+    private OperationOutcome Apply(string type, OperationContext context, bool scheduled = false)
     {
         var item = context.Case;
         var e = context.Event;
         var step = _steps.Single(s => s.Operation == type);
-        if (item.Id != _seed.Id || e.Type != type || e.Recipient != step.Office || item.ProblemSolved)
+        if (item.Id != (scheduled ? ScheduledSeed.Id : _seed.Id) || e.Type != type || e.Recipient != step.Office || item.ProblemSolved)
             throw new InvalidOperationException("Invalid service authority.");
         var m = step.Result;
         var key = GovernmentEngine.StableId(e.Id, type);
@@ -89,7 +93,7 @@ public sealed class ServiceReview
         };
         var explanation = step.Actual + " " + step.Official;
         if (m.ReviewDay is int due)
-            explanation += FormattableString.Invariant($" MPTS review due {Start.AddDays(due):yyyy-MM-dd} UTC.");
+            explanation += FormattableString.Invariant($" MPTS review due {item.CreatedAt.AddDays(due):yyyy-MM-dd} UTC.");
         return new(item with { Status = m.Completed ? "Closed" : "Under Review", ProblemSolved = m.Completed },
             explanation, new(step.Actual, step.Official, values, []));
     }
@@ -103,12 +107,12 @@ public sealed class ServiceReview
                 owner, message.At.AddDays(days), message.CaseId, message.CorrelationId, message.Id, message.Depth + 1)
                 { ScheduledForLater = true });
         }
-        var next = _steps.ElementAtOrDefault(state.Audit.Count);
+        var next = _steps.ElementAtOrDefault(state.Audit.Count(a => a.Event.CaseId == message.CaseId));
         if (message.Type == "access.test")
         {
             // The original callback survives a failed test with its ID, cause and due time intact.
             if (next?.Operation == "access.renew") return;
-            state.Pending.Remove(state.Pending.Single(p => p.Type == "access.renew"));
+            state.Pending.Remove(state.Pending.Single(p => p.CaseId == message.CaseId && p.Type == "access.renew"));
         }
         if (next is not null) Queue(next.Operation, 1);
         if (message.Type == "access.open") Queue("access.renew", 2);

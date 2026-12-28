@@ -1,0 +1,20 @@
+# Revision 7.1 · Fork from here
+
+Eligible after the [G3 local exit](revision-7.G3-implementation.md). Start only on a separate IMPLEMENT 7.1 instruction. [Tracker](revision-7-tracker.md) · [Master](revision-7.md) · [Acceptance](revision-7-acceptance.md) · [Baseline](revision-7-baseline.md) · [Prompt](revision-7.1-prompt.md)
+
+## Authority and reusable controls
+
+E owns this phase. Recheck all trees, instructions, [7.0 custody](revision-7.0-implementation.md#recovery), ADRs 045, 049, 051, 052, 055, 057, 058 and [059](../architecture/ADR-059-schedule-rehearsal.md), runbooks and [inherited obligations](revision-6-tracker.md#inherited-obligations). E was 1d089f5, C 1c27df5 and W 909606d with G3 changes. C stays editorial. W supplies the pinned engine. Review binary and SDK inventory separately. Use a private, quiescent, offline installation. Never substitute a current build under an older receipt.
+
+Use the [7.0 reference](revision-7.0-implementation.md), dispatch v2 first/4311, SDK record daac84ce78d980f86e47d9ef632df5cd80fe42dd8b16b33ab0907d6f1a61a37e under its original installation. Action 0 schedules DOJ. Before action 1 the state is f8ad5a62f0cb23f1cc4ad80648099380b6881d3dddce6f5d81aa2a896d70080e and the ordered legal recipients are DEA, DOJ. The first policy chose DEA, then DOJ, BPA, DOJ. Horizon five includes intake. Verify again before trusting. Service Gap here is a separate synthetic example. G3 journals and public government reports have no compatible action or parent rights. Neither council nor the compact public results authorize a fork.
+
+## R1a and R1b
+
+* Review E worldgov_lab/session.py, pins.py and study.py, dispatch_lab/runner.py rollout, audit and policy observations, workbench/studies.py, jobs.py, packs.py and the existing playback UI. Start with test_dispatch, test_lab, test_workbench and browser fixtures. Keep W discovery and SDK versions unchanged where possible.
+* Resolve the immutable parent, registration, study, identity, definition, seeds, trial and exact verification status. Select only a complete held-out first trajectory. Reset a separate environment. Replay actions strictly before k, checking preconditions and observed views. A frame after action i precedes action i+1. Reconstruct the ordered legal set at the pre-state. Revalidate at acceptance. Reject wrong context, stale, illegal, malformed, missing or terminal choices without advancing either active session or parent.
+* Decide separate private child encoding before writing. Retain parent digest, action index, before-state, original and replacement, action source, continuation version, seed and stream status, views, complete trace, costs, stop and remaining horizon. First has no RNG draws. Execute one legal replacement and resume first from fresh views. Budget at most H−k−1 further actions. Never transplant a suffix. Verify action replay independently of chooser regeneration and provenance. Admit child atomically in separate storage only after checks pass.
+* Demonstrate unchanged choice with equal trajectory and distinct provenance, then legal alternative DOJ with independent replay. Preserve parent bytes and inspection. Cover early drain, blocked suffix, truncation and identical outcomes. Record all failures. No learned, human, council, sweep or two-timeline implementation.
+
+## Exit evidence
+
+Repeat X1–X5 as applicable. Preserve archived closures, Service Gap and both council records. Verify exact commands and current fixtures in E CONTRIBUTING and the matrix. Run private unit, direct Control.dll and Workbench browser checks including rejection, cancellation, restart, loopback and storage limits. Retain one serial worker, bounded private history, session CPU and memory restrictions, secret and Origin checks, no public bridge. Keep operator authorization, rights, human accessibility, hosted checks and independent reproduction separate. Update E user docs, the W tracker, acceptance matrix and revision-7.1-implementation.md. Prepare revision-7.2-handoff.md only after verified exit. No hosted workflows, release, actual publication or production access.

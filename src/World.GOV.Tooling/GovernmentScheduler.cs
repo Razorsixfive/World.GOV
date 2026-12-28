@@ -28,7 +28,30 @@ public static class GovernmentScheduler
             community = GovernmentCommunity.Prepare(catalog, state, preview);
             seeds.AddRange(community.Cases);
         }
-        foreach (var item in catalog.Agencies.Where(x => x.Enabled && (agency is null || x.Id == agency)))
+        foreach (var (office, schedule, seed) in Period(catalog, utc, preview, agency))
+            if (office.Enabled) (schedule.Scenario is null ? seeds : institutionalReviews).Add(seed);
+        // Use the same engine and limits, without persisting generated configuration.
+        const string scenarioId = "scheduled-review";
+        if (catalog.Scenarios.Any(x => x.Id == scenarioId)) throw new InvalidOperationException("Reserved scheduler scenario id.");
+        // Legacy retries can recover excess keys only within the period. Schedule-v1 retains them explicitly.
+        var capacity = Math.Max(0, Math.Min(catalog.Configuration.Limits.CasesPerRun, catalog.Configuration.Limits.PendingMessages - state.Pending.Count));
+        var due = seeds.Concat(institutionalReviews).Where(x => state.Cases.All(c => c.Id != x.Id)).Take(capacity).ToArray();
+        catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", due));
+        try
+        {
+            var run = new GovernmentEngine(catalog).Run(state, scenarioId, at, demonstration: preview,
+                agencyFilter: agency, cancellationToken: cancellationToken);
+            if (community is not null) run = run with { State = run.State with { CommunityRegistry = GovernmentCommunity.Complete(community, run.State) } };
+            GovernmentStateStore.Validate(run.State, catalog);
+            return run;
+        }
+        finally { catalog.Scenarios.RemoveAll(x => x.Id == scenarioId); }
+    }
+
+    internal static IEnumerable<(AgencyManifest Office, AgencySchedule Schedule, ScenarioCase Seed)> Period(
+        GovernmentCatalog catalog, DateTime utc, bool preview, string? agency = null)
+    {
+        foreach (var item in catalog.Agencies.Where(x => agency is null || x.Id == agency))
             foreach (var schedule in item.Schedules)
             {
                 var period = schedule.Cadence switch
@@ -42,28 +65,12 @@ public static class GovernmentScheduler
                 if (schedule.Scenario is { } templateId)
                 {
                     var template = catalog.Scenarios.Single(s => s.Id == templateId).Cases.Single();
-                    institutionalReviews.Add(template with { Id = id, Origin = preview ? "Seeded demonstration" : "Fictional simulation" });
+                    yield return (item, schedule, template with { Id = id, Origin = preview ? "Seeded demonstration" : "Fictional simulation" });
                     continue;
                 }
-                seeds.Add(new(id, GovernmentNarrative.ScheduledTitle(item, period),
+                yield return (item, schedule, new(id, GovernmentNarrative.ScheduledTitle(item, period),
                     "Scheduled fictional review. No observation about real individuals is implied.", item.Id, schedule.EventType,
                     preview ? "Seeded demonstration" : "Fictional simulation"));
             }
-        // Use the same engine and limits, without persisting generated configuration.
-        const string scenarioId = "scheduled-review";
-        if (catalog.Scenarios.Any(x => x.Id == scenarioId)) throw new InvalidOperationException("Reserved scheduler scenario id.");
-        // Excess due periods stay eligible on the next run; they never overflow the real case/queue budgets.
-        var capacity = Math.Max(0, Math.Min(catalog.Configuration.Limits.CasesPerRun, catalog.Configuration.Limits.PendingMessages - state.Pending.Count));
-        var due = seeds.Concat(institutionalReviews).Where(x => state.Cases.All(c => c.Id != x.Id)).Take(capacity).ToArray();
-        catalog.Scenarios.Add(new(1, scenarioId, "Generated period review", due));
-        try
-        {
-            var run = new GovernmentEngine(catalog).Run(state, scenarioId, at, demonstration: preview,
-                agencyFilter: agency, cancellationToken: cancellationToken);
-            if (community is not null) run = run with { State = run.State with { CommunityRegistry = GovernmentCommunity.Complete(community, run.State) } };
-            GovernmentStateStore.Validate(run.State, catalog);
-            return run;
-        }
-        finally { catalog.Scenarios.RemoveAll(x => x.Id == scenarioId); }
     }
 }

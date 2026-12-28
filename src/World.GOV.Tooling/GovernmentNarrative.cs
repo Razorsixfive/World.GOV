@@ -45,6 +45,15 @@ public static partial class GovernmentNarrative
         return Placeholder().Replace(template, match => values[match.Groups[1].Value]);
     }
 
+    internal static string Headline(string agency, string title, string operation) => operation switch
+    {
+        "review.receipt" => "DIA — Duty log closed without a new discrepancy",
+        "review.compare" => "DIA — Earlier return checked against the counter log",
+        "review.tally" => "DIA — Second count confirms a disagreement",
+        "review.investigate" => "DIA — Missing entry prompts an inquiry",
+        _ => $"{agency} — {title}"
+    };
+
     public static string RepositoryTitle(NormalizedRepositoryEvent item)
     {
         string[] titles = item.Type switch
@@ -70,7 +79,7 @@ public static partial class GovernmentNarrative
         _ => $"{agency.Id} administrative review — {period}"
     };
 
-    private static int Variant(string id, int count) => (int)(Convert.ToUInt32(GovernmentEngine.StableId(id)[4..12], 16) % (uint)count);
+    internal static int Variant(string id, int count) => (int)(Convert.ToUInt32(GovernmentEngine.StableId(id)[4..12], 16) % (uint)count);
     [GeneratedRegex("\\{([^{}]+)\\}")]
     private static partial Regex Placeholder();
 }
