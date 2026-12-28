@@ -2,7 +2,9 @@
 
 [Tracker](revision-7-tracker.md) owns phase state, responsible repository, report destination and decisions. [Reuse map](revision-7-baseline.md) supplies paths. Rows start **unverified**. See the [7.0 ledger](revision-7.0-implementation.md) for X1–X5 and R0a–b results. The [7.G1 ledger](revision-7.G1-implementation.md) records local passes for G1a, G1b and applicable X1–X3, the X4 press regression and X5 scope. The [7.G2 ledger](revision-7.G2-implementation.md) records local passes for G2a, G2b and applicable X1–X4. X5 had no ecosystem integration change. The [7.G3 verification](revision-7.G3-implementation.md) records local passes for G3a–c and applicable X1–X4. See the [paired ledger](revision-7.G3-ledger.md) and [two weeks](revision-7.G3-weeks.md). X5 had no changed integration. Human and hosted evidence remain open. Later phases reassess the cross-cutting checks. Each phase must account for X1–X5 and its own rows. Record individual result, evidence locator, residual risk and reason for any inapplicable check in its report. No silent omissions.
 
-[7.1 verification](revision-7.1-implementation.md) · R1a–b and applicable X1–X4 passed locally. X5 had no integration change. The [7.2 handoff](revision-7.2-handoff.md) resolves the earlier [prerequisite block](revision-7.2-implementation.md). R2a–b and the 7.2 cross-cutting checks remain unverified.
+[7.1 verification](revision-7.1-implementation.md) · R1a–b and applicable X1–X4 passed locally. X5 had no integration change. The [7.2 handoff](revision-7.2-handoff.md) resolves the earlier [prerequisite block](revision-7.2-implementation.md).
+
+[7.2 verification](revision-7.2-implementation.md) · R2a and R2b passed locally on four checked pairs, synthetic interval and stop fixtures and Edge keyboard journeys. X1–X4 passed for applicable local checks. X5 had no integration change. Actual waits and intermediate case fields remain unavailable.
 
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Revision 7.2 · Inspect two timelines
 
-Eligible after [7.1 verification](revision-7.1-implementation.md). No active implementation. The [earlier prerequisite inspection](revision-7.2-implementation.md) predates the verified pairs. Preserve it when adding the eventual 7.2 report. Start only under a separate [IMPLEMENT 7.2 instruction](revision-7.2-prompt.md).
+Incoming instructions for the completed phase. See [7.2 verification and preserved prerequisite inspection](revision-7.2-implementation.md) and the [7.3 handoff](revision-7.3-handoff.md).
 
 ## Entry and ownership
 
