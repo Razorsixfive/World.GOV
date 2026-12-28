@@ -118,9 +118,25 @@ const server = http.createServer(async (request, response) => {
     if (asset === "data/engineering-v1.json" && fixtureMode.startsWith("evidence-")) {
         if (fixtureMode === "evidence-missing") { response.writeHead(404).end(); return; }
         const data = json("engineering-v1.json");
-        if (fixtureMode === "evidence-legacy" || fixtureMode === "evidence-pending") {
+        delete data.ciRun;
+        delete data.ciAttempt;
+        if (["evidence-ci-pass", "evidence-ci-fail"].includes(fixtureMode)) {
+            const pass = fixtureMode === "evidence-ci-pass";
+            data.source = { ...data.source, revision: "88.4", commit: "a".repeat(40), dirty: false };
+            data.compatibilityReport = data.implemented = "88.3";
+            data.previous = data.browser = data.deployment = null;
+            delete data.pagesRun;
+            delete data.pagesAttempt;
+            if (pass) Object.assign(data, { ciRun: "123", ciAttempt: "2" });
+            data.attempt = { format: 1, source: data.source, channel: "ci", time: "2000-01-01T00:00:00Z",
+                os: "Linux", sdk: "1.0", runtime: "1.0", build: pass, tests: pass, validation: pass,
+                warnings: 0, errors: pass ? 0 : 1, suites: pass ? data.projects.filter(p => p.test).map(p =>
+                    ({ name: p.name, passed: 1, failed: 0, skipped: 0, mcp: null })) : [] };
+        } else if (fixtureMode === "evidence-legacy" || fixtureMode === "evidence-pending") {
             for (const key of ["deployment", "pagesRun", "pagesAttempt", "observations", "actionReferences", "pinnedActions"])
                 delete data[key];
+            delete data.implemented;
+            delete data.compatibilityReport;
             delete data.repository;
             for (const language of data.languages) delete language.files;
             data.history = data.history.filter(h => h.revision === "5.16");
@@ -1005,6 +1021,18 @@ async function check() {
             const format = n => n.toLocaleString(locale);
             const total = evidence.languages.reduce((n, l) => n + l.production + l.tests, 0);
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.repository-status'), el => el.querySelectorAll('dt').length)"), [7, 7, 7]);
+            const rows = await evaluate("Array.from(document.querySelectorAll('.repository-status'), el => el.textContent)");
+            assert.ok(rows[0].includes(evidence.source.commit) && rows[0].includes(evidence.source.revision));
+            assert.ok(!rows.join("").includes("6.24") && !rows.join("").includes("f45c9956cb35"));
+            const pageText = await evaluate("document.querySelector('main').textContent");
+            assert.ok(pageText.includes(locale === "da-DK" ? "Eksporttidspunkt" : "Export time"));
+            const section = await evaluate("document.querySelector('.repository-status').closest('section').textContent");
+            assert.ok(!/18 (December|december) 2026/.test(section));
+            for (const [index, field] of [[1, "editorial"], [2, "research"]]) {
+                const pack = json("manifest.json")[field];
+                if (pack) assert.ok(rows[index].includes(pack.version) && rows[index].includes(pack.revision));
+                else assert.ok(rows[index].includes(locale === "da-DK" ? "Dokumentation mangler" : "Evidence unavailable"));
+            }
             const research = json("manifest.json").research;
             if (research?.discovery) {
                 const status = await evaluate("document.querySelectorAll('.repository-status')[2].textContent");
@@ -1069,6 +1097,20 @@ async function check() {
         }
         const assets = received.filter(r => r.url.startsWith(origin + prefix) && path.extname(new URL(r.url).pathname));
         assert.ok(assets.length && assets.every(r => r.status < 400), "Static response failure");
+        for (const pass of [false, true]) {
+            fixtureMode = pass ? "evidence-ci-pass" : "evidence-ci-fail";
+            await go("engineering");
+            await field("#site-language", "en-US");
+            await waitFor('document.querySelector(".repository-status")?.textContent.includes("88.4")');
+            const repo = await evaluate('document.querySelector(".repository-status").textContent');
+            assert.ok(repo.includes("a".repeat(40)) && repo.includes("Deployment evidence unavailable"));
+            assert.ok((await evaluate('document.querySelector(".repository-status a[href*=implementation]").href'))
+                .endsWith("/revision-88.3-implementation.md"));
+            const status = await evaluate('document.querySelector(".engineering section").textContent');
+            assert.equal(status.includes("CI-verified source"), pass);
+            assert.equal(await evaluate('document.querySelector(".engineering dd[role=status]").textContent'), pass ? "Verified" : "Failed");
+            assert.equal(status.includes("Deployment succeeded"), false);
+        }
         for (const mode of ["missing", "invalid", "failed", "deployment", "legacy", "pending", ...(json("engineering-v1.json").repository ? ["mismatch"] : [])]) {
             fixtureMode = "evidence-" + mode;
             await go("engineering");

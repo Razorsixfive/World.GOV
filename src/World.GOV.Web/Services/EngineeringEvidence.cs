@@ -44,7 +44,7 @@ internal sealed record Inventory(string Revision, string Commit, string Date, lo
     long Projects, long Decisions, long Schemas, long[]? Mcp = null, long? Incidents = null, long? Sources = null,
     string? Time = null, string? Profile = null, Coverage? Coverage = null, string? Fingerprint = null);
 internal sealed record Deployment(string Repository, string Commit, string PublicationId, string Run,
-    string Attempt, string Environment, string Time, string Outcome);
+    string Attempt, string Environment, string Time, string Outcome, string? PublishedAt = null);
 internal sealed record SourceIdentity(string Revision, string Commit, bool Dirty, string Fingerprint);
 internal sealed record ProjectEvidence(string Name, string Path, long Lines, string[] References, bool Test);
 internal sealed record LanguageEvidence(string Language, long Production, long Tests, long? Files = null)
@@ -76,7 +76,8 @@ internal sealed record EngineeringEvidence(SourceIdentity Source, string Measure
     long ManifestVersion, long? HistoryVersion, ContentEvidence Content, ResearchEvidence? Research,
     BrowserEvidence? Browser, RunEvidence? Attempt, RunEvidence? Previous, ArchiveEvidence[] History, BenchmarkEvidence[] Benchmarks, string[] Reports,
     Inventory[]? Observations = null, long? PinnedActions = null, long? ActionReferences = null,
-    Deployment? Deployment = null, string? PagesRun = null, string? PagesAttempt = null, CheckoutInventory? Repository = null)
+    Deployment? Deployment = null, string? PagesRun = null, string? PagesAttempt = null, CheckoutInventory? Repository = null,
+    string? Implemented = null, string? CompatibilityReport = null, string? CiRun = null, string? CiAttempt = null)
 {
     internal Deployment? ConfirmedDeployment() =>
         Deployment is { Outcome: "success", Repository: "Razorsixfive/World.GOV", Environment: "github-pages" } receipt &&
@@ -136,7 +137,13 @@ internal sealed record EngineeringEvidence(SourceIdentity Source, string Measure
                     !run.Suites.Select(s => s.Name).Order().SequenceEqual(result.Projects.Where(p => p.Test).Select(p => p.Name).Order()))
                 throw new JsonException();
         }
-        if (result.Repository?.Reconciles(result.Languages, result.Projects) == false ||
+        if (result.CompatibilityReport != null && result.CompatibilityReport != result.Implemented ||
+            result.Deployment is { PublishedAt: { } published } delivery &&
+                (delivery.Outcome != "success" || string.CompareOrdinal(published, delivery.Time) > 0) ||
+            (result.CiRun is null) != (result.CiAttempt is null) ||
+            result.CiRun != null && (result.Attempt is not { Channel: "ci", Passed: true } ci ||
+                ci.Source != result.Source || result.Source.Dirty) ||
+            result.Repository?.Reconciles(result.Languages, result.Projects) == false ||
             result.Repository is null && result.Languages.Any(l => l.Files is not null) ||
             result.History.Any(h => h.Validation == false || h.Time is { } time && !time.StartsWith(h.Date, StringComparison.Ordinal)) ||
             result.Observations?.Any(o => o.Coverage is { Valid: false } || o.Mcp is { Length: not 2 }) == true ||

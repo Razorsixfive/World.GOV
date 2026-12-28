@@ -81,9 +81,45 @@ def git(*args):
 
 
 def revision(text):
-    match = re.search(r"^\*\*Revision ([0-9]+(?:\.[0-9]+)+)\b", text, re.M)
-    require(match)
-    return match[1]
+    # Only the leading entry can identify development. Older headings are history.
+    heading = re.search(r"^\*\*Revision ([0-9]+(?:\.[0-9]+)*)\b(.*)$", text, re.M)
+    require(heading)
+    major, links = heading.groups()
+    if "." in major:
+        return major
+    phases = re.findall(r"\[(" + major + r"(?:\.[0-9]+){1,3}) verification\]\(revision-\1-implementation\.md\)", links)
+    require(phases)
+    return phases[-1]
+
+
+def verified_phase(files, current):
+    """A phase report documents local scope, never CI or a checkout receipt."""
+    major = current.split(".")[0]
+    root = "docs/specifications/revision-"
+    tracker = files.get(root + major + "-tracker.md", b"").decode("utf-8-sig")
+    latest = re.search(r"Latest \[([0-9.]+) verification\]\(revision-\1-implementation\.md\)", tracker)
+    if not latest or latest[1].split(".")[0] != major:
+        return None
+    phase = latest[1]
+    report = files.get(root + phase + "-implementation.md", b"").decode("utf-8-sig")
+    row = next((line for line in tracker.splitlines() if line.startswith(f"| [{phase}](")), "")
+    if (row.rstrip().endswith("| Locally verified |") and f"(revision-{phase}-implementation.md)" in row
+            and report.startswith(f"# Revision {phase} ") and "**Locally verified**" in report[:512]):
+        return phase
+    return None
+
+
+def compatibility_report(files, phase):
+    # A verified phase may have no integration checks. Keep the link scoped to
+    # a successful engine CLI block, independent of the current selection.
+    if not phase:
+        return None
+    report = files.get(f"docs/specifications/revision-{phase}-implementation.md", b"").decode("utf-8-sig")
+    block = re.search(r"^W root, existing Release CLI, all exit 0\.\s+~~~text\r?\n(.*?)^~~~", report, re.M | re.S)
+    if block and re.search(r"^dotnet run --project src/World\.GOV\.Cli .* -- ecosystem validate \.\./World\.GOV\.Content\r?$",
+                           block[1], re.M):
+        return phase
+    return None
 
 
 def snapshot():
@@ -249,7 +285,9 @@ def inventory(files, audit_source=None):
 
 def documentation(files):
     docs = [p for p in files if p.startswith("docs/") and p.endswith(".md")]
-    reports = [m[1] for p in docs if (m := re.fullmatch(r"docs/specifications/revision-([0-9.]+)-implementation.md", p))]
+    reports = [m[1] for p in docs
+               if (m := re.fullmatch(r"docs/specifications/revision-([0-9]+(?:\.[0-9]+){1,3})-implementation\.md", p))
+               and b"**Historical block" not in files[p][:512]]
     return dict(documentation=sum(len(files[p]) for p in docs),
                 decisions=sum(p.startswith("docs/architecture/ADR-") for p in docs),
                 schemas=sum(p.startswith("schemas/") and p.endswith(".schema.json") for p in files),
@@ -324,6 +362,9 @@ def reviewed(folder=REVIEW):
             require(deployment is None)
             validate(wire.deployment, record)
             dt.datetime.strptime(record["time"], "%Y-%m-%dT%H:%M:%SZ")
+            if "publishedAt" in record:
+                dt.datetime.strptime(record["publishedAt"], "%Y-%m-%dT%H:%M:%SZ")
+                require(record["outcome"] == "success" and record["publishedAt"] <= record["time"])
             deployment = record
             continue
         dt.date.fromisoformat(record["date"])
@@ -746,19 +787,25 @@ def generate(data, receipts=False, ci=False, check_selection=False):
         require(hashlib.sha256(index).hexdigest() == manifest["apiV1Sha256"])
         history = json.loads(index, object_pairs_hook=unique)
         require(history["publicationId"] == manifest["publicationId"] and history["synthetic"] is False)
-    result = dict(format=1, source=source, browser=None, measured=manifest["generatedAt"][:19] + "Z",
+    implemented = verified_phase(files, source["revision"])
+    result = dict(format=1, source=source, browser=None, implemented=implemented,
+                  compatibilityReport=compatibility_report(files, implemented),
+                  measured=manifest["generatedAt"][:19] + "Z",
                   mcp=mcp, manifestVersion=manifest["schemaVersion"], historyVersion=history and history["schemaVersion"],
                   content=content, attempt=attempt, previous=previous, **inventory(files), **reviewed())
     actions = [item for path, data in files.items() if path.startswith(".github/workflows/") and path.endswith(".yml")
                for item in re.findall(rb"(?m)^\s*(?:-\s*)?uses:\s+([^\s#]+)", data)]
     actions = [item for item in actions if not item.startswith(b"./")]
     result.update(actionReferences=len(actions), pinnedActions=sum(bool(re.search(rb"@[0-9a-f]{40}$", a)) for a in actions))
-    if ci and os.getenv("ENGINEERING_PAGES") == "1":
-        require(os.getenv("GITHUB_REPOSITORY") == "Razorsixfive/World.GOV")
-        result.update(pagesRun=os.environ["GITHUB_RUN_ID"], pagesAttempt=os.environ["GITHUB_RUN_ATTEMPT"])
     if ci:
-        require(receipts and attempt["channel"] == "ci" and successful(attempt) and attempt["source"] == source
-                and not source["dirty"] and source["commit"] == os.getenv("GITHUB_SHA"))
+        require(os.getenv("GITHUB_ACTIONS") == "true" and receipts and attempt["channel"] == "ci"
+                and successful(attempt) and attempt["source"] == source and not source["dirty"]
+                and source["commit"] == os.getenv("GITHUB_SHA"))
+        if os.getenv("GITHUB_REPOSITORY") == "Razorsixfive/World.GOV":
+            result.update(ciRun=os.environ["GITHUB_RUN_ID"], ciAttempt=os.environ["GITHUB_RUN_ATTEMPT"])
+        if os.getenv("ENGINEERING_PAGES") == "1":
+            require("ciRun" in result)
+            result.update(pagesRun=result["ciRun"], pagesAttempt=result["ciAttempt"])
     elif receipts and plain(PRIVATE / "browser.json").exists():
         browser = receipt("browser.json")
         if browser.pop("digest") == hashlib.sha256(encode(result)).hexdigest():

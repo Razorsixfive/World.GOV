@@ -105,6 +105,8 @@ point["properties"].update(time=timestamp, mcp=array(number, 2), incidents=numbe
 deployment = fields(repository=string("Razorsixfive/World\\.GOV"), commit=sha, publicationId=digest,
                     run=string("[1-9][0-9]{0,19}"), attempt=string("[1-9][0-9]{0,5}"),
                     environment=string("github-pages"), time=timestamp, outcome=string("(?:success|failure|cancelled)"))
+# Only a reviewed receipt can supply a publication clock distinct from action completion.
+deployment["properties"].update(publishedAt=timestamp)
 schema["properties"].update(observations=array(point, 12), pinnedActions=number, actionReferences=number,
                             deployment=optional(deployment), pagesRun=string("[1-9][0-9]{0,19}"),
                             pagesAttempt=string("[1-9][0-9]{0,5}"))
@@ -115,3 +117,8 @@ repository = fields(method=string("checkout-2"), shared=fields(production=number
 schema["properties"]["languages"]["items"]["properties"].update(files=number)
 schema["properties"].update(repository=repository)
 browser_checks["properties"].update(artifact=fields(files=number, bytes=number))
+
+# Additive v1 fields. The manifest owns selected repositories and their digests.
+schema["properties"].update(implemented=optional(version), compatibilityReport=optional(version),
+                            ciRun=schema["properties"]["pagesRun"],
+                            ciAttempt=schema["properties"]["pagesAttempt"])

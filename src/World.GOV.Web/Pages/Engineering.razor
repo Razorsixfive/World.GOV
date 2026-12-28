@@ -3,7 +3,7 @@
 
 <PageTitle>@T("Engineering") · World.GOV</PageTitle>
 <header class="page-intro">
-    <p class="eyebrow">World.GOV · .NET 10 · Blazor WebAssembly</p>
+    <p class="eyebrow">World.GOV · .NET · Blazor WebAssembly</p>
     <h1>@T("Engineering")</h1>
     <p>@T("Follow a record from review to publication, then inspect the projects behind each step.")</p>
     @if (evidence != null && !Loading)
@@ -26,6 +26,7 @@
         else if (evidence is { } current)
         {
             var latest = current.Attempt;
+            var confirmed = current.ConfirmedDeployment();
             var fresh = latest?.Source == current.Source ? latest : null;
             var production = current.Languages.Sum(l => l.Production);
             var tests = current.Languages.Sum(l => l.Tests);
@@ -43,10 +44,20 @@
                     <div>@E("Line coverage")<strong>@Rate(measurement.Covered, measurement.Lines)</strong></div>
                 }
             </div>
-            <p class="eyebrow">World.GOV · @E("Development revision") @current.Source.Revision · @current.Measured</p>
+            <p class="eyebrow">World.GOV · @E("Development revision") @current.Source.Revision</p>
+            <p>@E("This snapshot describes the exported checkout. Later changes and workflow outcomes require separate evidence.")</p>
             <dl>
+                <dt>@E("Export time")</dt><dd>@current.Measured</dd>
+                <dt>@E("Latest implemented phase (local report)")</dt>
+                <dd id="phase-report">
+                    @if (current.Implemented is { } phase)
+                    {
+                        <a href="@Report(phase)">@phase</a>
+                    }
+                    else { @Unknown }
+                </dd>
                 <dt>@E("Verification context")</dt><dd>@ContextLabel(fresh)</dd>
-                <dt>@E("Source match")</dt><dd>@E(latest is null ? "Pending verification" : fresh is null ? "Outdated" : "Verified")</dd>
+                <dt>@E("Source match")</dt><dd>@E(latest is null ? "Pending verification" : fresh is null ? "Outdated" : "Same checkout")</dd>
                 <dt>@T("Release build")</dt><dd>@Stage(fresh?.Build, fresh)</dd>
                 <dt>@T("Solution tests")</dt><dd>@Stage(fresh?.Tests, fresh)</dd>
                 <dt>@E("Authored catalog validation")</dt><dd>@Stage(fresh?.Validation, fresh)</dd>
@@ -57,12 +68,17 @@
                 @foreach (var channel in new[] { "local", "ci" })
                 {
                     var verified = new[] { current.Attempt, current.Previous }.FirstOrDefault(r => r?.Passed == true && r.Channel == channel);
-                    var archive = current.History.FirstOrDefault(h => h.Channel == channel);
+                    var archive = current.History.Where(h => h.Channel == channel).OrderByDescending(h => h.Time ?? h.Date, StringComparer.Ordinal).FirstOrDefault();
                     <dt>@E(channel == "ci" ? "Latest verified in CI" : "Latest verified locally")</dt>
                     <dd>
                         @if (verified is not null)
                         {
                             @verified.Source.Revision @(" · ") @verified.Time
+                            <br /><a href="@(Repository + "/commit/" + verified.Source.Commit)"><code>@verified.Source.Commit</code></a>
+                            @if (verified.Channel == "ci" && current.CiRun is { } runId && verified == current.Attempt)
+                            {
+                                <a href="@Workflow(runId, current.CiAttempt!)">@T("Repository workflow")</a>
+                            }
                             @if (verified.Source != current.Source) { <strong>@E("Outdated")</strong> }
                         }
                         else if (archive is not null)
@@ -85,6 +101,9 @@
                     <dt>@E("Staged static site")</dt>
                     <dd>@Size(artifact.Bytes) · @Number(artifact.Files) @E("files")<br />@E("Excludes compression copies and this dashboard response.")</dd>
                 }
+                <dt>@E("Current published source")</dt><dd><code>@(confirmed?.Commit ?? Unknown)</code></dd>
+                <dt>@E("Last successful publication")</dt><dd>@(confirmed?.PublishedAt ?? Unknown)</dd>
+                <dt>@T("Deployment confirmation")</dt><dd>@(confirmed?.Time ?? Unknown)</dd>
                 <dt>GitHub Pages</dt>
                 <dd>
                     @if (current.PagesRun is { } id)
@@ -136,12 +155,12 @@
             }
         </dl>
         <h2>@T("Repository status")</h2>
-        <p>@T("Repository revisions were observed locally on 18 December 2026. Live availability and hosted checks are separate.")</p>
-        @foreach (var (repository, revision, version, workflow) in new[]
+        <p>@T("Selections belong to this export. Live repository status and exact observation times are unavailable.")</p>
+        @foreach (var (repository, workflow) in new[]
         {
-            ("World.GOV", "f45c9956cb35e5932258e64b6100800d091a6cd3", "6.24", "ci.yml"),
-            ("World.GOV.Content", "0afc8ec14d5bb986e897b873a3519a2cbf30cdab", "2.0.0", "verify.yml"),
-            ("World.GOV.Experiments", "028086d0986f8a152375e8a0e315ec92b7da1b2e", ResearchPack.Candidate, "verify.yml")
+            ("World.GOV", "ci.yml"),
+            ("World.GOV.Content", "verify.yml"),
+            ("World.GOV.Experiments", "verify.yml")
         })
         {
             var engine = repository == "World.GOV";
@@ -153,23 +172,32 @@
             var delivery = evidence?.ConfirmedDeployment();
             <h3><a href="@url">@repository</a></h3>
             <dl class="repository-status">
-                <dt>@T("Repository availability")</dt>
+                <dt>@E("Source observation")</dt>
                 @if (pack?.Observed is { } observed)
                 {
                     <dd>@T("Observed on main") · <a href="@(url + "/commit/" + observed)"><code>@observed</code></a></dd>
                 }
-                else
+                else if (engine && evidence?.Source is { } checkout)
                 {
-                    <dd>@T("Local checkout observed") · <a href="@(url + "/commit/" + revision)"><code>@revision</code></a></dd>
+                    <dd>@T("Local checkout observed") · <a href="@(url + "/commit/" + checkout.Commit)"><code>@checkout.Commit</code></a>
+                        @if (checkout.Dirty) { <span> · @E("Modified worktree")</span> }
+                    </dd>
                 }
+                else { <dd>@Unknown</dd> }
                 <dt>@T("Integration configuration")</dt>
                 <dd><a href="@(url + "/actions/workflows/" + workflow)">@T("Repository workflow")</a> ·
                     <a href="@(Repository + "/actions/workflows/ecosystem.yml")">@T("Ecosystem compatibility")</a></dd>
-                <dt>@(trusted ? T("Package version") : T("Local candidate version"))</dt><dd>@(pack?.Version ?? version)</dd>
+                <dt>@(engine ? E("Development revision") : T("Package version"))</dt>
+                <dd>@(engine ? evidence?.Source.Revision ?? Unknown : pack?.Version ?? Unknown)</dd>
                 <dt>@T("Compatibility verification")</dt>
-                <dd><a href="@Source("docs/specifications/revision-6.24-implementation.md")">@T("Local verification report") · 6.24</a>
-                    @if (pack != null) { <span> · @T("Compatible at export")</span> }
-                    else if (engine && evidence is { } info) { <span> · @ContextLabel(info.Attempt?.Source == info.Source ? info.Attempt : null)</span> }
+                <dd>
+                    @if (pack != null) { @T("Compatible at export") }
+                    else if (!engine) { @Unknown }
+                    @if (engine && evidence?.CompatibilityReport is { } report)
+                    {
+                        <a href="@Report(report)">@T("Local verification report") · @report</a>
+                    }
+                    else if (engine) { @Unknown }
                 </dd>
                 <dt>@(trusted ? T("Trusted repository") : T("Reviewed selection"))</dt>
                 <dd>
@@ -194,7 +222,7 @@
                     else if (included)
                     {
                         @(pack is null ? E("Local development preview") : trusted ? T("Trusted repository") : T("Reviewed selection"))
-                        @(pack?.Version ?? (lab ? ResearchPack.Candidate : evidence?.Content.ExternalVersion))
+                        @(pack?.Version ?? (lab ? Unknown : evidence?.Content.ExternalVersion))
                     }
                     else { @(lab || evidence != null ? T("Not included") : Unknown) }
                 </dd>
@@ -345,7 +373,7 @@
             <h3>World.GOV.Experiments</h3>
             @if (data.Research is { } lab)
             {
-                <p>@lab.Date · <code>@lab.Commit</code> · @E("Production lines / test lines") @lab.SourceLines / @lab.TestLines</p>
+                <p>@E("Archived") · @lab.Date · <code>@lab.Commit</code> · @E("Production lines / test lines") @lab.SourceLines / @lab.TestLines</p>
                 <p>@E("Definitions / verified / published / replays") @lab.Definitions / @lab.Verified / @lab.Published / @lab.Replays · @E("Simulation contracts") @string.Join(", ", lab.Contracts)</p>
             }
             else { <p>@E("No reviewed Laboratory source measurements")</p> }
@@ -498,6 +526,7 @@
         { Passed: true, Channel: "ci" } => E("CI-verified source"),
         { Passed: true } => E("Locally verified source"),
         { Channel: "ci" } => E("CI candidate"),
+        null => Unknown,
         _ => E("Local development preview")
     };
     private string Language(string kind) => kind switch

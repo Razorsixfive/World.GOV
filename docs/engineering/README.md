@@ -1,5 +1,7 @@
 # Engineering evidence v1
 
+[Engineering maintenance audit and refresh rules](portal-maintenance.md) · 28 December 2026
+
 [Trusted editorial operations](../ecosystem-release.md) use the observed main head, selected revision, inventory and generated lock in manifest.json. The development profile identifies the composition mechanism. The trusted selection identifies its publication authority. Compare the publication ID with the separate Pages action result. The preparation notes below predate activation.
 
 ## Revision 6.8.2 dashboard
@@ -73,7 +75,7 @@ For the optional browser step, stage a local Pages rehearsal at `.artifacts/engi
 
 ## Source and measurement scope
 
-The first bold Revision entry in [the tracker](../specifications/implementation-tracker.md) identifies development. A report filename supplies a link only. Git HEAD, porcelain dirtiness and a SHA-256 fingerprint distinguish worktrees. The fingerprint includes all checkout inventory paths, raw input hashes and Git status. It is local evidence, sensitive to checkout line endings. Commit links from dirty worktrees lead to the base. Source measurement uses the export UTC clock. Set SOURCE_DATE_EPOCH for repeatable exports with identical inputs. Verification uses actual UTC completion time.
+The first bold Revision entry in [the tracker](../specifications/implementation-tracker.md) identifies development. For a series heading, the last explicit numeric verification link on that entry identifies the development baseline. Never scan past the entry to find an older dotted heading. A report filename supplies a link only. Git HEAD, porcelain dirtiness and a SHA-256 fingerprint distinguish worktrees. The fingerprint includes all checkout inventory paths, raw input hashes and Git status. It is local evidence, sensitive to checkout line endings. Commit links from dirty worktrees lead to the base. Source measurement uses the export UTC clock. Set SOURCE_DATE_EPOCH for repeatable exports with identical inputs. Verification uses actual UTC completion time.
 
 ### Checkout accounting
 

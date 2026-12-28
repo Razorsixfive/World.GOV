@@ -143,7 +143,7 @@ class EvidenceTests(unittest.TestCase):
         # for mixed public/technical routes.
         fixed = {
             "WG", "WORLD.GOV", "World.GOV", "WORLD.GOV / DENMARK.NET", "Clean code.",
-            "Clean code. Broken politics.", "World.GOV · .NET 10 · Blazor WebAssembly",
+            "Clean code. Broken politics.", "World.GOV · .NET · Blazor WebAssembly",
             "World.GOV.Content", "World.GOV.Experiments", "GitHub Pages", "SHA-256",
         }
         developer = {
@@ -255,6 +255,60 @@ class EvidenceTests(unittest.TestCase):
         for name in ("data/engineering-v1.json", "index.html", "index.html.gz", "index.html.br"):
             (self.root / name).write_bytes(b"abc")
         self.assertEqual(dict(files=1, bytes=3), e.measure_site(self.root))
+
+    def test_active_series_does_not_fall_through_to_archived_revision(self):
+        for phase in ("8.1", "8.12"):
+            heading = f"**Revision 8** [8.0 baseline](revision-8.0-implementation.md) [{phase} verification](revision-{phase}-implementation.md)"
+            self.assertEqual(phase, e.revision(heading + "\n**Revision 6.27**"))
+        with self.assertRaises(ValueError):
+            e.revision("**Revision 8** [8.2 handoff](revision-8.2-handoff.md)\n**Revision 6.27**")
+
+    def test_phase_requires_explicit_status_and_matching_report(self):
+        root = "docs/specifications/revision-"
+        files = {root + "8.3-implementation.md": b"# Revision 8.3 exercise\n**Locally verified**"}
+        self.assertIsNone(e.verified_phase(files, "8.3"))
+        tracker = root + "8-tracker.md"
+        files[tracker] = (b"Latest [8.3 verification](revision-8.3-implementation.md)\n"
+                          b"| [8.3](prompt) | [Checks](revision-8.3-implementation.md) | Locally verified |")
+        self.assertEqual("8.3", e.verified_phase(files, "8.3"))
+        self.assertIsNone(e.compatibility_report(files, "8.3"))
+        files[root + "8.3-implementation.md"] += (
+            b"\nW root, existing Release CLI, all exit 0.\n~~~text\n"
+            b"dotnet run --project src/World.GOV.Cli -c Release --no-build -- ecosystem validate ../World.GOV.Content\n~~~")
+        self.assertEqual("8.3", e.compatibility_report(files, e.verified_phase(files, "8.3")))
+        files[tracker] = files[tracker].replace(b"Locally verified", b"Waiting")
+        self.assertIsNone(e.verified_phase(files, "8.3"))
+
+    def test_pinned_export_separates_ci_candidate_and_deployment(self):
+        files = {"World.GOV.sln": b'Project("id") = "Example", "tests/Example/Example.csproj", "id"',
+                 "tests/Example/Example.csproj": b"<Project/>",
+                 "docs/specifications/revision-8.5-implementation.md": b"**Historical block before activation**"}
+        source = dict(commit="a"*40, dirty=False, revision="8.4", fingerprint="b"*64)
+        stamp = "2001-02-03T04:05:06Z"
+        run = dict(format=1, source=source, channel="ci", time=stamp, os="Linux", sdk="1.0", runtime=None,
+                   build=True, warnings=0, errors=0, tests=True, validation=True,
+                   suites=[dict(name="Example", passed=1, failed=0, skipped=0, mcp=None)])
+        e.save(self.root / "manifest.json", dict(publicationId="c"*64, countries=[], generatedAt=stamp, schemaVersion=1))
+        e.save(self.root / "engineering-content.json", dict(format=1, publicationId="c"*64, profile="reference",
+               selectionDigest=None, externalVersion=None, packs=[], externalIncidents=0, externalSources=0,
+               countries=0, incidents=0, sources=0, relationships=0, translations=0, satire=0, developer=0, schemas=[]))
+        env = dict(GITHUB_ACTIONS="true", GITHUB_SHA=source["commit"], GITHUB_REPOSITORY="Razorsixfive/World.GOV",
+                   GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="3", ENGINEERING_PAGES="1")
+        with (patch.dict(os.environ, env), patch.object(e, "PRIVATE", self.root),
+              patch.object(e, "snapshot", return_value=(source, files)), patch.object(e, "output", return_value="1 2"),
+              patch.object(e, "require_no_preview")):
+            e.record_receipt("attempt.json", run)
+            first = e.generate(self.root, True, True)
+            self.assertEqual(e.encode(first), e.encode(e.generate(self.root, True, True)))
+            self.assertEqual(first["ciRun"], first["pagesRun"])
+            self.assertEqual(first["benchmarks"], e.reviewed()["benchmarks"])
+            self.assertEqual([], first["reports"])
+            self.assertIsNone(first["implemented"])
+            self.assertIsNone(first["deployment"])
+            for bad in [dict(run, tests=False), dict(run, source=dict(source, commit="d"*40))]:
+                e.record_receipt("attempt.json", bad)
+                with self.assertRaises(ValueError):
+                    e.generate(self.root, True, True)
 
     def test_revision_and_dirty_identity(self):
         self.assertEqual("7.21", e.revision("**Revision 7.21 · today**"))

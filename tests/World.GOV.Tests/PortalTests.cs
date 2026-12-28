@@ -15,6 +15,68 @@ namespace World.GOV.Tests;
 public sealed partial class ContentPipelineTests
 {
     [Theory]
+    [InlineData("en-US", true)]
+    [InlineData("da-DK", true)]
+    [InlineData("en-US", false)]
+    [InlineData("da-DK", false)]
+    public async Task EngineeringSeparatesCheckoutPhaseCiAndDeployment(string locale, bool pass)
+    {
+        var output = StaticSiteExporter.Export(Load());
+        using var http = new HttpClient(new ExportedDataHandler(output)) { BaseAddress = new Uri("https://worldgov.test/") };
+        var portal = new PortalDataService(http);
+        await portal.PrepareNavigationAsync(default);
+        var source = new { revision = "88.4", commit = new string('a', 40), dirty = false, fingerprint = new string('b', 64) };
+        const string time = "2001-02-03T04:05:06Z";
+        var snapshot = System.Text.Json.JsonSerializer.SerializeToNode(new
+        {
+            format = 1, source, measured = time, implemented = "88.3", compatibilityReport = "88.3", manifestVersion = 1, historyVersion = (int?)null,
+            documentation = 0, decisions = 0, schemas = 0, mcp = (int[]?)null, languages = Array.Empty<object>(),
+            projects = new[] { new { name = "Suite", path = "tests/Suite/Suite.csproj", lines = 0, references = Array.Empty<string>(), test = true } },
+            content = new { format = 1, publicationId = portal.Manifest!.PublicationId, profile = "reference",
+                selectionDigest = (string?)null, externalVersion = (string?)null, packs = Array.Empty<string>(),
+                externalIncidents = 0, externalSources = 0, countries = 0, incidents = 0, sources = 0, relationships = 0,
+                translations = 0, satire = 0, developer = 0, schemas = Array.Empty<int>() },
+            attempt = new { format = 1, source, channel = "ci", time, os = "Linux", sdk = "1.0", runtime = "1.0",
+                build = true, warnings = 0, errors = 0, tests = pass, validation = pass,
+                suites = new[] { new { name = "Suite", passed = pass ? 1 : 0, failed = pass ? 0 : 1, skipped = 0, mcp = (int?)null } } },
+            browser = (object?)null, previous = (object?)null, research = (object?)null,
+            history = Array.Empty<object>(), benchmarks = Array.Empty<object>(), reports = Array.Empty<string>()
+        })!;
+        if (pass)
+        {
+            snapshot["ciRun"] = "123";
+            snapshot["ciAttempt"] = "2";
+        }
+        File.WriteAllText(Path.Combine(output, "engineering-v1.json"), snapshot.ToJsonString());
+        var html = WebUtility.HtmlDecode(await RenderPortalPageAsync<Engineering>(portal, locale: locale));
+        Assert.Contains("/commit/" + source.commit, html);
+        Assert.Contains("revision-88.3-implementation.md", html);
+        Assert.Contains(locale == "da-DK" ? "Udviklingsrevision 88.4" : "Development revision 88.4", html);
+        Assert.Equal(pass, html.Contains(locale == "da-DK" ? "Kildekode verificeret i CI" : "CI-verified source"));
+        Assert.Equal(pass, html.Contains("/actions/runs/123/attempts/2"));
+        Assert.Contains(locale == "da-DK" ? "Dokumentation for idriftsættelse mangler" : "Deployment evidence unavailable", html);
+        Assert.DoesNotContain("6.24", html);
+        if (!pass) return;
+
+        const string publishedAt = "2001-02-03T04:06:01Z";
+        snapshot["pagesRun"] = "123";
+        snapshot["pagesAttempt"] = "2";
+        snapshot["deployment"] = System.Text.Json.JsonSerializer.SerializeToNode(new
+        {
+            repository = "Razorsixfive/World.GOV", environment = "github-pages", source.commit,
+            publicationId = portal.Manifest.PublicationId, run = "123", attempt = "1",
+            time = "2001-02-03T04:06:09Z", outcome = "success", publishedAt
+        });
+        foreach (var attempt in new[] { "1", "2" })
+        {
+            snapshot["deployment"]!["attempt"] = attempt;
+            File.WriteAllText(Path.Combine(output, "engineering-v1.json"), snapshot.ToJsonString());
+            var rendered = await RenderPortalPageAsync<Engineering>(portal, locale: locale);
+            Assert.Equal(attempt == "2", rendered.Contains(publishedAt));
+        }
+    }
+
+    [Theory]
     [InlineData("https://github.com/owner/project", true)]
     [InlineData("https://github.com/owner/..", false)]
     [InlineData("https://github.com.example.org/owner/repo", false)]
