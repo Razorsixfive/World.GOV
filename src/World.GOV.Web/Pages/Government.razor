@@ -115,6 +115,7 @@ else
     }
     else if (Section == "agencies")
     {
+        <p><a href="government/service-examples">@T("Permit counter trials")</a></p>
         <section class="panel"><h2>@T("Administrative organization")</h2><p class="organization-root">@government.Executive.Holder · @T("Executive office")</p><GovernmentOrganization /></section>
         <div class="government-grid">@foreach (var agency in Data.Agencies) { <article class="panel agency-card"><AgencyEmblem AgencyId="@agency.Id" Symbol="@agency.Emblem" /><h2><a href="@($"government/agencies/{agency.Id}")">@T(agency.Name)</a></h2><p>@T(agency.Mandate)</p><p class="muted">@T(agency.Motto)</p><small>@T("Parent authority"): @agency.Parent</small></article> }</div>
     }

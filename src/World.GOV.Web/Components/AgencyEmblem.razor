@@ -1,4 +1,5 @@
-<span class="agency-emblem" role="img" aria-label="@($"{AgencyId} — fictional agency emblem")">
+@inject PortalDataService Data
+<span class="agency-emblem" role="img" aria-label="@Data.Translate("{0} — fictional agency emblem", SelectedLocale, AgencyId)">
     <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
         <path d="M32 4 55 14v21c0 12-14 21-23 25C23 56 9 47 9 35V14Z" />
         <circle cx="32" cy="29" r="12" />
@@ -12,6 +13,7 @@
     <strong>@AgencyId</strong>
 </span>
 @code {
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     [Parameter] public string AgencyId { get; set; } = "WG";
     [Parameter] public string Symbol { get; set; } = "registry";
 }

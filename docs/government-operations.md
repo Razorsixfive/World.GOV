@@ -18,6 +18,27 @@ Compare `review.cases[0].documents` with the master recorded in `evidence`. Only
 
 This separate registration leaves the seven scheduled offices unchanged. Reports stay private, the outbox stays empty and the CLI writes no snapshot. For a step-by-step .NET example see [PermitTests](../tests/World.GOV.Tests/PermitTests.cs) and the [verification report](specifications/revision-7.G1-implementation.md).
 
+## Permit counter trials
+
+Open **Government → Agencies → Permit counter trials**. Select MAS, MPTS or MDT and expand a case to read each official claim alongside what changed. The reader works in English and Danish. Each office has a direct link under `government/service-examples/`, for example `government/service-examples/MPTS`. These are fixed fictional examples. No visitor action opens a real case or sends a report.
+
+Run a trial from the solution root. Substitute any input in the table for `confirm`.
+
+~~~text
+dotnet run --project src/World.GOV.Cli -c Release -- government service-v1 confirm --dry-run
+dotnet run --project src/World.GOV.Cli -c Release -- government service-v1 confirm --pause MDT --dry-run
+~~~
+
+| Desk | Inputs | What to check in `review.audit` |
+|---|---|---|
+| Administrative Simplification (MAS) | `simplify`, `safeguard`, `confirm`, `backlog` | Compare retired forms with required steps. Three confirmations can turn four steps into five. A queue of six makes reuse preferable. |
+| Permanent Temporary Solutions (MPTS) | `repair`, `renew`, `unsafe` | Check temporary access, maintenance days, root repair and the dated renewal separately. |
+| Digital Transformation (MDT) | `online`, `duplicate`, `retention` | Compare online intake with a receipt verified by BPA. DPA can refuse a second copy and send the applicant back to the counter. |
+
+Only the exact dry-run syntax is accepted. An optional `--pause MAS`, `--pause MPTS` or `--pause MDT` before `--dry-run` closes intake for trials requiring that desk. The CLI prints the roster, intake result and private ledger. It saves nothing. Existing registrations, schedules and the published roster stay unchanged.
+
+For isolated .NET runs, load `GovernmentCatalog.LoadServiceV1(root, input, paused)` with the same input on every restart. Keep one private store per input. Start at `PermitReview.Start` and call `ServiceReview.Advance` at each first pending UTC instant. Save with the expected revision and reload on conflict. Paused intake still drains committed work. A disabled recipient keeps its queue until restored. Keep the matching reader for backups. Never transfer a trial to canonical storage. See the [recovery tests](../tests/World.GOV.Tests/ServiceReviewTests.cs) and [G2 evidence](specifications/revision-7.G2-implementation.md).
+
 ## Local demonstration
 
 For private .NET episodes with discovery, one operation per step and deterministic replay, use the [simulation environment](simulation-environment.md). It starts empty and has no state file.

@@ -73,13 +73,15 @@ public sealed class PermitReview
         };
     }
 
-    internal void Register(GovernmentCatalog catalog)
-    {
-        catalog.Agencies.Add(new()
+    internal static AgencyManifest Ministry => new()
         {
             Id = "MSC", Name = "Ministry of Scope Creep", Motto = "While we're at it.",
             Mandate = "Defend the brief or refer one related addition to the service owner.", Emblem = "registry"
-        });
+        };
+
+    internal void Register(GovernmentCatalog catalog)
+    {
+        catalog.Agencies.Add(Ministry);
         foreach (var office in Routes.Values.Select(s => s.Owner).Distinct())
         {
             var index = catalog.Agencies.FindIndex(a => a.Id == office);

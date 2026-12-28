@@ -30,8 +30,8 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         bool demonstration, string? agencyFilter, CancellationToken cancellationToken, ScenarioCase? privateReview)
     {
         catalog.ThrowIfInvalid();
-        if (catalog.Permit is not null && (scenarioId is not null || !demonstration))
-            throw new InvalidOperationException("Permit registration accepts only private reviews.");
+        if ((catalog.Permit is not null || catalog.Service is not null) && (scenarioId is not null || !demonstration))
+            throw new InvalidOperationException("This registration accepts only private reviews.");
         GovernmentStateStore.Validate(input, catalog, allowUnassignedReferences: true);
         // All changes are detached; cancellation or failure cannot partially mutate caller state.
         var state = JsonSerializer.Deserialize<GovernmentState>(JsonSerializer.Serialize(input, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions)!;
@@ -83,6 +83,12 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             var message = state.Pending[0];
             state.Pending.RemoveAt(0);
             if (processed.Contains(message.Id)) continue;
+            // A renewal may never overtake a deferred repair test.
+            if (catalog.Service is not null && deferred.Count != 0)
+            {
+                deferred.Add(message);
+                continue;
+            }
             var agency = catalog.Agencies.Single(x => x.Id == message.Recipient);
             var localConstitutionalReview = message.Type == ConstitutionalRuntime.Operation;
             if ((localConstitutionalReview ? constitutional?.CaseId != message.CaseId : constitutional is not null) ||
@@ -157,6 +163,11 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.ProcessedEvents.Add(message.Id);
             counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
             completed++;
+            if (catalog.Service is { } service)
+            {
+                service.Schedule(state, message);
+                continue;
+            }
             var nextAgency = route.NextAgency;
             var nextEvent = catalog.Permit is null ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
             if (localConstitutionalReview && message.Depth + 1 < catalog.ConstitutionalTimelines[original.Id].Count)

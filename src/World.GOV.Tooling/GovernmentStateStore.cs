@@ -22,9 +22,9 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         using var lease = new FileStream(fullPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var current = Load();
         if (current.Revision != expectedRevision) throw new InvalidOperationException("Government state changed concurrently; reload and retry.");
-        // Each validated permit prefix is unique for this registration.
-        if (catalog.Permit is not null && state.Audit.Count < current.Audit.Count)
-            throw new InvalidOperationException("Cannot discard recorded permit decisions.");
+        // Each validated private prefix is unique for this registration.
+        if ((catalog.Permit is not null || catalog.Service is not null) && state.Audit.Count < current.Audit.Count)
+            throw new InvalidOperationException("Cannot discard recorded private decisions.");
         if (File.Exists(fullPath) && JsonSerializer.Serialize(current, GovernmentCatalog.JsonOptions) == JsonSerializer.Serialize(state, GovernmentCatalog.JsonOptions)) return current;
         var updated = preserveRevision ? state : state with { Revision = checked(expectedRevision + 1) };
         var temporary = fullPath + ".pending-" + Guid.NewGuid().ToString("N");
@@ -83,6 +83,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Require(state.CanonicalRepository is null || (state.Cases.All(x => x.Origin != "Seeded demonstration") && state.Reports.All(x => x.Origin != "Seeded demonstration")), "demonstrations are not canonical state");
         ValidateConstitutionalCases(state, catalog);
         catalog.Permit?.Validate(state, catalog);
+        catalog.Service?.Validate(state, catalog);
         foreach (var item in state.Cases)
         {
             Unique(item.Funding.Select(x => x.Id)); Unique(item.Evidence.Select(x => x.Id)); Unique(item.Committees.Select(x => x.Id));

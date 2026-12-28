@@ -1,0 +1,66 @@
+@page "/government/service-examples"
+@page "/government/service-examples/{Office}"
+@inject PortalDataService Data
+
+<PageTitle>@T("Permit counter trials") · World.GOV</PageTitle>
+<section class="page-intro">
+    <p class="eyebrow"><a href="government/agencies">@T("Agencies")</a> / service-v1</p>
+    <h1>@T("Permit counter trials")</h1>
+    <p>@T("Fictional examples only. These offices and decisions are separate from the published government.")</p>
+</section>
+<nav class="service-grid trial-offices" aria-label="@T("Permit counter trials")">
+    @foreach (var ministry in ServiceTrials.Ministries)
+    {
+        <a href="@($"government/service-examples/{ministry.Id}")" aria-current="@(Selected == ministry.Id ? "page" : null)">
+            <AgencyEmblem AgencyId="@ministry.Id" Symbol="@ministry.Emblem" />
+            <strong>@T(ministry.Name)</strong>
+        </a>
+    }
+</nav>
+@if (ServiceTrials.Ministries.SingleOrDefault(m => m.Id == Selected) is { } office)
+{
+    <section class="panel" data-service="@office.Id">
+        <h2>@T(office.Name)</h2>
+        <p>@T(office.Mandate) <em>@T(office.Motto)</em></p>
+        @foreach (var (input, title) in Examples.Where(e => ServiceTrials.Evaluate(e.Input)[1].Office == office.Id))
+        {
+            var steps = ServiceTrials.Evaluate(input);
+            <details data-trial="@input">
+                <summary>@T(title)</summary>
+                <ol>
+                    @foreach (var step in steps)
+                    {
+                        <li>
+                            <strong>@step.Office · @T(step.Official)</strong>
+                            <p>@T(step.Actual)</p>
+                            @if (step.Result.ReviewDay is int due)
+                            {
+                                <p>@Data.Translate("MPTS review due {0} UTC", SelectedLocale, Start.AddDays(due).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))</p>
+                            }
+                        </li>
+                    }
+                </ol>
+                <p class="notice notice-info">@T(steps.Last().Result.Completed ? "Receipt verified" : "No verified receipt")</p>
+            </details>
+        }
+    </section>
+}
+else
+{
+    <p role="alert">@T("Unknown agency")</p>
+}
+
+@code {
+    [Parameter] public string? Office { get; set; }
+    [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
+    private string Selected => Office ?? "MAS";
+    private string T(string value) => Data.Translate(value, SelectedLocale);
+    private static readonly DateOnly Start = new(2026, 1, 1);
+    private static readonly (string Input, string Title)[] Examples =
+    [
+        ("simplify", "Two fewer forms"), ("safeguard", "A signature worth keeping"),
+        ("confirm", "Three new confirmations"), ("backlog", "The same forms with a queue"),
+        ("repair", "Repair before renewal"), ("renew", "One last extension"), ("unsafe", "An unsafe shortcut"),
+        ("online", "A receipt without a visit"), ("duplicate", "A second portal"), ("retention", "One copy too many")
+    ];
+}

@@ -55,7 +55,7 @@ public static class GovernmentProjection
                  new("Reported budget overrun", cases.Sum(x => x.Budget.ReportedOverrun), "fictional units", "Reclassified fictional result"),
                  new("Money recovered", 0, "fictional units", "Fictional simulation")]),
             ["agencies.json"] = catalog.Agencies.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new PublicAgency(
-                x.Id, x.Name, x.Mandate, x.Motto, x.Parent, x.Emblem, x.Enabled,
+                x.Id, x.Name, x.Mandate, x.Motto, x.Parent, x.Emblem, x.Enabled && catalog.Service?.Paused(x.Id) != true,
                 x.Subscriptions.Select(y => y.Operation).Where(id => id != ConstitutionalRuntime.Operation)
                     .Distinct().Order(StringComparer.Ordinal).ToArray(), x.Policies)
                 { Cases = cases.Count(c => c.AssignedAgency == x.Id || c.ParticipatingAgencies.Contains(x.Id)),

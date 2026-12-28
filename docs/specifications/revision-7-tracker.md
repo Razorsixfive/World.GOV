@@ -2,14 +2,14 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-**No active phase. Next eligible [7.G2](revision-7.G2-handoff.md), awaiting IMPLEMENT.** Latest [7.G1 verification](revision-7.G1-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
+**No active phase. Next eligible [7.G3](revision-7.G3-handoff.md), awaiting IMPLEMENT.** Latest [7.G2 verification](revision-7.G2-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
 | [7.0](revision-7.0-prompt.md) | R0a–b | W + E | SimulationEnvironmentTests, test_lab, test_dispatch, test_workbench | [CPU profile and decision](revision-7.0-implementation.md) | Recovered originals, action 1 on first/4311 | Locally verified |
 | [7.G1](revision-7.G1-prompt.md) | G1a–b | W | GovernmentEngineTests, InstitutionalReviewTests, GovernmentPressTests | [Traces and three ledgers](revision-7.G1-implementation.md) | Private P-17 authority, unchanged v1 records | Locally verified |
-| [7.G2](revision-7.G2-prompt.md) | G2a–b | W | SimulationEnvironmentTests, GovernmentPolicyTests, GovernmentPublicationTests, portal | Roster and disablement matrix | Choose approved emblems and drain behavior | Eligible |
-| [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | Frozen comparisons and two weeks | Calibrate memory, gates, seeds and policy version before tuning | Waiting |
+| [7.G2](revision-7.G2-prompt.md) | G2a–b | W | SimulationEnvironmentTests, GovernmentPolicyTests, GovernmentPublicationTests, portal | [Roster and disablement matrix](revision-7.G2-implementation.md) | Registry, clock and broadcast. Drain committed work | Locally verified |
+| [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | Frozen comparisons and two weeks | Calibrate memory, gates, seeds and policy version before tuning | Eligible |
 | [7.1](revision-7.1-prompt.md) | R1a–b | E | test_dispatch, test_lab, test_workbench, browser | Fork controls and replay pairs | Confirm parent eligibility and child encoding | Waiting |
 | [7.2](revision-7.2-prompt.md) | R2a–b | E | test_workbench, browser | Timeline fixtures | Confirm frame coverage and monotonic predicates | Waiting |
 | [7.3](revision-7.3-prompt.md) | R3a–b | E | test_dispatch, test_council, test_workbench, browser | Effective grid and cancellation ledger | Freeze factors, quotas and independent units | Waiting |
@@ -42,3 +42,11 @@ Activated 27 December with G1a–b and X1–X5 outstanding after verified 7.0. [
 G1a passed on six selected triggers and 20 released rows. Two healthy returns concealed closed counters. G1b passed with 4, 5 and 8 decisions. Private permit-v1 adds MSC, BPA verification and separate MFA funding. Seven-office control unchanged. Only W changed.
 
 X1–X3 passed applicable local gates, including 526 application, 17 analyzer and 35 script tests, authored validation, original closure replay, archive recovery and local release rehearsal. X4 had no changed public UI. Bilingual press checks passed. X5 had no changed integration. Retain the report's failed attempts, prior human and hosted obligations and known rollover gap. No admission, deployment or G2 work.
+
+## 28 December 2026 · 7.G2 locally verified
+
+Activated with G2a–b and X1–X5 outstanding after verified 7.G1. [Report, matrix, commands and recovery](revision-7.G2-implementation.md) · [7.G3 handoff](revision-7.G3-handoff.md).
+
+G2a passed on ten private service-v1 trials with 36 decisions, two verified applicant receipts and no public approvals. G2b passed independent MAS, MPTS and MDT pauses, restart, restoration, cancellation and single consumption. The seven-office control and G1 ledgers remain available. Only W changed.
+
+X1–X4 passed applicable local gates. Clean Release, 542 application, 17 analyzer and 35 script tests, authored validation, both committed sibling inventories, original replay, local release rehearsal and trimmed bilingual Edge checks passed. Retain the report's failed attempts, including the initial preview directory move failure. X5 had no changed ecosystem integration. No production or hosted verification, admission, independent reproduction or G3 implementation. Carry rollover, human review and earlier obligations forward.

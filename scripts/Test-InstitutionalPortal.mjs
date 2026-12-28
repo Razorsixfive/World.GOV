@@ -219,6 +219,7 @@ const server = http.createServer(async (request, response) => {
         delete strings["Constitutional sandbox"];
         delete strings["Operations Center"];
         delete strings["The Daily Bureaucrat"];
+        delete strings["Permit counter trials"];
         strings["Fictional case record"] = "ø".repeat(4096);
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify(locales));
@@ -1159,6 +1160,38 @@ async function check() {
             await layout();
             console.log({ locale, loadMs, requests: reads.length, pages: pages.length, viewports: widths.length + 2 });
         }
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+        for (const locale of ["en-US", "da-DK"]) {
+            const da = locale === "da-DK";
+            for (const [office, count, text] of [
+                ["MAS", 4, da ? "fem trin" : "five steps"],
+                ["MPTS", 3, da ? "annullerer forlængelsen" : "cancels the renewal"],
+                ["MDT", 3, da ? "Opbevaring afvist" : "Retention refused"]
+            ]) {
+                await go("government/service-examples/" + office);
+                await field("#site-language", locale);
+                await waitFor('document.querySelector("main h1").textContent === ' + JSON.stringify(da ? "Forsøg ved tilladelsesskranken" : "Permit counter trials"));
+                assert.equal(await evaluate('document.querySelector("[data-service]").dataset.service'), office);
+                assert.equal(await evaluate('document.querySelectorAll("[data-trial]").length'), count);
+                assert.equal(await evaluate('document.querySelector("main [aria-current=page] [role=img]").getAttribute("aria-label")'),
+                    office + (da ? " — fiktivt myndighedsemblem" : " — fictional agency emblem"));
+                assert.ok(await evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches'));
+                await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+                await evaluate('document.querySelector("[data-trial] summary").focus()');
+                assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+                await enter();
+                await waitFor('document.querySelector("[data-trial][open]")');
+                await evaluate('document.querySelectorAll("[data-trial]").forEach(d => d.open = true)');
+                assert.ok(await evaluate('document.querySelector("[data-service]").innerText.includes(' + JSON.stringify(text) + ')'));
+                await layout();
+                await dimensions(320, 844);
+                await screenshot(office + "-" + locale);
+                await dimensions(1440, 900);
+                await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+                console.log({ office, locale, count, offline: true, reduced: true });
+            }
+        }
+        await command("Emulation.setEmulatedMedia", { features: [] });
         for (const mode of ["press-duplicate", "press-large", "operations-stale"]) {
             fixtureMode = mode;
             await go("government/gazette");
@@ -1170,6 +1203,8 @@ async function check() {
         await waitFor('document.querySelector("[data-report]")');
         assert.equal(await evaluate('document.querySelectorAll("[data-report] code").length'), 0);
         fixtureMode = "partial-citizen";
+        await go("government/service-examples/MDT");
+        await waitFor('document.querySelector("main h1").textContent === "Permit counter trials" && document.querySelector("[data-service] h2").textContent === "Ministeriet for Digital Omstilling"');
         await go("government/press");
         await waitFor('document.querySelector("main h1").textContent === "The Daily Bureaucrat" && document.querySelector(".edition")');
         fixtureMode = "no-operations";

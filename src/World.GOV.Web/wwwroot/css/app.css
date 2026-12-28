@@ -560,6 +560,14 @@ code { font-family: "Cascadia Code", Consolas, monospace; }
 .agency-emblem { display: inline-grid; justify-items: center; color: light-dark(#17645c, var(--teal)); margin-bottom: 12px; }
 .agency-emblem svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .agency-emblem strong { font-size: .875rem; letter-spacing: .1em; }
+.trial-offices a { grid-template-columns: 3.5rem 1fr; align-items: center; gap: .75rem; padding: .8rem; }
+.trial-offices a[aria-current] { background: var(--teal-soft); text-decoration: underline; }
+.trial-offices .agency-emblem { margin: 0; }
+.trial-offices .agency-emblem svg { width: 44px; height: 44px; }
+.trial-offices .agency-emblem strong::after { content: none; }
+[data-service] details { border-top: 1px solid var(--line); }
+[data-service] summary { padding-block: .9rem; cursor: pointer; font-weight: 700; }
+[data-service] li p { margin-block: .25rem 1rem; }
 .agency-detail { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 20px; }
 .government-row { display: grid; grid-template-columns: minmax(120px, .7fr) minmax(0, 3fr); gap: 20px; border-top: 1px solid #dfe7eb; padding: 18px 0; }
 .government-row time, .government-timeline time { font-size: .875rem; color: light-dark(#4d6575, var(--ink)); overflow-wrap: anywhere; }

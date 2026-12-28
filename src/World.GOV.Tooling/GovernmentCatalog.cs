@@ -16,7 +16,20 @@ public sealed class GovernmentCatalog
 
     internal PermitReview? Permit { get; private set; }
 
-    public static GovernmentCatalog LoadPermitV1(string root, string request)
+    internal ServiceReview? Service { get; private set; }
+
+    public static GovernmentCatalog LoadServiceV1(string root, string input, params string[] paused)
+    {
+        var catalog = PrivateCatalog(root);
+        catalog.Service = new ServiceReview(input, paused);
+        catalog.Service.Register(catalog);
+        catalog.Validate(ContentCatalog.Load(root), catalog.CreateOperations());
+        catalog.ThrowIfInvalid();
+        catalog.Service.CheckPrefixes(catalog);
+        return catalog;
+    }
+
+    private static GovernmentCatalog PrivateCatalog(string root)
     {
         var catalog = Load(root);
         catalog.ThrowIfInvalid();
@@ -27,6 +40,12 @@ public sealed class GovernmentCatalog
             GitHubWrites = false, WebsitePublication = false,
             Limits = config.Limits with { OperationsPerRun = 1 }
         };
+        return catalog;
+    }
+
+    public static GovernmentCatalog LoadPermitV1(string root, string request)
+    {
+        var catalog = PrivateCatalog(root);
         catalog.Permit = new PermitReview(request);
         catalog.Permit.Register(catalog);
         catalog.Validate(ContentCatalog.Load(root), catalog.CreateOperations());
@@ -34,7 +53,7 @@ public sealed class GovernmentCatalog
         return catalog;
     }
 
-    internal OperationRegistry CreateOperations() => new(Permit?.Operations);
+    internal OperationRegistry CreateOperations() => new(Permit?.Operations ?? Service?.Operations);
 
     public bool Available { get; private set; }
     public string RepositoryRoot { get; private set; } = "";

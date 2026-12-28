@@ -485,6 +485,7 @@ public static class WorldGovCommand
         Console.WriteLine("  worldgov government bootstrap [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government scenario list|run ID [--dry-run] [--state PATH]");
         Console.WriteLine("  worldgov government economy --dry-run");
+        Console.WriteLine("  worldgov government service-v1 INPUT [--pause MAS|MPTS|MDT] --dry-run");
         Console.WriteLine("  worldgov government permit-v1 brief|register|recurring --dry-run");
         Console.WriteLine("  worldgov government constitution legislation --dry-run");
         Console.WriteLine("  worldgov government constitution list|run ID [--dry-run] [--state LOCAL-PATH]");

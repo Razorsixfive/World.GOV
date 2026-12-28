@@ -9,6 +9,16 @@ internal static class GovernmentCommand
 {
     public static int Run(ContentCatalog content, string[] args)
     {
+        if (args.ElementAtOrDefault(1) == "service-v1")
+        {
+            if (args.Length is not (4 or 6) || args[^1] != "--dry-run" || args.Length == 6 && args[3] != "--pause")
+                throw new ArgumentException("Use service-v1 INPUT [--pause OFFICE] --dry-run.");
+            var local = GovernmentCatalog.LoadServiceV1(content.RepositoryRoot, args[2], args.Length == 6 ? [args[4]] : []);
+            var review = ServiceReview.Demonstrate(local);
+            Print(new { registration = "service-v1", input = args[2], intake = review.Cases.Count == 0 ? "Paused" : "Admitted",
+                roster = GovernmentProjection.Create(local, review, PermitReview.Start)["agencies.json"], review });
+            return 0;
+        }
         if (args.ElementAtOrDefault(1) == "permit-v1")
         {
             if (args.Length != 4 || args[3] != "--dry-run")
