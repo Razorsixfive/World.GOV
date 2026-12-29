@@ -6,6 +6,8 @@
 
 [7.2 verification](revision-7.2-implementation.md) · R2a and R2b passed locally on four checked pairs, synthetic interval and stop fixtures and Edge keyboard journeys. X1–X4 passed for applicable local checks. X5 had no integration change. Actual waits and intermediate case fields remain unavailable.
 
+[7.3 verification](revision-7.3-implementation.md) · R3a and R3b passed locally on bounded dispatch grids, recorded replay, descriptive seed contrasts, partial cancellation and recovery. Applicable X1–X4 passed. X5 had no integration change. No first-service clock or inference claim.
+
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|
 | X1 | Diff first, confirm authorities and pins. Applicable build, authored validation, tests and direct controls pass. Preserve archived readability, old council and signed/trusted paths | Revisions, status before/after, versions, exact commands, exit codes, totals, immutable digest comparison |

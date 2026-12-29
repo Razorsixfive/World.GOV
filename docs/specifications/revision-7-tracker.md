@@ -2,7 +2,7 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-**No active phase. Next eligible [7.3](revision-7.3-handoff.md).** Latest [7.2 verification](revision-7.2-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
+**No active phase. Next eligible [7.4](revision-7.4-handoff.md).** Latest [7.3 verification](revision-7.3-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
@@ -12,8 +12,8 @@
 | [7.G3](revision-7.G3-prompt.md) | G3a–c | W, E if compatible | GovernmentEventTests, GovernmentPressTests, GovernmentReleaseTests, simulation and portal | [Six comparisons](revision-7.G3-ledger.md) and [two weeks](revision-7.G3-weeks.md) | Private schedule-v1, contextual-v1, inspect-only internal choices | Locally verified |
 | [7.1](revision-7.1-prompt.md) | R1a–b | E | test_dispatch, test_lab, test_forks, test_workbench, browser | [Fork controls and replay pairs](revision-7.1-implementation.md) | Verified held-out first only, private first-fork-v1 | Locally verified |
 | [7.2](revision-7.2-prompt.md) | R2a–b | E | test_timeline, test_forks, test_workbench, browser | [Timeline fixtures and replay](revision-7.2-implementation.md) | Final case fields only, bisect complete cumulative choice divergence | Locally verified |
-| [7.3](revision-7.3-prompt.md) | R3a–b | E | test_dispatch, test_council, test_workbench, browser | [Handoff](revision-7.3-handoff.md), effective grid and cancellation ledger | Freeze factors, quotas and independent units | Eligible |
-| [7.4](revision-7.4-prompt.md) | R4a–b | E | test_dispatch, test_council, test_workbench, browser | Takeover and refusal traces | Choose expiry and RNG consumption rules | Waiting |
+| [7.3](revision-7.3-prompt.md) | R3a–b | E | test_dispatch, test_council, test_workbench, browser | [Effective grids and cancellation ledger](revision-7.3-implementation.md) | Horizon and processing weight, 2–4 cells, descriptive seed pairs | Locally verified |
+| [7.4](revision-7.4-prompt.md) | R4a–b | E | test_dispatch, test_council, test_workbench, browser | [Handoff](revision-7.4-handoff.md), takeover and refusal traces | Choose expiry and RNG consumption rules | Eligible |
 | [7.5](revision-7.5-prompt.md) | R5a–b | W + E | ResearchInventoryTests, ResearchTests, test_research, both browsers | Import and withdrawal journey | Decide recipe eligibility and need for public ADR | Waiting |
 | [7.6](revision-7.6-prompt.md) | R6a–b | W + E where supported | InstitutionalChaosTests, GovernmentRedTeamTests, SDK replay | Matched intervention records | Freeze recovery predicate and supported event rules | Waiting |
 | [7.7](revision-7.7-prompt.md) | R7a–b | W + E, C read-only | All applicable suites and four exports | Demo and readiness report | Assess performance, human review and hosted gaps | Waiting |
@@ -74,3 +74,9 @@ E added private first-fork-v1, admission and comparison. R1a passed four first/4
 Activated after verified 7.1 with R2a–b and X1–X5 outstanding. [Timeline report, commands, failures and recovery](revision-7.2-implementation.md) · [7.3 handoff](revision-7.3-handoff.md).
 
 E added synchronized private inspection. R2a passed four restored pairs and linked keyboard checkout. R2b passed recovering counters, bounded search, missing data and stop fixtures. X1–X4 passed locally with 40 E tests, direct closure, CLI parity, Edge, 551 W application tests, 17 analyzer tests, 38 script tests and both committed inventories. X5 had no integration change. W documentation only, C unchanged. Waits and intermediate case snapshots unavailable in actual pairs. Keep prior human, hosted, rights and independent reproduction obligations open. No 7.3 work started.
+
+## 29 December 2026 · 7.3 locally verified
+
+Activated after verified 7.2 with R3a–b and X1–X5 outstanding. [Study report, grids, failures and recovery](revision-7.3-implementation.md) · [7.4 handoff](revision-7.4-handoff.md).
+
+E added private controlled dispatch studies. R3a passed two and four cells, budget checks, matched distributions and keyboard trace comparison. R3b passed refusal, saturation, active and pending cancellation, partial results, repeat accounting and restart. X1–X4 passed locally with 45 E tests, direct closure, CLI parity, restored forks and archives, Edge, 551 application, 17 analyzer and 38 script tests plus both committed inventories. X5 had no integration change. W documentation only, C unchanged. First-service waits unavailable. Preserve human, hosted, rights and independent reproduction obligations. No 7.4 implementation.

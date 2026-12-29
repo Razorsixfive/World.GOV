@@ -1,0 +1,20 @@
+# Revision 7.4 · Human and hybrid decisions
+
+Eligible after the [7.3 local exit](revision-7.3-implementation.md). No implementation started. Use the [7.4 prompt](revision-7.4-prompt.md) only under separate instruction. Check [master](revision-7.md), [tracker](revision-7-tracker.md), [acceptance](revision-7-acceptance.md), [baseline](revision-7-baseline.md), government design, all three current trees, AGENTS, runbooks and ADRs 045, 049, 051, 052, 055, 057, 058 and 059. Recheck actual heads and pending edits. Never assume a working change was committed.
+
+## Entry and ownership
+
+The 7.3 bases were W 877fdc3, E 0fd825a and C 1c27df5. Include the verified private sweep and documentation changes. E owns the local technical English experience, decision policies, private records and analysis. W owns legality, engine preconditions, identity and replay. C remains editorial only. Internal G3 decisions are outside recipient authority. No canonical state, scheduler interaction, model, public bridge, admission, workflow, publishing or production change.
+
+Restore fresh private copies following [7.0 custody](revision-7.0-implementation.md#recovery), [7.1 pairs](revision-7.1-implementation.md) and [7.3 inventories](revision-7.3-implementation.md). Retain every original source inventory including jobs.py alongside each old fork or sweep. Keep both council registrations and their distinct input bytes. Do not mix pins or treat a projection as authority to step. Inspect storage age and locks before use. Verify exact execution and recorded-action replay separately.
+
+## Reuse and decisions to freeze
+
+* Start with dispatch_lab.runner.rollout and policy.observe. Apply only a recipient present in the current ordered legal list. Use the existing Environment, action precondition and engine step. Review council_lab ballots, seat order and deadlock before any mixed voting. No imported model or arbitrary instruction. Document supported deterministic first, seeded random, compatible learned and human turns.
+* Reuse the authenticated Workbench server, Jobs worker, observer, cancellation and terminal accounting. Preserve exact IPv4 Host with port, Origin, X-Lab, JSON and size limits. Use the same live job on authenticated reconnect. No automatic replay of a pending vote, second worker or deadline reset. Keep four outstanding including active, 256 history entries, 600 s total and tighter SDK limits. A wait must expire even if the SDK observer receives no new call.
+* Before coding freeze request lifetime, actor identity, policy state and random draw consumption on override and automatic resumption. Bind one decision to run, actor, step, pre-state, ordered legal targets and expiry. Serialize response, timeout and cancellation. Recheck legality at use. Reject stale, duplicate, malformed and illegal replies without advancing. Restart interrupts pending work. Prevent a late reply from reaching any later decision.
+* Preserve paired-v1, first-fork-v1 and sweep-v1. A paused human turn changes replay semantics. Decide whether a new private record and ADR are necessary. Record decision source, ordering and complete applied actions separately from private notes. Reconstruct offline without the original actor. Label deterministic segment checks separately from whole-run claims. No notes or secrets in evidence projections.
+
+## Exit evidence
+
+R4a needs one intervention, automatic resumption, segment checks and identical offline replay without human input or notes. R4b needs stale, duplicate, illegal and failed responses, timeout, cancellation, disconnect, authenticated reconnect and restart with exact step counts and single-use evidence. Cover keyboard-only operation, focus, non-color status, reduced motion and desktop and 320 px. Preserve both archives, R1/R2 control pairs, 7.3 matched counts and partial cancellation. Repeat applicable X1–X5, dispatch, council, Workbench, full E suite, direct closure, CLI parity, browser and W gates. Record commands, failures and residual human and hosted limits. Update guides, tracker, matrix, report and 7.5 handoff only on exit. Stop before static import or later work.
