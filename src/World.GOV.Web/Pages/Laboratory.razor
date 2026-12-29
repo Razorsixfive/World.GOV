@@ -166,6 +166,18 @@
             }
         </details>
     }
+    @if (!Loading && !Failed && (current?.Comparison != null || registration != null))
+    {
+        <p id="research-playback">@T("Playback only. The published results do not contain a complete run plan.")</p>
+        @if (current?.Entry is { Contract: "research-v1", Sha256: ResearchPack.PreviewDigest }
+            && registration != null && RecipeUrl != null)
+        {
+            <h3>@T("Try a separate synthetic experiment")</h3>
+            <p>@T("Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.")</p>
+            <a class="text-link" id="synthetic-plan" href="@RecipeUrl" download="dispatch-window-v1.json">@T("Download synthetic plan reference (JSON)")</a>
+            <p>@T("In your private World.GOV.Experiments Workbench, select this file, review compatibility and confirm the run. Nothing starts here.")</p>
+        }
+    }
     @if (!Failed && !Loading && current?.Entry is { } entry && Data.Manifest?.Research is { } publication)
     {
         <details>
@@ -183,6 +195,17 @@
 </section>
 
 @code {
+    // A built-in reference only. Study bytes never supply a plan or a URL.
+    private const string Recipe = """{"format":"synthetic-v1","recipe":"dispatch-window","sha256":"4fceddf6eca76f306ec3a5d5c45489dba91907128f24b7cb88d76e72ba86dcf8"}""";
+    private static readonly string? RecipeUrl = Download();
+
+    private static string? Download()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(Recipe);
+        return ResearchInventory.Digest(bytes) == "20751d895bd7298b4794b9e059e002747f048a539ee6519f31699c5d3da5b146"
+            ? "data:application/json;base64," + Convert.ToBase64String(bytes) : null;
+    }
+
     [CascadingParameter] public string SelectedLocale { get; set; } = "en-US";
     [Parameter] public string? EnvironmentId { get; set; }
     [Parameter] public int? TrialSeed { get; set; }

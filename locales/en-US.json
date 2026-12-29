@@ -5,6 +5,11 @@
   "englishName": "English",
   "direction": "ltr",
   "strings": {
+    "Playback only. The published results do not contain a complete run plan.": "Playback only. The published results do not contain a complete run plan.",
+    "Try a separate synthetic experiment": "Try a separate synthetic experiment",
+    "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.": "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.",
+    "Download synthetic plan reference (JSON)": "Download synthetic plan reference (JSON)",
+    "In your private World.GOV.Experiments Workbench, select this file, review compatibility and confirm the run. Nothing starts here.": "In your private World.GOV.Experiments Workbench, select this file, review compatibility and confirm the run. Nothing starts here.",
     "Why now?": "Why now?",
     "Earlier decision in this case": "Earlier decision in this case",
     "Routine checks without a new discrepancy": "Routine checks without a new discrepancy",

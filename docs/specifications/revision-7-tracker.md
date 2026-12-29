@@ -2,7 +2,7 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-**No active phase. Next eligible [7.5](revision-7.5-handoff.md).** Latest [7.4 verification](revision-7.4-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
+**No active phase. Next eligible [7.6](revision-7.6-handoff.md).** Latest [7.5 verification](revision-7.5-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
@@ -14,8 +14,8 @@
 | [7.2](revision-7.2-prompt.md) | R2a–b | E | test_timeline, test_forks, test_workbench, browser | [Timeline fixtures and replay](revision-7.2-implementation.md) | Final case fields only, bisect complete cumulative choice divergence | Locally verified |
 | [7.3](revision-7.3-prompt.md) | R3a–b | E | test_dispatch, test_council, test_workbench, browser | [Effective grids and cancellation ledger](revision-7.3-implementation.md) | Horizon and processing weight, 2–4 cells, descriptive seed pairs | Locally verified |
 | [7.4](revision-7.4-prompt.md) | R4a–b | E | test_dispatch, test_council, test_turns, test_workbench, browser | [Operator traces and refusals](revision-7.4-implementation.md) | One local operator, up to 60 s within budget, skip override draw, resume frozen policy | Locally verified |
-| [7.5](revision-7.5-prompt.md) | R5a–b | W + E | ResearchInventoryTests, ResearchTests, test_research, both browsers | [Handoff](revision-7.5-handoff.md), import and withdrawal journey | Decide recipe eligibility and need for public ADR | Eligible |
-| [7.6](revision-7.6-prompt.md) | R6a–b | W + E where supported | InstitutionalChaosTests, GovernmentRedTeamTests, SDK replay | Matched intervention records | Freeze recovery predicate and supported event rules | Waiting |
+| [7.5](revision-7.5-prompt.md) | R5a–b | W + E | ResearchInventoryTests, ResearchTests, test_research, both browsers | [Import and withdrawal](revision-7.5-implementation.md) | Built-in Dispatch reference, no new admission | Locally verified |
+| [7.6](revision-7.6-prompt.md) | R6a–b | W + E where supported | InstitutionalChaosTests, GovernmentRedTeamTests, SDK replay | [Handoff](revision-7.6-handoff.md), matched intervention records | Freeze recovery predicate and supported event rules | Eligible |
 | [7.7](revision-7.7-prompt.md) | R7a–b | W + E, C read-only | All applicable suites and four exports | Demo and readiness report | Assess performance, human review and hosted gaps | Waiting |
 
 ## Execution contract
@@ -88,3 +88,9 @@ Activated after verified 7.3 with R4a–b and X1–X5 outstanding. [Report, fail
 E added private operator-turn-v1. R4a passed on first, seeded random, official and revised with conditional regeneration and restored offline replay. R4b passed single-use, stale, illegal and failed responses, reconnect, timeout, saturation, cancellation and interruption. Whole-run human execution unsupported.
 
 Applicable X1–X4 passed locally. E 47 tests, direct closure, CLI parity, restored forks and grids, Edge keyboard journeys and 20 repeated HTTP boundary checks after a Windows abort. W 551 application, 17 analyzer and 38 script tests plus authored and committed sibling validation. X5 had no integration change. W documentation only, C unchanged. Carry forward human accessibility, hosted, rights and independent reproduction obligations. No static import work.
+
+## 29 December 2026 · 7.5 locally verified
+
+Activated after verified 7.4 with R5a–b and X1–X5 outstanding. [Report, commands and hashes](revision-7.5-implementation.md) · [7.6 handoff](revision-7.6-handoff.md).
+
+W supplied the bilingual synthetic reference. E reviewed and confirmed the fixed plan privately. C unchanged. R5a passed from both downloads through comparison, restored exact verification and replay. R5b passed strict refusal, isolation, legacy playback and withdrawal. X1–X5 passed locally including 551 application, 17 analyzer, 38 script and 48 E tests, direct control, CLI parity, both archived council replays, Edge and eight fixed-time exports. No new public contract. Carry forward human, hosted, rights and independent reproduction obligations. No resilience work started.

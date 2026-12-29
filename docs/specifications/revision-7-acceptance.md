@@ -10,6 +10,8 @@
 
 [7.4 verification](revision-7.4-implementation.md) · R4a and R4b passed locally on four operator interventions, automatic continuation, conditional execution checks, offline replay, single-use responses and bounded failure paths. Applicable X1–X4 passed. X5 had no integration change. Whole-run exact human execution unsupported.
 
+[7.5 verification](revision-7.5-implementation.md) · R5a, R5b and X1–X5 passed locally. Both languages reached the fixed private Dispatch comparison. Archive playback, refusal, withdrawal, restoration and paired export hashes checked. Independent reproduction, manual accessibility and hosted checks remain open.
+
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|
 | X1 | Diff first, confirm authorities and pins. Applicable build, authored validation, tests and direct controls pass. Preserve archived readability, old council and signed/trusted paths | Revisions, status before/after, versions, exact commands, exit codes, totals, immutable digest comparison |

@@ -5,6 +5,11 @@
   "englishName": "Danish",
   "direction": "ltr",
   "strings": {
+    "Playback only. The published results do not contain a complete run plan.": "Kun afspilning. De offentliggjorte resultater indeholder ikke en fuldstændig forsøgsplan.",
+    "Try a separate synthetic experiment": "Prøv et særskilt syntetisk forsøg",
+    "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.": "Sammenlign syv fordelingsstrategier over fem handlinger. Eksemplet bruger referenceregistreringen uden afstemninger i rådet. Det kan ikke genskabe de offentliggjorte forsøg.",
+    "Download synthetic plan reference (JSON)": "Hent reference til den syntetiske forsøgsplan (JSON)",
+    "In your private World.GOV.Experiments Workbench, select this file, review compatibility and confirm the run. Nothing starts here.": "Vælg filen i dit private World.GOV.Experiments Workbench, kontrollér kompatibiliteten, og bekræft kørslen. Intet starter her.",
     "Why now?": "Hvorfor nu?",
     "Earlier decision in this case": "Tidligere afgørelse i sagen",
     "Routine checks without a new discrepancy": "Rutinekontroller uden nye afvigelser",

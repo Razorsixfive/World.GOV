@@ -246,6 +246,7 @@ const server = http.createServer(async (request, response) => {
             delete strings["Engineering"];
             strings["Direct references"] = "<script>window.engineeringInjection = true</script>";
         }
+        delete strings["Download synthetic plan reference (JSON)"];
         delete strings["Citizen portal"];
         delete strings["Constitutional sandbox"];
         delete strings["Operations Center"];
@@ -380,7 +381,7 @@ function onBrowserEvent(message) {
     if (message.method === "Runtime.exceptionThrown") javascriptErrors.push(message.params.exceptionDetails.text);
     if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")
         javascriptErrors.push(message.params.args.map(arg => arg.value ?? arg.description).join(" "));
-    if ((engineeringOnly || citizenOnly || sandboxOnly || operationsOnly || pressOnly) && message.method === "Network.requestWillBeSent")
+    if ((engineeringOnly || citizenOnly || sandboxOnly || operationsOnly || pressOnly || process.env.WORLDGOV_BROWSER_RESEARCH) && message.method === "Network.requestWillBeSent")
         citizenRequests.push(message.params.request.url);
     if (message.method === "Network.responseReceived") received.push(message.params.response);
 }
@@ -621,7 +622,10 @@ async function check() {
         return;
     }
     if (process.env.WORLDGOV_BROWSER_RESEARCH) {
+        await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
         const reads = () => received.filter(r => r.url.includes("/data/" + researchFile));
+        const offered = "document.querySelector('#synthetic-plan')";
+        const indexed = researchFile === "research-index-v1.json";
         const rows = n => waitFor(`document.querySelectorAll('.research tbody tr').length === ${n}`);
         const fit = async () => {
             for (const width of widths) {
@@ -637,6 +641,7 @@ async function check() {
             await checkRelated("engineering");
             if (!json("manifest.json").datasets.includes(researchFile)) {
                 await waitFor("document.querySelector('.research-empty')");
+                assert.equal(await evaluate(offered), null);
                 assert.equal(reads().length, start);
                 continue;
             }
@@ -649,6 +654,8 @@ async function check() {
                 if (council > 0) await field("#research-study", String(council));
             }
             await rows(10);
+            assert.equal(await evaluate("!!" + offered), indexed);
+            assert.ok(await evaluate("!!document.querySelector('#research-playback')"));
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.outcomes strong'), node => Number(node.textContent))"),
                 [4211, 2, 0, 1]);
             const storage = () => evaluate("JSON.stringify([localStorage,sessionStorage])");
@@ -664,6 +671,21 @@ async function check() {
             await open(".research a[href='laboratory/expanded/4213/official']");
             await waitFor("document.querySelector('#research-frame')");
             await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            if (indexed) {
+                const label = locale === "da-DK" ? "Hent reference til den syntetiske forsøgsplan (JSON)" :
+                    "Download synthetic plan reference (JSON)";
+                assert.equal(await evaluate(offered + ".textContent"), label);
+                const folder = await mkdtemp(path.join(os.tmpdir(), "dispatch-"));
+                await command("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: folder }, null);
+                await evaluate(offered + ".focus()");
+                assert.ok(await evaluate("document.activeElement === " + offered));
+                await enter();
+                const file = path.join(folder, "dispatch-window-v1.json");
+                for (let n = 0; n < 100 && !existsSync(file); n++) await delay(100);
+                assert.equal(createHash("sha256").update(readFileSync(file)).digest("hex"),
+                    "20751d895bd7298b4794b9e059e002747f048a539ee6519f31699c5d3da5b146");
+                console.log("Synthetic example", locale, file);
+            }
             await evaluate("document.querySelector('#research-next').focus()");
             await enter();
             await waitFor("document.querySelector('#research-frame').dataset.step === '2'");
@@ -681,12 +703,21 @@ async function check() {
             await navigate("laboratory/unknown/4211/consent");
             await waitFor("document.querySelector('.research-empty')");
         }
+        if (indexed &&
+            JSON.parse(Buffer.from(json(researchFile).manifest, "base64")).packs.some(p => p.contract === "research-v1")) {
+            fixtureMode = "partial-citizen";
+            await go("laboratory/council/4211/first");
+            await field("#site-language", "da-DK");
+            await waitFor(offered);
+            assert.equal(await evaluate(offered + ".textContent"), "Download synthetic plan reference (JSON)");
+        }
         fixtureMode = "comparisons";
         for (const locale of ["en-US", "da-DK"]) {
             await go("laboratory");
             await field("#site-language", locale);
             await rows(2);
             await waitFor("document.querySelector('#research-study')");
+            assert.equal(await evaluate(offered), null);
             for (const id of ["algorithm", "trial", "seed", "environment", "metric"])
                 assert.ok(await evaluate("!!document.querySelector('#research-" + id + "')"));
             await field("#research-algorithm", "route2");
@@ -703,6 +734,8 @@ async function check() {
         await go("laboratory");
         await waitFor("document.querySelector('.research-empty')");
         assert.deepEqual(javascriptErrors, []);
+        assert.equal(await evaluate(offered), null);
+        assert.ok(citizenRequests.every(url => !/^https?:/.test(url) || new URL(url).origin === origin));
         console.log({ product, requests: reads().length, widths, locales: 2 });
         return;
     }

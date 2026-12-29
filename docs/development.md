@@ -336,6 +336,12 @@ Serve only the printed preview directory on loopback with a static server using 
 
 To deselect, assemble a fresh ordinary site using the existing export command. The reader skips the dataset on older manifests. On drift, discard the failed staging copy from consideration and restore a matched archived pack, verifier and site in fresh storage. Never overwrite the original installation or move a preview into a release. Local validation is separate from rights review, independent evidence review and publication approval.
 
+## Synthetic Laboratory example
+
+In a publication with a validated research index containing council 1.0.0, open Laboratory and choose **Download synthetic plan reference (JSON)**. The file names a built-in Dispatch example in World.GOV.Experiments. Transfer it manually to the private installation and follow the [Workbench example](https://github.com/Razorsixfive/World.GOV.Experiments#from-laboratory-to-a-private-comparison). A local preview or older publication provides playback without this download. The published council uses different voting rules and cannot be reconstructed from the file. The static reader never opens a private server.
+
+Use `WORLDGOV_BROWSER_RESEARCH=1` with the Pages harness above. On an eligible publication it prints both temporary download locations. Use those files in separate private browser checks. See [withdrawal](ecosystem-release.md#publish-or-withdraw-research).
+
 ## Ecosystem rehearsal
 
 Use an operator-owned, quiet workspace with cached dependencies, no credentials and trusted local tools. Run the normal Release build, tests and validation from this checkout first. Neither sibling is required for those steps. The Content owner can supply a private review copy to a separately trusted validator. The Laboratory owner can replay against retained installations independently of Content. Paths here are examples. Keep editorial inputs outside the engine and all private research storage outside the site.
