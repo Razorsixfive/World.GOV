@@ -8,6 +8,8 @@
 
 [7.3 verification](revision-7.3-implementation.md) · R3a and R3b passed locally on bounded dispatch grids, recorded replay, descriptive seed contrasts, partial cancellation and recovery. Applicable X1–X4 passed. X5 had no integration change. No first-service clock or inference claim.
 
+[7.4 verification](revision-7.4-implementation.md) · R4a and R4b passed locally on four operator interventions, automatic continuation, conditional execution checks, offline replay, single-use responses and bounded failure paths. Applicable X1–X4 passed. X5 had no integration change. Whole-run exact human execution unsupported.
+
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|
 | X1 | Diff first, confirm authorities and pins. Applicable build, authored validation, tests and direct controls pass. Preserve archived readability, old council and signed/trusted paths | Revisions, status before/after, versions, exact commands, exit codes, totals, immutable digest comparison |

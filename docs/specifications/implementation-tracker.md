@@ -1,6 +1,6 @@
 # World.GOV implementation tracker
 
-**Revision 7 · [7.0 CPU reference](revision-7.0-implementation.md)** · [Master specification](revision-7.md) · [Tracker and phase prompts](revision-7-tracker.md) · [Acceptance matrix](revision-7-acceptance.md) · [7.G3 verification](revision-7.G3-implementation.md) · [7.1 verification](revision-7.1-implementation.md) · [7.2 verification](revision-7.2-implementation.md) · [7.3 verification](revision-7.3-implementation.md) · [7.4 architectural handoff](revision-7.4-handoff.md). Follow the tracker for eligibility. Prior obligations remain open.
+**Revision 7 · [7.0 CPU reference](revision-7.0-implementation.md)** · [Master specification](revision-7.md) · [Tracker and phase prompts](revision-7-tracker.md) · [Acceptance matrix](revision-7-acceptance.md) · [7.G3 verification](revision-7.G3-implementation.md) · [7.1 verification](revision-7.1-implementation.md) · [7.2 verification](revision-7.2-implementation.md) · [7.3 verification](revision-7.3-implementation.md) · [7.4 verification](revision-7.4-implementation.md) · [7.5 architectural handoff](revision-7.5-handoff.md). Follow the tracker for eligibility. Prior obligations remain open.
 
 **Local Laboratory extension · 24 December 2026** · [Workbench verification and architectural handoff](laboratory-workbench.md). Private paired analysis, queue, playback and draft preparation in Experiments. Exact execution verification and recorded-action replay passed for the new service-gap study. Original council bytes and public contracts retained. No release action.
 
