@@ -30,7 +30,10 @@ public sealed partial class SimulationEnvironment
 {
     /// <summary>Private administrative dispatch only. The first scenario operation always precedes injection.</summary>
     public static ChaosTrial RunChaos(string root, ChaosPlan plan, ContentProfiles.Selection? selection = null,
-        CancellationToken token = default)
+        CancellationToken token = default) => RunChaos(root, plan, selection, token, static trial => trial);
+
+    private static T RunChaos<T>(string root, ChaosPlan plan, ContentProfiles.Selection? selection,
+        CancellationToken token, Func<ChaosTrial, T> finish)
     {
         if (plan is not { Version: 1, SourceSha256.Length: 64, Scenario.Length: > 0 and <= 128,
                 Agency.Length: > 0 and <= 128, Episode.StepLimit: >= 1 and <= MaxSteps,
@@ -57,7 +60,7 @@ public sealed partial class SimulationEnvironment
                 Compare(control, sustained), Compare(control, restored), 6, operations);
             if (JsonSerializer.SerializeToUtf8Bytes(trial).Length > plan.MaxBytes)
                 throw new InvalidDataException("Chaos report budget exceeded.");
-            return trial;
+            return finish(trial);
 
             ChaosPath Pair(int until)
             {
@@ -127,9 +130,24 @@ public sealed partial class SimulationEnvironment
                 if (!held.SequenceEqual(due.Where(m => denied.Contains(m.Recipient)).Select(m => m.Id)))
                     throw new InvalidDataException("Chaos phase diverged.");
             }
-            var action = view.Step == 0
-                ? view.AvailableActions.Single(a => a.Kind == "scenario" && a.Target == plan.Scenario)
-                : view.AvailableActions.FirstOrDefault(a => !Held(a.Target));
+            SimulationAction? action;
+            if (expected is null)
+                action = view.Step == 0
+                    ? view.AvailableActions.Single(a => a.Kind == "scenario" && a.Target == plan.Scenario)
+                    : view.AvailableActions.FirstOrDefault(a => !Held(a.Target));
+            else
+            {
+                // Consume the recorded turn, including clock-only turns, without invoking the chooser.
+                if (samples.Count >= expected.Samples.Length ||
+                    expected.Samples[samples.Count] is not { } turn || turn.Step != view.Step ||
+                    turn.Day != day || !turn.Held.SequenceEqual(held))
+                    throw new InvalidDataException("Chaos clock diverged.");
+                action = turn.Delivered is null ? null : expected.Final.Actions[turn.Step];
+                if (view.Step == 0 && (action?.Kind != "scenario" || action.Target != plan.Scenario) ||
+                    view.Step > 0 && (action != null && Held(action.Target) ||
+                        view.AvailableActions.TakeWhile(a => a != action).Any(a => !Held(a.Target))))
+                    throw new InvalidDataException("Invalid recorded dispatch.");
+            }
             if (action is null)
             {
                 samples.Add(new(view.Step, day, view.Pending.Length, blocked, held, null, null));
@@ -142,8 +160,6 @@ public sealed partial class SimulationEnvironment
                 continue;
             }
 
-            if (expected != null && (view.Step >= expected.Final.Actions.Length || expected.Final.Actions[view.Step] != action))
-                throw new InvalidDataException("Chaos action diverged.");
             frame = Advance(frame, action, token);
             var receipt = frame.Snapshot.Trace[^1];
             if (view.Step > 0 && (held.Contains(receipt.Id) ||

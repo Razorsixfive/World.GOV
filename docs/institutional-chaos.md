@@ -30,3 +30,40 @@ Interrupted counts distinct directly held IDs. Descendants follows control causa
 For substantive recovery inspect Solved and procurement Completed separately from status, allocation, expenditure, original and reported overrun. An absent project has no completion observation. Compare outstanding work, reporting and actual outcomes even when receipt sets match. No inference about insolvency, cash balances, legislation, succession, citizens, constitutional disputes, peers or real institutions. No public admission, security disclosure, credit or publication path.
 
 Use one isolated offline worker with two cores, 2 GiB RAM, zero GPU, ten episodes and ten minutes total. One invocation consumes six episodes. Never stack two calls in one allowance. Cancel on host budget exhaustion and terminate a stuck worker after five seconds of grace. Discard private results after review.
+
+## Did service recover?
+
+Use the [7.6 comparison](specifications/revision-7.6-implementation.md) for a private administrative trial. With the reviewed identity and source above, let DIA handle only one more investigation after intake. Run capture and verification in separate host jobs with their own allowances.
+
+~~~csharp
+var intervention = new InterventionPlan(new ChaosPlan(sourceSha256, episode, "bootstrap",
+    DispatchFault.Capacity, "DIA", StartDay: 0, RestoreDay: 3, HorizonDay: 10, Permits: 1));
+var capture = SimulationEnvironment.RunResilience(root, intervention, selection, token);
+var bytes = capture.Encode();
+var expected = capture.Digest();
+~~~
+
+Keep the exact compact bytes and retain the digest separately. In a fresh private installation check the reviewed source, binaries, identity, selection, plan and digest independently. Supply the original plan, restored copy and trusted digest.
+
+~~~csharp
+var verified = SimulationEnvironment.VerifyResilience(root, intervention, bytes, expected, selection, token);
+var window = verified.Restored;
+var delayed = verified.Paths.RestoredImpact.Delayed;
+~~~
+
+No state importer. Each job runs three paths and consumes the recorded actions and waits in three fresh reconstructions. Verification also requires the entire regenerated record to match byte for byte. Preserve failed attempts separately. On drift stop, recover the original installation into new storage and rerun there. Never repair a pin. No evidence from a cancelled or over-budget job.
+
+Use the Clock array in order. Day zero begins at the seeded UTC opening. Start applies after intake and before dispatch on its day. The allowance spans the intervention and never renews. Restore precedes same-day dispatch. Close follows the last eligible turn. Planned boundaries can outlast actual work. Sample is a zero-based index into that arm’s Samples. A scheduled-wait follows a receipt. A hold with no dispatch ends at the next wake or the observation boundary. UntilDay gives that endpoint. Inspect Held even when another office dispatches. FirstDifferenceSample compares day, step, queue counts, held IDs, receipt and changed case against control, including a missing tail.
+
+Compare final Resolved (current administrative status), Solved (actual problem flag), Gap (resolved minus solved), Pending (including future work) and Expenditure (fictional units including initial costs). Check individual receipts for success claims later superseded. Match delayed IDs to delivery days. Outstanding control receipts can exceed the current queue. A zero gap can coexist with no service.
+
+| Restored.Recovery | Interpretation |
+|---|---|
+| recovered | After a hold, both paths drained, all control receipts arrived and every case matches control on solution and procurement completion including absence. DaysToRecovery runs from restoration to the later last delivery. Zero means same day. |
+| censored | Exposed but recovery unobserved by close. CensoredAfterDays is the follow-up length, possibly zero. No permanent failure inferred. |
+| unexposed | No dispatch was held in the observed window. |
+| unavailable | Step limit or blocked routing in either comparison path prevents assessment. |
+
+Control and sustained have no restoration clock. Return to baseline can leave every problem unsolved. For example, restore MFA on day 3 in efficiency-reform and compare closing that day with closing on day 10. The extra observation reveals a day 4 return to baseline. The ministry reports success. The problem remains open.
+
+Only first-unheld-v1 is supported. MutualClearance models a temporary queue dependency. No reward input, memory erasure, policy handover or arbitrary events. The pinned Laboratory cannot replay timed holds. Use this Tooling host only.
