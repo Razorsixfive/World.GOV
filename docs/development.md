@@ -344,6 +344,8 @@ To deselect, assemble a fresh ordinary site using the existing export command. T
 
 In a publication with a validated research index containing council 1.0.0, open Laboratory and choose **Download synthetic plan reference (JSON)**. The file names a built-in Dispatch example in World.GOV.Experiments. Transfer it manually to the private installation and follow the [Workbench example](https://github.com/Razorsixfive/World.GOV.Experiments#from-laboratory-to-a-private-comparison). A local preview or older publication provides playback without this download. The published council uses different voting rules and cannot be reconstructed from the file. The static reader never opens a private server.
 
+The same publication gate exposes **GPU and LLM experiments** in both locales. It explains the optional [private Workbench controls](https://github.com/Razorsixfive/World.GOV.Experiments/blob/main/WORKBENCH.md#gpu-and-language-models). The static site never probes a device or model service. The synthetic plan reference contains no provider settings or saved decisions. See the [post-7.7 implementation and verification notes](workbench-compute.md).
+
 Use `WORLDGOV_BROWSER_RESEARCH=1` with the Pages harness above. On an eligible publication it prints both temporary download locations. Use those files in separate private browser checks. See [withdrawal](ecosystem-release.md#publish-or-withdraw-research).
 
 ## Ecosystem rehearsal

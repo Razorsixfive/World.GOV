@@ -6,6 +6,9 @@
   "direction": "ltr",
   "strings": {
     "Playback only. The published results do not contain a complete run plan.": "Playback only. The published results do not contain a complete run plan.",
+    "GPU and LLM experiments": "GPU and LLM experiments",
+    "After verification and replay, compare CPU and WebGPU decisions in the private Workbench. The simulation stays on the CPU.": "After verification and replay, compare CPU and WebGPU decisions in the private Workbench. The simulation stays on the CPU.",
+    "For one LLM turn, connect a local OpenAI-compatible server such as Ollama in Workbench. Saved decisions replay offline without the model.": "For one LLM turn, connect a local OpenAI-compatible server such as Ollama in Workbench. Saved decisions replay offline without the model.",
     "Try a separate synthetic experiment": "Try a separate synthetic experiment",
     "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.": "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.",
     "Download synthetic plan reference (JSON)": "Download synthetic plan reference (JSON)",

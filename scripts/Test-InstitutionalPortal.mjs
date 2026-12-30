@@ -655,6 +655,15 @@ async function check() {
             }
             await rows(10);
             assert.equal(await evaluate("!!" + offered), indexed);
+            assert.equal(await evaluate("!!document.querySelector('#private-compute')"), indexed);
+            if (indexed) {
+                await evaluate("document.querySelector('#private-compute summary').focus()");
+                await enter();
+                await waitFor("document.querySelector('#private-compute[open]')");
+                assert.ok(await evaluate("document.querySelector('#private-compute').innerText.includes('Ollama')"));
+                assert.equal(await evaluate("document.querySelector('#private-compute summary').textContent"),
+                    locale === "da-DK" ? "Forsøg med GPU og sprogmodeller" : "GPU and LLM experiments");
+            }
             assert.ok(await evaluate("!!document.querySelector('#research-playback')"));
             assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.outcomes strong'), node => Number(node.textContent))"),
                 [4211, 2, 0, 1]);

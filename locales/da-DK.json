@@ -6,6 +6,9 @@
   "direction": "ltr",
   "strings": {
     "Playback only. The published results do not contain a complete run plan.": "Kun afspilning. De offentliggjorte resultater indeholder ikke en fuldstændig forsøgsplan.",
+    "GPU and LLM experiments": "Forsøg med GPU og sprogmodeller",
+    "After verification and replay, compare CPU and WebGPU decisions in the private Workbench. The simulation stays on the CPU.": "Efter kontrol og genafspilning kan du sammenligne beslutninger fra CPU og WebGPU i dit private Workbench. Simuleringen kører fortsat på CPU’en.",
+    "For one LLM turn, connect a local OpenAI-compatible server such as Ollama in Workbench. Saved decisions replay offline without the model.": "For at lade en sprogmodel træffe én beslutning skal du forbinde Workbench til en lokal OpenAI-kompatibel server som Ollama. Gemte beslutninger kan genafspilles offline uden modellen.",
     "Try a separate synthetic experiment": "Prøv et særskilt syntetisk forsøg",
     "Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.": "Sammenlign syv fordelingsstrategier over fem handlinger. Eksemplet bruger referenceregistreringen uden afstemninger i rådet. Det kan ikke genskabe de offentliggjorte forsøg.",
     "Download synthetic plan reference (JSON)": "Hent reference til den syntetiske forsøgsplan (JSON)",

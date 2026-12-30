@@ -176,6 +176,11 @@
             <p>@T("Compare seven dispatch policies over five operations. This example uses the reference registration without council votes. It cannot reproduce the published trials.")</p>
             <a class="text-link" id="synthetic-plan" href="@RecipeUrl" download="dispatch-window-v1.json">@T("Download synthetic plan reference (JSON)")</a>
             <p>@T("In your private World.GOV.Experiments Workbench, select this file, review compatibility and confirm the run. Nothing starts here.")</p>
+            <details id="private-compute">
+                <summary>@T("GPU and LLM experiments")</summary>
+                <p>@T("After verification and replay, compare CPU and WebGPU decisions in the private Workbench. The simulation stays on the CPU.")</p>
+                <p>@T("For one LLM turn, connect a local OpenAI-compatible server such as Ollama in Workbench. Saved decisions replay offline without the model.")</p>
+            </details>
         }
     }
     @if (!Failed && !Loading && current?.Entry is { } entry && Data.Manifest?.Research is { } publication)
