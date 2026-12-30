@@ -9,6 +9,65 @@ namespace World.GOV.Tests;
 public sealed partial class GovernmentEngineTests
 {
     [Fact]
+    public async Task ScheduleShadowsDrainWithoutChangingRestoredSevenOfficeReceipts()
+    {
+        EnablePublication();
+        var catalog = Catalog();
+        var prior = new GovernmentEngine(catalog).Run(new(), "administrative-closure", Epoch.AddDays(-2), true).State;
+        prior = await Client(new GitHubStub()).PublishAsync(prior, Epoch.AddDays(-1), true);
+        var archive = GovernmentArchive.Pack(prior, catalog);
+        var original = JsonSerializer.Serialize(archive);
+        var schema = Path.Combine(_root, "schemas", "government-state-v1.schema.json");
+        var store = Store(Path.Combine(_root, "prior.json"));
+        store.Save(GovernmentArchive.Unpack(archive.Index, key => archive.Files[key], catalog, schema), 0, true);
+        var receipts = prior.Outbox.Where(o => o.Status == "Published").ToArray();
+        Assert.Equal(12, receipts.Length);
+
+        foreach (bool expanded in new[] { false, true })
+        {
+            ScheduleJournal? baseline = null;
+            foreach (bool contextual in new[] { false, true })
+            {
+                var shadow = new ScheduleSession(_root, expanded, 101, contextual);
+                for (int day = 1; day <= 32; day++) shadow.Tick(day);
+                var path = Path.Combine(_root, $"shadow-{expanded}-{contextual}.json");
+                var digest = ScheduleCheckpoint.Save(path, shadow, null);
+                var pending = shadow.Journal.State.Pending;
+                Assert.Equal(Enumerable.Repeat("BPA", expanded ? 2 : 1), pending.Select(p => p.Recipient));
+                var deferred = shadow.Journal.Days.SelectMany(d => d.Arrivals).Select(a => a.Id)
+                    .Except(shadow.Journal.State.Cases.Select(c => c.Id)).ToArray();
+                Assert.Equal(11, deferred.Length);
+
+                var resumed = ScheduleCheckpoint.Restore(_root, File.ReadAllText(path), digest);
+                resumed.Tick(32);
+                Assert.Equal(digest, GovernmentArchive.Hash(ScheduleCheckpoint.Encode(resumed.Journal)));
+                for (int day = 33; day <= 98; day++) resumed.Tick(day);
+                var final = resumed.Journal;
+                Assert.Empty(final.State.Pending);
+                Assert.Equal(0, final.Days.Last().Deferred);
+                Assert.All(deferred, id => Assert.Single(final.State.Cases, c => c.Id == id));
+                Assert.All(pending, p => Assert.Single(final.State.Audit, a => a.Id == p.Id));
+                Assert.All(final.State.Reports, r => Assert.Single(final.State.Outbox,
+                    o => o.ReportId == r.Id && o.Body.Contains($"<!-- worldgov:{r.Id} -->")));
+                if (baseline is not null)
+                {
+                    Assert.Equal(baseline.State.Reports.Select(r => r.Id), final.State.Reports.Select(r => r.Id));
+                    Assert.Equal(baseline.State.Cases.Select(c => (c.Id, c.ProblemSolved)),
+                        final.State.Cases.Select(c => (c.Id, c.ProblemSolved)));
+                    Assert.NotEqual(baseline.State.Reports.Select(r => r.Body), final.State.Reports.Select(r => r.Body));
+                }
+                baseline = final;
+            }
+        }
+
+        var normal = GovernmentScheduler.Run(catalog, store.Load(), Epoch.AddDays(98), true);
+        Assert.Equal(7, catalog.Agencies.Count);
+        Assert.Equal(26, normal.Operations);
+        Assert.All(receipts, receipt => Assert.Contains(receipt, normal.State.Outbox));
+        Assert.Equal(original, JsonSerializer.Serialize(archive));
+    }
+
+    [Fact]
     public void SchedulePreservesDueKeysThroughRolloverAndRestart()
     {
         var session = new ScheduleSession(_root, true, 17, true);

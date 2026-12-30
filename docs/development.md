@@ -312,11 +312,15 @@ Use `draft_incident` for each separately versioned record. Pass the exact record
 
 ## Local Laboratory preview
 
-In Start-Portal.ps1 with -ContentExport choose TrustedRemote for both sources to exercise the production manifest, or choose None for an editorial-only preview. Explicit local selections and the dedicated council launcher retain their fixed compatibility preview. See [research discovery and recovery](ecosystem-release.md#publish-or-withdraw-research).
+On Windows, [Start World.GOV_v2.cmd](../Start%20World.GOV_v2.cmd) invokes [Start-Portal.ps1](../scripts/Start-Portal.ps1) with `-ContentExport`. It uses Git, .NET 10 and Python 3. Stop any previous server first. For committed local main checkouts use the following command.
 
-On Windows, double-click [Start World.GOV_content_lab.cmd](../Start%20World.GOV_content_lab.cmd). This combines the current trusted editorial selection with the exact local `../World.GOV.Experiments/research/council-1.0.0.json` pack. The launcher uses Git, .NET 10 and Python 3. It reads only the research data and runs no sibling code. It builds a separate site under `.artifacts` and leaves the regular web root, release configuration and government state alone.
+~~~powershell
+& ".\Start World.GOV_v2.cmd" -ContentSource LocalCommit -LabSource LocalCommit
+~~~
 
-Open [Engineering → Static research selection](http://127.0.0.1:5256/engineering#research) to verify the local preview and digest. [Laboratory](http://127.0.0.1:5256/laboratory) shows recorded trials. No research is approved or deployed by this command. Stop with Ctrl+C. Use `-Port 5257` to change the port, `-NoBrowser` to suppress automatic opening or `-Offline` to keep the pack and use bundled history after restoring dependencies.
+Choose each source separately. LocalCommit ignores uncommitted changes. LocalWorkingTree includes private edits. When either source is local, the optional Laboratory selection uses the fixed council compatibility preview for playback. Only TrustedRemote for both sources requests the production inventory over the network. The indexed council study can offer a [synthetic plan reference](readiness-demo.md). Use `-LabSource None` to skip research. After restoring dependencies, `-Offline` bypasses both selections and uses bundled history without a pack. See [research discovery and recovery](ecosystem-release.md#publish-or-withdraw-research).
+
+The launcher stages a complete dataset, swaps local web data and preserves the previous directory under .artifacts. Check the printed sources and counts, [Engineering](http://localhost:5255/engineering#research) and [Laboratory](http://localhost:5255/laboratory). Stop with Ctrl+C. Use `-Port 5257` to change the port or `-NoBrowser` to suppress automatic opening. This preview grants no deployment authority.
 
 Use the trusted Release CLI with one independently obtained, reviewed copy of the exact World.GOV.Experiments candidate. No Python installation or connection to a sibling is needed by the reader. A file at any local path works on Windows or Linux x64. Keep it separate from historical inputs and private records. Verify [ADR 052](architecture/ADR-052-research-preview.md), the decision and the receipt pins independently before running.
 

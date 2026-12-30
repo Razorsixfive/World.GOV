@@ -11,7 +11,7 @@ World.GOV is a history site and a fictional government written in C#. Follow a c
 
 **[Visit World.GOV](https://razorsixfive.github.io/World.GOV/) · [Take the four-event tour](https://razorsixfive.github.io/World.GOV/start) · [Browse countries](https://razorsixfive.github.io/World.GOV/countries)**
 
-The best way to read a case is to ask two questions. What happened, according to the sources? What would a ministry count as success? **History** follows the evidence. **Government** runs a fictional administration whose paperwork can outlive the problem it was meant to solve. **Laboratory** lets you inspect recorded experiments when a study is selected.
+The best way to read a case is to ask two questions. What happened, according to the sources? What would a ministry count as success? **History** follows the evidence. **Government** runs a fictional administration whose paperwork can outlive the problem it was meant to solve. **Laboratory** lets you inspect recorded experiments when a study is selected. [Follow one permit from approval to verified correction](docs/readiness-demo.md), then compare two private dispatch decisions.
 
 The badges track main. A [published site](https://razorsixfive.github.io/World.GOV/) may use an earlier build. Check [Engineering](docs/engineering/README.md) for the identity and scope of a measurement.
 
@@ -94,13 +94,13 @@ dotnet run --project src/World.GOV.Web -c Release --launch-profile http
 
 Open the [local tour](http://localhost:5255/start). The web build picks up the exported assets. Stop with Ctrl+C. On Windows, [Start World.GOV.cmd](Start%20World.GOV.cmd) starts the bundled catalog. For an isolated fictional administration, see the [local demo](docs/government-operations.md#local-demonstration).
 
-For the production editorial selection, stop any running local portal and open [Start World.GOV_content_export.cmd](Start%20World.GOV_content_export.cmd). It uses Git to fetch the trusted revision and Python 3 to generate [local Engineering](http://localhost:5255/engineering). A failed fetch stops startup. To use the bundled catalog without network access after dependencies have been restored, use the following command.
+For a combined preview, stop the local portal and open [Start World.GOV_v2.cmd](Start%20World.GOV_v2.cmd). Choose Content and Laboratory sources separately. Select **2** at both prompts for committed local main checkouts and council playback. Choose **N** at the second prompt to omit research. Check the printed sources and counts, then open [Engineering](http://localhost:5255/engineering) or [Laboratory](http://localhost:5255/laboratory). See [preview options](docs/development.md#local-laboratory-preview) for the indexed inventory and synthetic download.
 
-```powershell
-& ".\Start World.GOV_content_export.cmd" -Offline
-```
+To use bundled history without research after restoring dependencies, run the following command.
 
-To explore recorded experiments alongside trusted Content, open [Start World.GOV_content_lab.cmd](Start%20World.GOV_content_lab.cmd). It reads the verified council pack from the adjacent World.GOV.Experiments checkout and opens the [local Laboratory](http://127.0.0.1:5256/laboratory). Use `-Offline` for the same pack with bundled history. [Preview details](docs/development.md#local-laboratory-preview).
+~~~powershell
+& ".\Start World.GOV_v2.cmd" -Offline
+~~~
 
 Try the [Historical Compiler](docs/historical-compiler.md) and [time travel](docs/historical-time-travel.md) from a second terminal.
 

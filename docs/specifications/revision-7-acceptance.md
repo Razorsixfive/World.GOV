@@ -14,6 +14,8 @@
 
 [7.6 verification](revision-7.6-implementation.md) · R6a and R6b passed locally. Five matched records, restored replay, control-relative recovery, right-censoring and explicit unsupported cells. X1–X3 passed locally. X4 and X5 had no changed UI or integration. Timed replay stays in W.
 
+[7.7 verification](revision-7.7-implementation.md) · R7a and X1–X5 passed locally on matched CPU controls, both rosters, restored records, bilingual and private browser journeys, all four configurations and their repeats. R7b passed with the [demo](../readiness-demo.md) and [final handoff](revision-7-final-handoff.md). No independent, human or hosted sign-off. No successor assigned.
+
 | ID | Exercise and pass condition | Required evidence |
 |---|---|---|
 | X1 | Diff first, confirm authorities and pins. Applicable build, authored validation, tests and direct controls pass. Preserve archived readability, old council and signed/trusted paths | Revisions, status before/after, versions, exact commands, exit codes, totals, immutable digest comparison |

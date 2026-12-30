@@ -2,7 +2,7 @@
 
 [Master](revision-7.md) · [Baseline](revision-7-baseline.md) · [Government](revision-7-government.md) · [Acceptance IDs and checks](revision-7-acceptance.md) · [Incoming 7.0 handoff](revision-7.0-handoff.md)
 
-**No active phase. Next eligible [7.7](revision-7.7-handoff.md).** Latest [7.6 verification](revision-7.6-implementation.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
+**No active phase. Revision 7 ends here. No next eligible revision.** Latest [7.7 verification](revision-7.7-implementation.md). [Final handoff](revision-7-final-handoff.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@
 | [7.4](revision-7.4-prompt.md) | R4a–b | E | test_dispatch, test_council, test_turns, test_workbench, browser | [Operator traces and refusals](revision-7.4-implementation.md) | One local operator, up to 60 s within budget, skip override draw, resume frozen policy | Locally verified |
 | [7.5](revision-7.5-prompt.md) | R5a–b | W + E | ResearchInventoryTests, ResearchTests, test_research, both browsers | [Import and withdrawal](revision-7.5-implementation.md) | Built-in Dispatch reference, no new admission | Locally verified |
 | [7.6](revision-7.6-prompt.md) | R6a–b | W, E compatibility only | InstitutionalChaosTests, GovernmentRedTeamTests, SDK replay | [Matched windows](revision-7.6-implementation.md) | First unheld, return to control service, censor at close | Locally verified |
-| [7.7](revision-7.7-prompt.md) | R7a–b | W + E, C read-only | All applicable suites and four exports | [Handoff](revision-7.7-handoff.md), demo and readiness report | Assess performance, human review and hosted gaps | Eligible |
+| [7.7](revision-7.7-prompt.md) | R7a–b | W + E, C read-only | All applicable suites and four exports | [Readiness report](revision-7.7-implementation.md), [demo](../readiness-demo.md) and [final handoff](revision-7-final-handoff.md) | No migration or release. Human and hosted evidence open | Locally verified |
 
 ## Execution contract
 
@@ -102,3 +102,11 @@ Activated after verified 7.5 with R6a–b and X1–X5 outstanding. [Report, fail
 W added private matched intervention records, recorded-turn replay and recovery windows. R6a passed five restored comparisons including same-day recovery and censored follow-up. R6b passed the supported rules and explicit limits. E protocol 1 cannot express timed holds. E and C unchanged.
 
 X1–X3 passed locally with 554 application, 17 analyzer, 38 script and 48 E tests, authored validation, both committed inventories, direct control, Dispatch and two council archive checks. X4 and X5 had no changed UI or integration. Human, independent and hosted review remain open. No release action or 7.7 implementation.
+
+## 30 December 2026 · 7.7 locally verified
+
+Activated with R7a–b and X1–X5 outstanding after [7.6](revision-7.6-implementation.md). [Incoming handoff](revision-7.7-handoff.md) · [Results, commands, failures and recovery](revision-7.7-implementation.md) · [Demonstration](../readiness-demo.md) · [Final architectural handoff](revision-7-final-handoff.md).
+
+R7a passed the matched CPU control, six held-out pairs, rollover, rollback, restored interventions, private and public browser journeys, archive controls and eight fixed-time exports. Warm run median 20.4738 s, 255 steps. Worker startup dominates. R7b links four questions to receipts and distinguishable trials. X1–X5 passed locally. W added rollback regression and documentation, E checked fork boundaries and updated its guide, C read-only. 555 application, 17 analyzer, 38 script and 48 E tests passed.
+
+No active or pending phase. Preserve earlier operator obligations, independent review, human accessibility, reader and hosted gaps. No release, live change, GPU or agent implementation.
