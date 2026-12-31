@@ -74,6 +74,18 @@ public static class WorldGovCommand
                     StaticSiteExporter.ReadResearchPreview(file);
                     Console.WriteLine($"{ResearchPack.Candidate} {ResearchPack.PreviewDigest} verified for local preview only.");
                 }
+                else if (args is ["research", "preview-inventory", var repo, var mode, var inventoryName, .. var inputs])
+                {
+                    ContentCatalog? local = null;
+                    if (inputs is not ["trusted"])
+                    {
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                        var profile = ContentCommand.ParseSelection(inputs) ?? throw new ArgumentException("Expected a content profile.");
+                        local = ContentProfiles.Load(root, profile.Profile, profile.Plan, profile.LockFile,
+                            profile.Source, profile.Descriptor, timeout.Token);
+                    }
+                    Console.WriteLine(EcosystemRelease.PreviewInventory(root, repo, mode, inventoryName, local));
+                }
                 else if (args is ["research", "preview", var study, var previewId, "trusted"])
                 {
                     Console.WriteLine(EcosystemRelease.PreviewLaboratory(root, study, previewId));
@@ -88,7 +100,7 @@ public static class WorldGovCommand
                             selection.Source, selection.Descriptor, timeout.Token);
                     Console.WriteLine(StaticSiteExporter.PreviewResearch(previewCatalog, input, name));
                 }
-                else throw new ArgumentException("Use research inventory EXPERIMENTS_GIT_ROOT, research validate FILE or research preview FILE NAME [trusted | PROFILE PLAN LOCK [SOURCE DESCRIPTOR]].");
+                else throw new ArgumentException("Use research inventory EXPERIMENTS_GIT_ROOT, research preview-inventory ROOT local-commit|local-tree NAME trusted|PROFILE..., research validate FILE or research preview FILE NAME [trusted | PROFILE PLAN LOCK [SOURCE DESCRIPTOR]].");
                 return Task.FromResult(0);
             }
             if (command == "submission") return SubmissionCommand.RunAsync(root, args);

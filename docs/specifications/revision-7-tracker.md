@@ -110,3 +110,7 @@ Activated with R7a–b and X1–X5 outstanding after [7.6](revision-7.6-implemen
 R7a passed the matched CPU control, six held-out pairs, rollover, rollback, restored interventions, private and public browser journeys, archive controls and eight fixed-time exports. Warm run median 20.4738 s, 255 steps. Worker startup dominates. R7b links four questions to receipts and distinguishable trials. X1–X5 passed locally. W added rollback regression and documentation, E checked fork boundaries and updated its guide, C read-only. 555 application, 17 analyzer, 38 script and 48 E tests passed.
 
 No active or pending phase. Preserve earlier operator obligations, independent review, human accessibility, reader and hosted gaps. No release, live change, GPU or agent implementation.
+
+### Local preview follow-up · 30 December 2026
+
+The [launcher](../development.md) now uses the [validated study inventory](../architecture/ADR-058-research.md) for both local Lab choices. With Content 3 and Lab 2, isolated staging listed council-1.0.0 and council-third-seat-1.0.0 at Experiments `25e6c9b`. Both local modes yielded the same index SHA-256 `40fce3c03bf16f62a5924d63d2d2106b63458fef8ad7e8cebbbe9d0f959c14b6` on these checkouts. Edge verified both local lists and the 12 Third Seat trials in both languages across 13 viewport widths. The application and analyzer suites passed 557 and 17 tests respectively before final markup cleanup. The final Release build and all 38 script tests passed. No change to production selection or phase eligibility.

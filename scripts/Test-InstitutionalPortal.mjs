@@ -634,6 +634,15 @@ async function check() {
             }
         };
         for (const locale of ["en-US", "da-DK"]) {
+            if (indexed && ["local-commit", "local-tree"].includes(json("manifest.json").research?.discovery)) {
+                const packs = JSON.parse(Buffer.from(json(researchFile).manifest, "base64")).packs;
+                await go("engineering");
+                await field("#site-language", locale);
+                await waitFor("document.querySelector('#research a[href=laboratory]')");
+                assert.deepEqual(await evaluate("[...document.querySelectorAll('#research details summary')].map(e => e.textContent.trim())"),
+                    packs.map(p => `${p.id} \u00b7 ${p.version}`));
+                await fit();
+            }
             const start = reads().length;
             await go("laboratory");
             await field("#site-language", locale);

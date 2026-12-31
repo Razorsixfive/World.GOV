@@ -1560,6 +1560,8 @@
     "Independent editorial repository": "Selvstændigt redaktionelt arkiv",
     "Not selected": "Ikke valgt",
     "Static research selection": "Valgt statisk forskning",
+    "Local committed research": "Lokal forskning fra Git-commit",
+    "Local research working tree": "Lokale forskningsfiler i arbejdstræet",
     "Local preview · expected pack": "Lokal forhåndsvisning · forventet pakke",
     "No research pack selected": "Ingen forskningspakke valgt",
     "No reviewed Laboratory source measurements": "Ingen gennemgåede målinger af laboratoriets kildekode",

@@ -59,7 +59,9 @@ public sealed partial class PortalDataService(HttpClient http)
                     ? item.Observed == null && item.LockSha256 == null && Regex.IsMatch(item.DecisionSha256 ?? "", @"\A[a-f0-9]{64}\z")
                     : item.DecisionSha256 == null && (name == "World.GOV.Content"
                         ? ReviewedPack.IsCombinedEditorialVersion(item.Version) : item.Version == ResearchInventory.Contract) &&
-                      (item.Discovery == "main" && item.Observed == item.Revision || item.Discovery == "pinned") &&
+                      (item.Discovery == "main" && item.Observed == item.Revision || item.Discovery == "pinned" ||
+                       name == "World.GOV.Experiments" && item.Observed == item.Revision &&
+                       item.Discovery is "local-commit" or "local-tree") &&
                       Regex.IsMatch(item.Observed ?? "", @"\A[a-f0-9]{40}\z") && Regex.IsMatch(item.LockSha256 ?? "", @"\A[a-f0-9]{64}\z"));
 
             // Repository metadata is optional. Only link to the form emitted by the Pages exporter.

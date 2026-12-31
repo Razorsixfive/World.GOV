@@ -9,24 +9,29 @@ internal sealed record TrustedResearch(string Repository, string Branch, string?
     internal const string Bootstrap = "04f08f8ee3898e1821f1e85d8a25cab008c6b7a1";
 
     internal (byte[] Bytes, ReviewedPack Identity) Resolve(CancellationToken token, Func<byte[]> bootstrap,
-        string? candidate = null)
+        string? candidate = null, string? previewMode = null)
     {
         if (Repository != ResearchInventory.Repository || Branch != "main" ||
             Pin != null && !Regex.IsMatch(Pin, @"\A[a-f0-9]{40}\z"))
             throw new InvalidDataException("Invalid trusted research source.");
+        if (previewMode != null && (candidate == null || Pin != null || previewMode is not ("local-commit" or "local-tree")))
+            throw new InvalidDataException("A local preview requires an unpinned checkout.");
         var work = Directory.CreateTempSubdirectory("wg-research-");
         try
         {
-            var (git, revision, head) = PublicationGit.Open(candidate ?? work.FullName, Repository, Pin, token, candidate);
-            byte[] Blob(string path, int limit) => ReadBlob(git, revision, path, limit);
+            var tree = previewMode == "local-tree" ? new CatalogReadScope(candidate!, token) : null;
+            var (git, revision, head) = PublicationGit.Open(candidate ?? work.FullName, Repository, Pin, token, candidate, tree != null);
+            if (previewMode == "local-commit" && Encoding.UTF8.GetString(git(256, "branch", "--show-current")).Trim() != Branch)
+                throw new InvalidDataException("The committed Lab preview requires the Experiments main branch.");
+            byte[] Blob(string path, int limit) => tree == null ? ReadBlob(git, revision, path, limit) : ReadLocal(tree, path, limit);
             if (ResearchInventory.Digest(Blob("LICENSE", 4096)) != "2babd5683442d3532de8e0afb8a4e635c7c76c5c7fbcc3e9921a1af2c9ae1cbd")
                 throw new InvalidDataException("Unknown Experiments license.");
             // This exact pre-manifest commit is the only migration input. Never fall back on error.
-            var manifest = revision == Bootstrap ? bootstrap() : Blob("research/manifest.json", 16384);
+            var manifest = tree == null && revision == Bootstrap ? bootstrap() : Blob("research/manifest.json", 16384);
             var inventory = Assemble(manifest, Blob);
             return (inventory, new ReviewedPack(Repository, revision, ResearchInventory.Contract, ResearchInventory.Digest(inventory))
             {
-                Observed = head, Discovery = Pin == null ? "main" : "pinned",
+                Observed = head, Discovery = previewMode ?? (Pin == null ? "main" : "pinned"),
                 LockSha256 = ResearchInventory.Digest(manifest)
             });
         }
@@ -36,6 +41,17 @@ internal sealed record TrustedResearch(string Repository, string Branch, string?
                 foreach (var file in work.EnumerateFiles("*", SearchOption.AllDirectories)) file.IsReadOnly = false;
             work.Delete(true);
         }
+    }
+
+    internal static byte[] ReadLocal(CatalogReadScope scope, string path, int limit)
+    {
+        var file = Path.Combine(scope.Root, path);
+        scope.RequirePrivateFile(file);
+        if (new FileInfo(file).Length > limit) throw new InvalidDataException($"Oversized research input {path}.");
+        var bytes = scope.ReadBytes(file);
+        if (bytes.Length == 0 || bytes.Length > limit) throw new InvalidDataException($"Invalid research input {path}.");
+        // Windows checkouts can expand the MIT notice. Manifest-bound evidence and artifacts stay byte-exact.
+        return path == "LICENSE" ? Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("\r\n", "\n")) : bytes;
     }
 
     internal static byte[] ReadBlob(PublicationGit.Reader git, string revision, string path, int limit)

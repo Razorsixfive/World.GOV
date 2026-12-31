@@ -42,15 +42,25 @@ public static class StaticSiteExporter
 
     internal static string PreviewResearch(ContentCatalog catalog, string file, string name, ReviewedPack? editorial)
     {
+        var output = PreviewOutput(catalog, name);
+        var research = ReadResearchPreview(file);
+        return ContentProfiles.StagePreview(catalog, output, default,
+            stage => ExportCore(catalog, stage, null, null, true, research, editorial));
+    }
+
+    internal static string PreviewInventory(ContentCatalog catalog, string name, ReviewedPack? editorial,
+        ReviewedPack identity, byte[] bytes) =>
+        ExportReviewed(catalog, PreviewOutput(catalog, name), null, null, editorial, identity, bytes);
+
+    private static string PreviewOutput(ContentCatalog catalog, string name)
+    {
         if (name.Length is < 1 or > 40 || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             throw new ArgumentException("Expected a short preview name.");
         var output = Path.Combine(catalog.RepositoryRoot, ".artifacts", "research-" + name);
         ContentFixture.RequirePlainDirectories(output);
         if (Path.Exists(output) || new DirectoryInfo(output).LinkTarget is not null)
             throw new IOException("Use a fresh preview name.");
-        var research = ReadResearchPreview(file);
-        return ContentProfiles.StagePreview(catalog, output, default,
-            stage => ExportCore(catalog, stage, null, null, true, research, editorial));
+        return output;
     }
 
     internal static string ExportReviewed(ContentCatalog catalog, string output, string? state, string? buildStatus,

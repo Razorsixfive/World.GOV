@@ -72,6 +72,44 @@ public sealed class ResearchInventoryTests
     }
 
     [Fact]
+    public void LocalInventoryReadsOnlyDeclaredWorkingFilesAndRejectsChangedEvidence()
+    {
+        var root = Directory.CreateTempSubdirectory("wg-local-studies-");
+        try
+        {
+            var dir = root.CreateSubdirectory("research").FullName;
+            var scope = new CatalogReadScope(root.FullName);
+            byte[] Read(string path, int limit) => TrustedResearch.ReadLocal(scope, path, limit);
+            byte[] manifest = Manifest(Entry("alpha", Json(Sample("alpha"))), Entry("beta", Json(Sample("beta"))));
+            foreach (var id in new[] { "alpha", "beta" })
+            {
+                File.WriteAllBytes(Path.Combine(dir, id + "-1.0.0.json"), Json(Sample(id)));
+                File.WriteAllBytes(Path.Combine(dir, id + "-1.0.0.md"), Evidence);
+            }
+            File.WriteAllText(Path.Combine(dir, "unlisted.json"), "invalid");
+            var bytes = TrustedResearch.Assemble(manifest, Read);
+            var identity = Identity(bytes, manifest) with { Discovery = "local-tree" };
+            Assert.Equal(2, ResearchInventory.Read(bytes, identity).Length);
+            File.AppendAllText(Path.Combine(dir, "beta-1.0.0.md"), "changed");
+            Assert.Throws<InvalidDataException>(() => TrustedResearch.Assemble(manifest, Read));
+            Assert.Throws<InvalidDataException>(() => Read("research/alpha-1.0.0.json", 10));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public void LocalInventoryUsesHeadWithoutPromotingItToRemoteDiscovery()
+    {
+        if (Environment.GetEnvironmentVariable("WORLDGOV_TEST_RESEARCH_GIT") is not { Length: > 0 } candidate) return;
+        var source = new TrustedResearch(ResearchInventory.Repository, "main", null);
+        var committed = source.Resolve(default, () => throw new InvalidOperationException(), candidate, "local-commit");
+        var automatic = source.Resolve(default, () => throw new InvalidOperationException(), candidate);
+        Assert.Equal("local-commit", committed.Identity.Discovery);
+        Assert.Equal(automatic.Bytes, committed.Bytes);
+        Assert.Equal(automatic.Identity, committed.Identity with { Discovery = "main" });
+    }
+
+    [Fact]
     public void TrustedInventoryRecoversMigrationCommit()
     {
         if (Environment.GetEnvironmentVariable("WORLDGOV_TEST_RESEARCH_GIT") is not { Length: > 0 } candidate) return;

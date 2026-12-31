@@ -67,6 +67,7 @@ $selectedContentSource = $ContentSource
 $selectedLabSource = $LabSource
 $labPackPath = $null
 $productionInventory = $false
+$localInventory = $false
 $engineeringOptions = @()
 if ($ContentExport) {
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python 3 is required for Engineering.' }
@@ -96,9 +97,9 @@ if ($ContentExport -and -not $Offline) {
         } else {
             Write-Host '  1. Remote council compatibility preview (fixed digest)'
         }
-        Write-Host '  2. Local committed main (ignores uncommitted changes)'
-        Write-Host '  3. Local working tree (includes uncommitted and untracked files)'
-        Write-Host '  N. Skip the Lab pack'
+        Write-Host '  2. Local main research inventory (committed studies only)'
+        Write-Host '  3. Local working tree research inventory (includes edits to listed studies)'
+        Write-Host '  N. Skip Lab research'
         $labChoice = Read-Host 'Choose 1, 2, 3 or N'
         switch ($labChoice.Trim().ToUpperInvariant()) {
             '1' { $selectedLabSource = 'TrustedRemote' }
@@ -110,7 +111,8 @@ if ($ContentExport -and -not $Offline) {
     }
 
     $productionInventory = $selectedContentSource -eq 'TrustedRemote' -and $selectedLabSource -eq 'TrustedRemote'
-    if ($selectedLabSource -ne 'None' -and -not $productionInventory) {
+    $localInventory = $selectedLabSource -in @('LocalCommit', 'LocalWorkingTree')
+    if ($selectedLabSource -eq 'TrustedRemote' -and -not $productionInventory) {
         $labInputDirectory = ".artifacts/lab-input-$([guid]::NewGuid().ToString('N'))"
         $labPackPath = Join-Path $labInputDirectory 'council-1.0.0.json'
     }
@@ -185,22 +187,33 @@ if ($GovernmentState) {
     $exportArguments += @('--government-state', $GovernmentState)
 }
 try {
-    if ($labPackPath) {
+    if ($labPackPath -or $localInventory) {
         $localLab = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path '..\World.GOV.Experiments'))
-        $labSelectionOutput = @(python -B scripts/resolve-lab-pack.py $selectedLabSource $localLab $labInputDirectory)
-        if ($LASTEXITCODE -ne 0) {
-            $labSelectionOutput | ForEach-Object { Write-Host $_ }
-            throw 'Could not resolve the selected Lab pack source.'
-        }
-        try { $labSelection = ($labSelectionOutput -join "`n") | ConvertFrom-Json }
-        catch { throw 'The Lab source resolver returned invalid selection details.' }
-        if ($labSelection.candidate -cne 'council-1.0.0' -or $labSelection.sha256 -notmatch '^[0-9a-f]{64}$') {
-            throw 'The Lab source resolver returned an unexpected candidate or digest.'
+        if ($localInventory) {
+            if (-not (Test-Path -LiteralPath (Join-Path $localLab '.git'))) {
+                throw "Local Experiments checkout not found at $localLab."
+            }
+            $mode = if ($selectedLabSource -eq 'LocalCommit') { 'local-commit' } else { 'local-tree' }
+        } else {
+            $labSelectionOutput = @(python -B scripts/resolve-lab-pack.py $selectedLabSource $localLab $labInputDirectory)
+            if ($LASTEXITCODE -ne 0) {
+                $labSelectionOutput | ForEach-Object { Write-Host $_ }
+                throw 'Could not resolve the selected Lab pack source.'
+            }
+            try { $labSelection = ($labSelectionOutput -join "`n") | ConvertFrom-Json }
+            catch { throw 'The Lab source resolver returned invalid selection details.' }
+            if ($labSelection.candidate -cne 'council-1.0.0' -or $labSelection.sha256 -notmatch '^[0-9a-f]{64}$') {
+                throw 'The Lab source resolver returned an unexpected candidate or digest.'
+            }
         }
         $previewId = [guid]::NewGuid().ToString('N')
         $output = ".artifacts/research-$previewId"
         $engineeringOptions = @('--data', $output)
-        $researchArguments = @('research', 'preview', $labPackPath, $previewId)
+        if ($localInventory) {
+            $researchArguments = @('research', 'preview-inventory', $localLab, $mode, $previewId)
+        } else {
+            $researchArguments = @('research', 'preview', $labPackPath, $previewId)
+        }
         if ($selectedContentSource -eq 'TrustedRemote') {
             $researchArguments += 'trusted'
         } else {
@@ -249,7 +262,16 @@ if ($ContentExport) {
     if ($labSelection -and $manifest.datasets -notcontains 'research-v1.json') {
         throw 'The selected Lab pack is missing from the exported publication.'
     }
-    if (-not $labSelection -and -not $productionInventory -and
+    if ($localInventory) {
+        if ($manifest.research.discovery -cne $mode -or $manifest.datasets -notcontains 'research-index-v1.json' -or
+            $manifest.datasets -contains 'research-v1.json') {
+            throw 'The local research inventory is missing or inconsistent.'
+        }
+        $index = Get-Content -Raw -Encoding UTF8 (Join-Path $output 'research-index-v1.json') | ConvertFrom-Json
+        $inventory = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($index.manifest)) | ConvertFrom-Json
+        $studies = @($inventory.packs | ForEach-Object { "$($_.id)-$($_.version)" })
+    }
+    if (-not $localInventory -and -not $labSelection -and -not $productionInventory -and
         ($manifest.datasets -contains 'research-v1.json' -or $manifest.datasets -contains 'research-index-v1.json')) {
         throw 'The publication contains an unselected Lab pack.'
     }
@@ -267,14 +289,11 @@ if ($ContentExport) {
         throw 'The exported catalog is missing the standards index.'
     }
     $standardCount = @((Get-Content -Raw -Encoding UTF8 $standardIndexPath | ConvertFrom-Json)).Count
-    if ($labSelection) {
-        switch ($labSelection.mode) {
-            'TrustedRemote' { $labSourceSummary = 'World.GOV.Experiments/main' }
-            'LocalCommit' { $labSourceSummary = "World.GOV.Experiments/main @ $($labSelection.source)" }
-            'LocalWorkingTree' { $labSourceSummary = "World.GOV.Experiments working tree (base $($labSelection.source))" }
-            default { throw 'The selected Lab source mode is unsupported.' }
-        }
-        $labSummary = "$($labSelection.candidate) | $labSourceSummary | SHA-256 $($labSelection.sha256)"
+    if ($localInventory) {
+        $origin = if ($mode -eq 'local-tree') { 'working tree based on' } else { 'main @' }
+        $labSummary = "$($studies.Count) studies | $($studies -join ', ') | World.GOV.Experiments $origin $($manifest.research.revision) | SHA-256 $($manifest.research.sha256)"
+    } elseif ($labSelection) {
+        $labSummary = "$($labSelection.candidate) | World.GOV.Experiments/main | SHA-256 $($labSelection.sha256)"
     } else {
         $labSummary = 'Not included'
         if ($productionInventory -and $manifest.research) {

@@ -71,14 +71,31 @@ public static class EcosystemRelease
         return policy;
     }
 
+    private static (ContentCatalog, ReviewedPack) PreviewEditorialSource(string root, CancellationToken token)
+    {
+        var policy = ReadPolicy(new CatalogReadScope(Path.Combine(root, "release"), token));
+        if (policy is not { TrustedEditorial: { } trusted, Content: null, Research: null })
+            throw new InvalidDataException("Expected trusted editorial content and no legacy signed research override.");
+        return trusted.Resolve(root, token);
+    }
+
     public static string PreviewLaboratory(string root, string file, string name)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-        var policy = ReadPolicy(new CatalogReadScope(Path.Combine(root, "release"), deadline.Token));
-        if (policy is not { TrustedEditorial: { } trusted, Content: null, Research: null })
-            throw new InvalidDataException("Expected trusted editorial content and no legacy signed research override.");
-        var (catalog, editorial) = trusted.Resolve(root, deadline.Token);
+        var (catalog, editorial) = PreviewEditorialSource(root, deadline.Token);
         return StaticSiteExporter.PreviewResearch(catalog, file, name, editorial);
+    }
+
+    public static string PreviewInventory(string root, string repository, string mode, string name, ContentCatalog? local)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var token = deadline.Token;
+        var release = new CatalogReadScope(Path.Combine(root, "release"), token);
+        var source = new TrustedResearch(ResearchInventory.Repository, "main", null);
+        var (bytes, identity) = source.Resolve(token, () => ReadInput(release, "research-bootstrap.json"),
+            Path.GetFullPath(repository), mode);
+        var (catalog, editorial) = local == null ? PreviewEditorialSource(root, token) : (local, (ReviewedPack?)null);
+        return StaticSiteExporter.PreviewInventory(catalog, name, editorial, identity, bytes);
     }
 
     internal static string Export(string root, string name, string? state, HttpClient client, CancellationToken token, string? buildStatus = null)
