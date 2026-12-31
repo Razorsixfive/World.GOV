@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 160,
+  "revision": 161,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 106
+      "2026": 107
     },
     "communityRegistry": {
       "version": 1,
@@ -18,9 +18,9 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 160,
+    "revision": 161,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-30T14:43:16.3971596+00:00",
+    "lastRunAt": "2026-12-31T14:55:51.2363869+00:00",
     "lastPublicationAt": "2026-12-30T14:44:08.1021418+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-30T14:43:22.9928188+00:00",
@@ -148,8 +148,8 @@
     },
     {
       "id": "ADM-79F5F3AC2639D7EB2A412A1E",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "ADM-7EFE8E496A9499F025D568B5",
@@ -178,13 +178,13 @@
     },
     {
       "id": "ADM-A286F224C39E8974367D048D",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "ADM-AED5FDA465C1DE575DBAF47A",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "ADM-AEF36D20FECD58FA89106050",
@@ -193,13 +193,13 @@
     },
     {
       "id": "ADM-B09F8DCE95B963C8F81A6FFA",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "ADM-B3A5549682583C88527D69DC",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-B7704202EE6914F95FE3D835",
@@ -243,8 +243,8 @@
     },
     {
       "id": "ADM-D37EE1AD5A3DA7803E3B9ADA",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "ADM-D407C36D68F68BFE5A7A4EA4",
@@ -272,6 +272,11 @@
       "archived": false
     },
     {
+      "id": "ADM-E13677A89C5D67E174FDCD16",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
       "id": "ADM-ED7082439FB23BF9F2A615A2",
       "partition": "current-1",
       "archived": false
@@ -283,18 +288,18 @@
     },
     {
       "id": "ADM-F5CBED97F1AFEFBEE104815A",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-F94EC3EF9519DB976086EE19",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-FBE71C070FB87C146AC9FB54",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-FFBB0267FB5DD5DA3B40CC85",
@@ -303,28 +308,28 @@
     },
     {
       "id": "DIA-001",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "DIA-002",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "DIA-003",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "DIA-004",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "DIA-005",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "OBS-00C1827B53879C199B62C4FB",
@@ -363,8 +368,8 @@
     },
     {
       "id": "OBS-2B3613C9ABE36F50D81DB24D",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "OBS-3A42EF1B81320BBED5846DD1",
@@ -418,8 +423,8 @@
     },
     {
       "id": "OBS-604F8757098BE2E98B6DFDD5",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "OBS-6103DA953D3F986C2AAF3CB4",
@@ -533,8 +538,8 @@
     },
     {
       "id": "OBS-E5A4047C9A6F66D0480CDB19",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "OBS-EC88568FCC5F8BC91B3D6EA6",
@@ -569,24 +574,44 @@
   ],
   "parts": [
     {
-      "path": "objects/eb99527f3ad4ec4f74be7abab8bddafe189dabeb5b06ebf9e6116d4d753a5ecd.gz.b64",
-      "sha256": "eb99527f3ad4ec4f74be7abab8bddafe189dabeb5b06ebf9e6116d4d753a5ecd",
-      "bytes": 29744
+      "path": "objects/7e82d934ea996baf548452438be8b23b87886bf0a247c71b9002056bf6ef43fd.gz.b64",
+      "sha256": "7e82d934ea996baf548452438be8b23b87886bf0a247c71b9002056bf6ef43fd",
+      "bytes": 4008
     },
     {
-      "path": "objects/a70ac147331f5aa61103a0980f39d47889e5ba928708eb5a2cab9e8645522627.gz.b64",
-      "sha256": "a70ac147331f5aa61103a0980f39d47889e5ba928708eb5a2cab9e8645522627",
-      "bytes": 14560
+      "path": "objects/7c73762c812d26f81ba8c23798a4f122da69a0aaff2f98f06bf3d65ac069f428.gz.b64",
+      "sha256": "7c73762c812d26f81ba8c23798a4f122da69a0aaff2f98f06bf3d65ac069f428",
+      "bytes": 5644
     },
     {
-      "path": "objects/99996d40644fa0fcd5d46da5499f827db8b980f0308a474ab3c703371bb4ea41.gz.b64",
-      "sha256": "99996d40644fa0fcd5d46da5499f827db8b980f0308a474ab3c703371bb4ea41",
-      "bytes": 16908
+      "path": "objects/dbceacf421794acd15e9daee8bfe0b8cd50f65870aef0602236f06b5716db629.gz.b64",
+      "sha256": "dbceacf421794acd15e9daee8bfe0b8cd50f65870aef0602236f06b5716db629",
+      "bytes": 4392
     },
     {
-      "path": "objects/2251a5f5469d148653e008784444b79e2406637b117137a2a719500db4fb6460.gz.b64",
-      "sha256": "2251a5f5469d148653e008784444b79e2406637b117137a2a719500db4fb6460",
-      "bytes": 22024
+      "path": "objects/68c93cd6d065d674928370da9abc1b41ec6738bf9fbfe2bb266e15b84d5a68c7.gz.b64",
+      "sha256": "68c93cd6d065d674928370da9abc1b41ec6738bf9fbfe2bb266e15b84d5a68c7",
+      "bytes": 5328
+    },
+    {
+      "path": "objects/a2a940808a3f9ddcd4877bf3ce28f9bc94c4238fb1c93d47560af2de51d6e974.gz.b64",
+      "sha256": "a2a940808a3f9ddcd4877bf3ce28f9bc94c4238fb1c93d47560af2de51d6e974",
+      "bytes": 27204
+    },
+    {
+      "path": "objects/b3dfd5f006c06deb9234c2d22fb8dc651e4ecf40e0dd212c815e82b6bced86f0.gz.b64",
+      "sha256": "b3dfd5f006c06deb9234c2d22fb8dc651e4ecf40e0dd212c815e82b6bced86f0",
+      "bytes": 10752
+    },
+    {
+      "path": "objects/0fa9bdcb8ffb44bb0124f85a41539c218ed6544ea3e8f1b614706f142d74b33b.gz.b64",
+      "sha256": "0fa9bdcb8ffb44bb0124f85a41539c218ed6544ea3e8f1b614706f142d74b33b",
+      "bytes": 13460
+    },
+    {
+      "path": "objects/cd9794b826779d0dfa87984477261e31f8fb287b5abd40789e550eb262336b0a.gz.b64",
+      "sha256": "cd9794b826779d0dfa87984477261e31f8fb287b5abd40789e550eb262336b0a",
+      "bytes": 16804
     }
   ]
 }
