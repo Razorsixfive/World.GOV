@@ -18,9 +18,10 @@ public sealed class GovernmentCatalog
     {
         var catalog = Load(root);
         catalog.ThrowIfInvalid();
+        CounterReviews.RestoreLegacyRegistration(catalog);
         catalog.Configuration = catalog.Configuration with
         {
-            Enabled = false, ScheduledOperations = false, GitHubWrites = false,
+            CounterPolicy = null, MonthlyCounterReviews = null, Enabled = false, ScheduledOperations = false, GitHubWrites = false,
             WebsitePublication = false, RepositoryObservations = false
         };
         session.Register(catalog);
@@ -48,10 +49,11 @@ public sealed class GovernmentCatalog
     {
         var catalog = Load(root);
         catalog.ThrowIfInvalid();
+        CounterReviews.RestoreLegacyRegistration(catalog);
         var config = catalog.Configuration;
         catalog.Configuration = config with
         {
-            Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
+            CounterPolicy = null, MonthlyCounterReviews = null, Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
             GitHubWrites = false, WebsitePublication = false,
             Limits = config.Limits with { OperationsPerRun = 1 }
         };
@@ -68,7 +70,9 @@ public sealed class GovernmentCatalog
         return catalog;
     }
 
-    internal OperationRegistry CreateOperations() => new(Permit?.Operations ?? Service?.Operations);
+    internal bool CounterEnabled { get; set; }
+    internal OperationRegistry CreateOperations() => new(Permit?.Operations ?? Service?.Operations ??
+        (CounterEnabled ? CounterReviews.Operations : null));
 
     public bool Available { get; private set; }
     public string RepositoryRoot { get; private set; } = "";
@@ -172,7 +176,7 @@ public sealed class GovernmentCatalog
         var config = catalog.Configuration;
         catalog.Configuration = config with
         {
-            Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
+            CounterPolicy = null, MonthlyCounterReviews = null, Enabled = false, ScheduledOperations = false, RepositoryObservations = false,
             GitHubWrites = false, WebsitePublication = false,
             Limits = config.Limits with { OperationsPerRun = 1 }
         };
@@ -213,7 +217,12 @@ public sealed class GovernmentCatalog
         var constitution = Path.Combine(directory, "constitution", "simulations");
         if (scope?.DirectoryExists(constitution) ?? Directory.Exists(constitution))
             ReadMany("constitution/simulations", "*.json", "constitutional-runtime-v1.schema.json", catalog.ConstitutionalScenarios);
-        catalog.Validate(content ?? ContentCatalog.Load(root), operations ?? new OperationRegistry());
+        CounterReviews.Register(catalog);
+        CounterPolicyReview.Validate(catalog);
+        if (catalog.CounterEnabled && operations is not null)
+            foreach (var operation in CounterReviews.Operations)
+                if (!operations.Contains(operation.Id)) operations.Register(operation);
+        catalog.Validate(content ?? ContentCatalog.Load(root), operations ?? catalog.CreateOperations());
         return catalog;
     }
 

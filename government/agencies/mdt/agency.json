@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "MDT",
+  "name": "Ministry of Digital Transformation",
+  "mandate": "Reuse existing channels and check whether applicants finish.",
+  "motto": "Please print your digital confirmation.",
+  "parent": "EXECUTIVE",
+  "emblem": "broadcast",
+  "enabled": true,
+  "operationsPerRun": 4,
+  "policies": [
+    "DK:GOV-001"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "channel.inspect",
+      "operation": "channel.inspect"
+    },
+    {
+      "eventType": "channel.reuse",
+      "operation": "channel.reuse"
+    },
+    {
+      "eventType": "channel.decline",
+      "operation": "channel.decline"
+    },
+    {
+      "eventType": "channel.launch",
+      "operation": "channel.launch"
+    },
+    {
+      "eventType": "channel.fallback",
+      "operation": "channel.fallback"
+    }
+  ],
+  "reportTemplate": "{agency} · {case}\n{decision}\nThis report is fictional."
+}

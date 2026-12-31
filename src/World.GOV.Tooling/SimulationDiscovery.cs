@@ -51,7 +51,7 @@ public sealed partial class SimulationEnvironment
             Ordered(p.Cases.Select(c => c.Procurement?.ProjectId).OfType<string>()),
             Ordered(p.Cases.SelectMany(c => c.HistoricalIncidents)), [],
             p.Cases.Count > 0 && p.Cases.Count <= Math.Min(limits.CasesPerRun, limits.PendingMessages) &&
-            p.Cases.All(c => enabled.Contains(c.Agency))));
+            p.Cases.All(c => enabled.Contains(c.Agency) && CounterReviews.Admit(catalog, c.Id))));
         var charters = constitutions.Select(p => new SimulationScenario(p.SchemaVersion, p.Id, "constitutional",
             [ConstitutionalRuntime.Agency], [], Ordered(p.HistoricalIncidents),
             [.. p.Commands.Select(c => c.Arrangement).OfType<ConstitutionalArrangement>().Prepend(p.Opening)

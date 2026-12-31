@@ -44,7 +44,12 @@ else
         @if (agency is null) { <p class="empty-state">@T("Record not found.")</p> }
         else
         {
-            <section class="panel agency-detail"><AgencyEmblem AgencyId="@agency.Id" Symbol="@agency.Emblem" /><div><p class="eyebrow">@agency.Id · @T(agency.Enabled ? "Enabled" : "Disabled")</p><h2>@T(agency.Name)</h2><p>@T(agency.Mandate)</p><blockquote>@T(agency.Motto)</blockquote><p>@T("Parent authority"): @agency.Parent</p><h3>@T("Registered operations")</h3><ul lang="en">@foreach (var operation in agency.Operations) { <li><code>@operation</code></li> }</ul><p lang="en">@string.Join(" · ", agency.Policies)</p><a href="government/cases">@T("Explore administrative cases")</a></div></section>
+            <section class="panel agency-detail"><AgencyEmblem AgencyId="@agency.Id" Symbol="@agency.Emblem" /><div><p class="eyebrow">@agency.Id · @T(agency.Enabled ? "Enabled" : "Disabled")</p><h2>@T(agency.Name)</h2><p>@T(agency.Mandate)</p><blockquote>@T(agency.Motto)</blockquote><p>@T("Parent authority"): @agency.Parent</p><h3>@T("Registered operations")</h3><ul lang="en">@foreach (var operation in agency.Operations) { <li><code>@operation</code></li> }</ul><p lang="en">@string.Join(" · ", agency.Policies)</p><a href="government/cases">@T("Explore administrative cases")</a>
+                @if (agency.Operations.Any(op => op.StartsWith("scope.") || op.StartsWith("forms.") || op.StartsWith("access.") || op.StartsWith("channel.") || op.StartsWith("identity.")))
+                {
+                    <a class="detail-chip" href="government/service-examples">@T("Permit counter trials")</a>
+                }
+            </div></section>
             <section class="panel"><h2>@T("Agency activity")</h2><dl class="government-values"><dt>@T("Cases")</dt><dd>@agency.Cases</dd><dt>@T("Reports")</dt><dd>@agency.Reports</dd><dt>@T("Administrative decisions")</dt><dd>@agency.Decisions</dd><dt>@T("Fictional allocations")</dt><dd>@N(agency.Allocated)</dd></dl><p>@T("Derived from approved fictional records.")</p>
             <dl class="government-values">@foreach (var metric in agency.Metrics) { <dt>@T(metric.Name)</dt><dd>@N(metric.Value) @T(metric.Unit)</dd> }</dl>
             <h3>@T("Related agencies")</h3><p>@foreach (var related in agency.RelatedAgencies) { <a class="detail-chip" href="@($"government/agencies/{related}")">@related</a> }</p>

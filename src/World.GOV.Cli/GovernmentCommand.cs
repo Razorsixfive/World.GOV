@@ -47,6 +47,18 @@ internal static class GovernmentCommand
         }
         var command = args.ElementAtOrDefault(1) ?? "status";
         var subcommand = args.ElementAtOrDefault(2);
+        if (command == "evaluate-counter")
+        {
+            if (args.Length != 3 || args[2] != "--dry-run" || !Console.IsInputRedirected)
+                throw new ArgumentException("Supply one counter candidate on stdin with --dry-run.");
+            var buffer = new char[8193];
+            var count = Console.In.ReadBlock(buffer, 0, buffer.Length);
+            if (count == buffer.Length) throw new InvalidDataException("Candidate exceeds limit.");
+            var candidate = JsonSerializer.Deserialize<CounterCandidate>(buffer.AsSpan(0, count), GovernmentCatalog.JsonOptions)
+                ?? throw new InvalidDataException("Missing candidate.");
+            Print(new { candidate, digest = CounterPolicyReview.Evaluate(catalog, candidate), status = "validated proposal" });
+            return 0;
+        }
         if (command == "economy")
         {
             if (args.Length != 3 || subcommand != "--dry-run")

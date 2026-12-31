@@ -12,13 +12,13 @@ public sealed class ServiceReview
     private readonly List<string> _prefixes = [];
     private string? _registration;
     private static readonly DateTimeOffset Start = PermitReview.Start;
-    private static readonly Dictionary<string, string> Owners = ServiceTrials.Inputs.SelectMany(ServiceTrials.Evaluate)
+    internal static readonly Dictionary<string, string> Owners = ServiceTrials.Inputs.SelectMany(ServiceTrials.Evaluate)
         .GroupBy(s => s.Operation).ToDictionary(g => g.Key, g => g.Select(s => s.Office).Distinct().Single());
 
-    internal ServiceReview(string input, string[] paused)
+    internal ServiceReview(string input, string[] paused, string? caseId = null)
     {
         _steps = ServiceTrials.Evaluate(input);
-        _seed = new("SERVICE-V1-" + input.ToUpperInvariant(), "At the permit counter",
+        _seed = new(caseId ?? "SERVICE-V1-" + input.ToUpperInvariant(), "At the permit counter",
             "Obtain a permit receipt.", "BPA", _steps[0].Operation);
         _paused = paused.ToHashSet(StringComparer.Ordinal);
         if (_paused.Count != paused.Length || _paused.Any(id => !ServiceTrials.Ministries.Any(m => m.Id == id)))
@@ -48,7 +48,9 @@ public sealed class ServiceReview
         }
     }
 
+    internal string? StepAt(int index) => _steps.ElementAtOrDefault(index)?.Operation;
     internal bool RequiresCallback => _steps.Any(s => s.Operation == "access.open");
+    internal ScenarioCase Seed => _seed;
     internal ScenarioCase ScheduledSeed => _seed with { Id = "G3-" + _seed.Id };
     internal OperationOutcome ScheduledOutcome(string operation, OperationContext context) => Apply(operation, context, true);
 
@@ -70,7 +72,7 @@ public sealed class ServiceReview
         var m = step.Result;
         var key = GovernmentEngine.StableId(e.Id, type);
         if (type == "channel.launch" && m.DuplicateEntries > 0)
-            item = item with { Documents = [new(key, "MDT", type, e.At, "Proposed duplicate identity field", "Private service trial.", false, e.Id)] };
+            item = item with { Documents = [new(key, "MDT", type, e.At, "Proposed duplicate identity field", item.Id.StartsWith("COUNTER-") ? "Counter review." : "Private service trial.", false, e.Id)] };
         if (type == "channel.minimize")
             item = item with { RetentionReviews = [new(key, item.Documents.Single().Id, e.At, 100, step.Actual, e.Id)] };
         if (type == "channel.inspect")
@@ -80,7 +82,7 @@ public sealed class ServiceReview
             var evidence = item.Evidence.Single();
             var proposal = GovernmentEngine.StableId(item.Id, "shared identity", evidence.Id);
             item = item with { Documents = [.. item.Documents, new(key, step.Office, type, e.At,
-                $"{proposal} · MSC to BPA · one staff day requested · {evidence.Id} · {step.Actual}", "Private service trial.", false, e.Id)] };
+                $"{proposal} · MSC to BPA · one staff day requested · {evidence.Id} · {step.Actual}", item.Id.StartsWith("COUNTER-") ? "Counter review." : "Private service trial.", false, e.Id)] };
         }
         var values = new Dictionary<string, decimal>
         {

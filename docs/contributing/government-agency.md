@@ -33,6 +33,10 @@ Do not add a project per ministry or a runtime assembly loader. Operations must 
 Run `dotnet run --project src/World.GOV.Cli -- validate`, then the government tests and the full suite. Frontend contributors should verify the shared dynamic agency page, case timeline, English fallback and narrow viewport layout. Security contributors should review public projection eligibility, state integrity, limits and future external publication boundaries. Administrative pattern authors should document actual consequences, failure modes and tests without claiming that a prose pattern has a dedicated executable implementation.
 
 
+## Permit counter authority
+
+The [maintenance handoff](../specifications/revision-7-maintenance.md) covers the four counter ministries. The checked-in `monthlyCounterReviews` flag schedules four independent BPA intakes per UTC month. Set it to false to pause new monthly intake while existing referrals drain. No research policy is required for these cases. The loader checks each service and permit event against its reviewed owner and successor. Keep the corresponding BPA, DPA and MFA subscriptions together with the ministries. To pause new work, set the relevant manifest's `enabled` to false. Leave the manifest and subscriptions present for archives. The engine holds pending work for a paused recipient. Restore that recipient and drain the queue before retiring any route. A free-standing timer or scenario cannot seed a counter edge.
+
 ## Synthetic intelligence desks
 
 Declare an optional `intelligenceDesks` array in a reviewed agency manifest. Each desk has a globally unique `SIM-` identifier, a role (`assessment` or `verification`) and a fictional clearance level from 0 to 3. An optional `country` must identify an accepted country in validated content. Omitting it identifies a global desk. A single agency may host one desk of each role.

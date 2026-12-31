@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MSC",
+  "name": "Ministry of Scope Creep",
+  "mandate": "Defend the brief or refer one related addition to the service owner.",
+  "motto": "While we're at it.",
+  "parent": "EXECUTIVE",
+  "emblem": "registry",
+  "enabled": true,
+  "operationsPerRun": 4,
+  "policies": [
+    "DK:GOV-002"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "identity.propose",
+      "operation": "identity.propose"
+    },
+    {
+      "eventType": "scope.defend",
+      "operation": "scope.defend",
+      "nextAgency": "BPA",
+      "nextEvent": "permit.correct",
+      "nextDay": true
+    },
+    {
+      "eventType": "scope.propose",
+      "operation": "scope.propose",
+      "nextAgency": "BPA",
+      "nextEvent": "scope.reject",
+      "nextDay": true
+    }
+  ],
+  "reportTemplate": "{agency} · {case}\n{decision}\nThis report is fictional."
+}

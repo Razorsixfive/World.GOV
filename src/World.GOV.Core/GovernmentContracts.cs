@@ -14,6 +14,14 @@ public sealed record ExecutionLimits
     public int DurationSeconds { get; init; } = 20;
 }
 
+public sealed record CounterCandidate(string Id, int Version, string Contract, string Category, string Run,
+    string Artifact, string Decision, string Provider, string Model, string Evaluation, string Scenario,
+    string CaseId, string Agency, string Operation, string Locale, string Output);
+public sealed record CounterApproval(CounterCandidate Candidate, string Digest, string Owner, DateTimeOffset ApprovedAt);
+public sealed record CounterPolicy(System.Collections.Immutable.ImmutableArray<string> Intake,
+    System.Collections.Immutable.ImmutableArray<CounterApproval> Approved,
+    System.Collections.Immutable.ImmutableArray<string> Active, System.Collections.Immutable.ImmutableArray<string> Revoked);
+
 public sealed record GovernmentConfiguration
 {
     public int SchemaVersion { get; init; } = 1;
@@ -28,6 +36,10 @@ public sealed record GovernmentConfiguration
     public string PublisherLogin { get; init; } = "github-actions[bot]";
     public ExecutiveProfile Executive { get; init; } = new("Razorsixfive", [], []);
     public ExecutionLimits Limits { get; init; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? MonthlyCounterReviews { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CounterPolicy? CounterPolicy { get; init; }
     public int ActiveRetentionDays { get; init; } = 30;
 }
 

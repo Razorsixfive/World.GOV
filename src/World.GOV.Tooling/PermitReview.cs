@@ -12,13 +12,14 @@ public sealed class PermitReview
     private const string Need = "Correct the issuing office on BPA permit P-17.";
     private readonly ScenarioCase _seed;
     private readonly bool _registerRequested;
+    private readonly bool _unfunded;
     private readonly string[] _records;
     private const int PilotDays = 2;
     private const int AvailableDays = 2;
     private const int MaximumSteps = 8;
 
     // Both alternatives at each fork share the same recipient and next-day gate.
-    private static readonly Dictionary<string, (string Owner, string? Next, string? Alternative)> Routes = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, (string Owner, string? Next, string? Alternative)> Routes = new(StringComparer.Ordinal)
     {
         ["permit.inspect"] = ("BPA", "scope.defend", "scope.propose"),
         ["scope.defend"] = ("MSC", "permit.correct", null),
@@ -32,18 +33,21 @@ public sealed class PermitReview
         ["permit.verify"] = ("BPA", null, null)
     };
 
-    internal PermitReview(string request)
+    internal PermitReview(string request, string? caseId = null)
     {
         _records = request switch
         {
             "brief" or "register" => ["P17-01"],
+            "unfunded" when caseId is not null => ["P17-01", "P17-02", "P17-03"],
             "recurring" => ["P17-01", "P17-02", "P17-03"],
             _ => throw new ArgumentException("Expected brief, register or recurring.")
         };
+        _unfunded = request == "unfunded";
         _registerRequested = request != "brief";
-        _seed = new("P17-V1-" + request.ToUpperInvariant(), "One missing letter", Need, "BPA", "permit.inspect");
+        _seed = new(caseId ?? "P17-V1-" + request.ToUpperInvariant(), "One missing letter", Need, "BPA", "permit.inspect");
     }
 
+    internal ScenarioCase Seed => _seed;
     internal ScenarioCase ScheduledSeed => _seed with { Id = "G3-" + _seed.Id };
     internal OperationOutcome ScheduledOutcome(string operation, OperationContext context) => Apply(operation, context, true);
 
@@ -55,7 +59,7 @@ public sealed class PermitReview
 
     internal IEnumerable<IAdministrativeOperation> Operations => Routes.Keys.Select(type => new Operation(this, type));
 
-    private static AgencyRoute Route(string type)
+    internal static AgencyRoute Route(string type)
     {
         var (_, next, alternative) = Routes[type];
         if (next is null) return new(type, type);
@@ -64,14 +68,17 @@ public sealed class PermitReview
         return new(type, type, owner, next, NextDay: true);
     }
 
-    internal static string? Successor(string operation, OperationOutcome outcome)
+    internal static string? Successor(string operation, OperationOutcome outcome) => Successor(operation, outcome.Finding!);
+
+    internal static string? Successor(string operation, InstitutionalFinding finding)
     {
         var (_, next, alternative) = Routes[operation];
-        var facts = outcome.Finding!.Measures;
+        var facts = finding.Measures;
         return operation switch
         {
             "permit.inspect" when facts["Register requested"] == 1 => alternative,
             "scope.propose" when facts["Confirmed records"] > 1 && facts["Available staff days"] >= PilotDays => alternative,
+            "scope.allocate" when facts.TryGetValue("Pilot allocation", out var amount) && amount == 0 => "scope.reject",
             _ => next
         };
     }
@@ -156,6 +163,11 @@ public sealed class PermitReview
                 ["Approved scope revision"] = scope ?? revision, ["Pilot spend"] = spent ?? expenditure,
                 ["Verified corrections"] = delivered, ["Clerical slots approved"] = 1
             };
+            if (item.Id.StartsWith("COUNTER-", StringComparison.Ordinal))
+            {
+                measures["Pilot ceiling"] = _unfunded ? 0 : PilotDays;
+                measures["Pilot allocation"] = item.Funding.Sum(f => f.Allocated);
+            }
             return new(item with { Status = status }, actual + " " + official, new(actual, official, measures, []));
         }
         AdministrativeDocument Copy(string text) => new(key, "BPA", operation, e.At, text, text, false, e.Id);
@@ -176,6 +188,11 @@ public sealed class PermitReview
                 return Record($"MSC proposes {proposal} to BPA against {item.Evidence.Single().Id}.",
                     "National terminology register requested. Ten staff days. Nothing approved.");
             case "scope.reject":
+                if (recurring)
+                {
+                    Require(history.Last().Operation == "scope.allocate" && item.Funding is [{ Agency: "MFA", Allocated: 0 }]);
+                    return Record($"BPA withdraws {proposal} after refusal. No pilot work started.", "The original correction proceeds.");
+                }
                 Require(!recurring);
                 return Record($"BPA rejects {proposal}. No national mandate.", "The original correction remains authorized.");
             case "scope.narrow":
@@ -185,10 +202,21 @@ public sealed class PermitReview
             case "scope.allocate":
                 Require(e.Sender == "BPA" && history.Last().Operation == "scope.narrow" && item.Funding.Count == 0 &&
                     history.Last().Finding!.Measures["Available staff days"] >= PilotDays);
+                if (history.Last().Finding!.Measures.TryGetValue("Pilot ceiling", out var ceiling) && ceiling < PilotDays)
+                {
+                    item = item with { Funding = [new(key, "MFA", "BPA", e.At, PilotDays, 0, "Insufficient pilot capacity", e.Id)] };
+                    return Record("MFA refused two staff days. No pilot allocation is available.", "Expansion deferred pending withdrawal.");
+                }
                 item = item with { Funding = [new(key, "MFA", "BPA", e.At, PilotDays, PilotDays, "Two staff days allocated", e.Id)] };
                 return Record("MFA authorized and allocated two staff days.", "BPA may now commit the pilot.");
             case "scope.accept":
                 Require(item.Funding is [{ Agency: "MFA", RequestedBy: "BPA", Allocated: PilotDays }]);
+                if (item.Id.StartsWith("COUNTER-", StringComparison.Ordinal))
+                {
+                    var revised = item.CurrentDeadline.AddDays(PilotDays);
+                    item = item with { CurrentDeadline = revised, DeadlineRevisions =
+                        [new(e.At, item.CurrentDeadline, revised, "Two staff days for the funded P-17 pilot.")] };
+                }
                 return Record(FormattableString.Invariant($"BPA accepts the narrowed pilot {proposal}. Owner review due {e.At.AddDays(1):yyyy-MM-dd} UTC."),
                     "The pilot has been approved. The typo remains in service.", scope: 2);
             case "scope.review":

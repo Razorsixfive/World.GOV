@@ -82,6 +82,7 @@ public sealed class GovernmentStateStore(string path, string schemaPath, Governm
         Require(state.CanonicalRepository is null || state.CanonicalRepository == catalog.Configuration.Repository, "canonical state belongs to a different repository");
         Require(state.CanonicalRepository is null || (state.Cases.All(x => x.Origin != "Seeded demonstration") && state.Reports.All(x => x.Origin != "Seeded demonstration")), "demonstrations are not canonical state");
         ValidateConstitutionalCases(state, catalog);
+        if (catalog.CounterEnabled) CounterReviews.Validate(state);
         catalog.Permit?.Validate(state, catalog);
         catalog.Service?.Validate(state, catalog);
         foreach (var item in state.Cases)

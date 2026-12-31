@@ -11,6 +11,7 @@ public sealed partial class GovernmentEngineTests
     public async Task LegacyPeriodTrace()
     {
         EnablePublication();
+        Change("government/government.json", json => json.Remove("monthlyCounterReviews"));
         var catalog = Catalog();
         var state = new GovernmentState();
         foreach (var at in new[] { Epoch, Epoch.AddMonths(1) })

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "MAS",
+  "name": "Ministry of Administrative Simplification",
+  "mandate": "Remove duplicate forms while preserving required checks.",
+  "motto": "One form to abolish them all.",
+  "parent": "EXECUTIVE",
+  "emblem": "registry",
+  "enabled": true,
+  "operationsPerRun": 4,
+  "policies": [
+    "DK:GOV-002"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "forms.refuse",
+      "operation": "forms.refuse"
+    },
+    {
+      "eventType": "forms.remove",
+      "operation": "forms.remove"
+    }
+  ],
+  "reportTemplate": "{agency} · {case}\n{decision}\nThis report is fictional."
+}

@@ -21,6 +21,9 @@
     "enabled": {
       "type": "boolean"
     },
+    "monthlyCounterReviews": {
+      "type": "boolean"
+    },
     "scheduledOperations": {
       "type": "boolean"
     },
@@ -130,6 +133,179 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 3650
+    },
+    "counterPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intake",
+        "approved",
+        "active",
+        "revoked"
+      ],
+      "properties": {
+        "intake": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "maxItems": 32
+        },
+        "approved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate",
+              "digest",
+              "owner",
+              "approvedAt"
+            ],
+            "properties": {
+              "candidate": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "version",
+                  "contract",
+                  "category",
+                  "run",
+                  "artifact",
+                  "decision",
+                  "provider",
+                  "model",
+                  "evaluation",
+                  "scenario",
+                  "caseId",
+                  "agency",
+                  "operation",
+                  "locale",
+                  "output"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "contract": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "run": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "artifact": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "decision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "evaluation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "caseId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "agency": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "locale": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "output": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                }
+              },
+              "digest": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "approvedAt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            }
+          },
+          "maxItems": 32
+        },
+        "active": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "maxItems": 32
+        },
+        "revoked": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "maxItems": 32
+        }
+      }
     }
   }
 }

@@ -59,14 +59,14 @@ public sealed partial class GovernmentEngineTests
     {
         Change("government/government.json", json => { json["enabled"] = true; json["scheduledOperations"] = true; });
         var state = new GovernmentState();
-        for (var day = 0; day < 3; day++)
+        for (var day = 0; day < 10; day++)
         {
             var run = GovernmentScheduler.Run(Catalog(), state, Epoch.AddDays(day));
             Assert.InRange(run.Operations, 0, Catalog().Configuration.Limits.OperationsPerRun);
             Assert.InRange(run.State.Cases.Count - state.Cases.Count, 0, Catalog().Configuration.Limits.CasesPerRun);
             state = run.State;
         }
-        Assert.Equal(7, state.Audit.Select(x => x.Event.Recipient).Distinct().Count());
+        Assert.Equal(11, state.Audit.Select(x => x.Event.Recipient).Distinct().Count());
         for (var i = 0; i < 105; i++) state.Cases.Add(new() { Id = $"REGISTRY-{i:D4}", Title = "Registry fixture", OriginalProblem = "Fixture",
             CreatedAt = Epoch, AssignedAgency = "DIA", ApprovedForPublicRelease = true, OriginalDeadline = Epoch.AddYears(1), CurrentDeadline = Epoch.AddYears(1) });
         state = GovernmentCaseReferences.Assign(state);

@@ -1271,6 +1271,22 @@ async function check() {
         await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
         for (const locale of ["en-US", "da-DK"]) {
             const da = locale === "da-DK";
+            const offices = json("government/agencies.json").map(a => a.id).sort();
+            assert.equal(new Set(offices).size, 11);
+            await go("government/agencies");
+            await field("#site-language", locale);
+            await waitFor('document.querySelector(".government-organization strong")');
+            assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".government-organization strong"), e => e.textContent).sort()'), offices);
+            await layout();
+            await screenshot("agencies-" + locale);
+            for (const office of ["MSC", "MAS", "MPTS", "MDT"]) {
+                await go("government/agencies/" + office);
+                await waitFor('document.querySelector(".agency-detail .eyebrow")?.textContent.startsWith(' + JSON.stringify(office) + ')');
+                assert.ok(await evaluate('document.querySelectorAll(".agency-detail code").length > 0'));
+                assert.ok(await evaluate('document.querySelector(".agency-detail a[href*=service-examples]") !== null'));
+                await screenshot("agency-" + office + "-" + locale);
+                await layout();
+            }
             for (const [office, count, text] of [
                 ["MAS", 4, da ? "fem trin" : "five steps"],
                 ["MPTS", 3, da ? "annullerer forlængelsen" : "cancels the renewal"],

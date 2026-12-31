@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "MPTS",
+  "name": "Ministry of Permanent Temporary Solutions",
+  "mandate": "Restore safe access until repair and review each expiry.",
+  "motto": "Temporary since the first deployment.",
+  "parent": "EXECUTIVE",
+  "emblem": "clock",
+  "enabled": true,
+  "operationsPerRun": 4,
+  "policies": [
+    "DK:GOV-009"
+  ],
+  "subscriptions": [
+    {
+      "eventType": "access.refuse",
+      "operation": "access.refuse"
+    },
+    {
+      "eventType": "access.open",
+      "operation": "access.open"
+    },
+    {
+      "eventType": "access.retire",
+      "operation": "access.retire"
+    },
+    {
+      "eventType": "access.renew",
+      "operation": "access.renew"
+    },
+    {
+      "eventType": "access.expire",
+      "operation": "access.expire"
+    }
+  ],
+  "reportTemplate": "{agency} · {case}\n{decision}\nThis report is fictional."
+}

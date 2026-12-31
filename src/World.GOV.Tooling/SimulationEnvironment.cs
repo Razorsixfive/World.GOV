@@ -128,7 +128,7 @@ public sealed partial class SimulationEnvironment
         else if (step == episode.StepLimit) reason = "step-limit";
         else
         {
-            var ready = state.Pending.Where(m => GovernmentEngine.CanRoute(_catalog.Configuration,
+            var ready = state.Pending.Where(m => !CounterReviews.Blocked(m, [], state.Pending) && GovernmentEngine.CanRoute(_catalog.Configuration,
                 _catalog.Agencies.Single(a => a.Id == m.Recipient), m)).ToArray();
             if (ready.Length == 0) reason = "blocked";
             else
@@ -161,7 +161,11 @@ public sealed partial class SimulationEnvironment
         var snapshot = new SimulationSnapshot(observation,
             [.. state.Audit.Select(d => new SimulationEvent(d.Id, d.Event.CaseId, d.Event.CausationId, d.Event.At,
                 d.Event.Recipient, d.Operation, d.Status, d.ConstitutionalTransition?.Command.Id,
-                d.ConstitutionalTransition?.Outcome))], actions);
+                d.ConstitutionalTransition?.Outcome)
+                {
+                    Counter = d.Finding is { } finding && CounterReviews.IsCase(d.Event.CaseId)
+                        ? new(finding.Actual, finding.Official, finding.Measures.ToImmutableSortedDictionary(StringComparer.Ordinal)) : null
+                })], actions);
         if (JsonSerializer.SerializeToUtf8Bytes(snapshot).Length > MaxSnapshotBytes)
             throw new InvalidDataException("Simulation checkpoint limit exceeded.");
         return new(state, snapshot, constitution);

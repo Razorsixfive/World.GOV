@@ -120,6 +120,84 @@
       "nextAgency": "DOJ",
       "nextEvent": "law.freeze",
       "nextDay": true
+    },
+    {
+      "eventType": "access.inspect",
+      "operation": "access.inspect"
+    },
+    {
+      "eventType": "access.test",
+      "operation": "access.test"
+    },
+    {
+      "eventType": "forms.inspect",
+      "operation": "forms.inspect"
+    },
+    {
+      "eventType": "forms.protect",
+      "operation": "forms.protect"
+    },
+    {
+      "eventType": "forms.check",
+      "operation": "forms.check"
+    },
+    {
+      "eventType": "identity.decline",
+      "operation": "identity.decline"
+    },
+    {
+      "eventType": "channel.audit",
+      "operation": "channel.audit"
+    },
+    {
+      "eventType": "channel.verify",
+      "operation": "channel.verify"
+    },
+    {
+      "eventType": "permit.inspect",
+      "operation": "permit.inspect",
+      "nextAgency": "MSC",
+      "nextEvent": "scope.defend",
+      "nextDay": true
+    },
+    {
+      "eventType": "scope.reject",
+      "operation": "scope.reject",
+      "nextAgency": "BPA",
+      "nextEvent": "permit.correct",
+      "nextDay": true
+    },
+    {
+      "eventType": "scope.narrow",
+      "operation": "scope.narrow",
+      "nextAgency": "MFA",
+      "nextEvent": "scope.allocate",
+      "nextDay": true
+    },
+    {
+      "eventType": "scope.accept",
+      "operation": "scope.accept",
+      "nextAgency": "BPA",
+      "nextEvent": "scope.review",
+      "nextDay": true
+    },
+    {
+      "eventType": "scope.review",
+      "operation": "scope.review",
+      "nextAgency": "BPA",
+      "nextEvent": "permit.correct",
+      "nextDay": true
+    },
+    {
+      "eventType": "permit.correct",
+      "operation": "permit.correct",
+      "nextAgency": "BPA",
+      "nextEvent": "permit.verify",
+      "nextDay": true
+    },
+    {
+      "eventType": "permit.verify",
+      "operation": "permit.verify"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",

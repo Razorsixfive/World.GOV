@@ -164,7 +164,7 @@ public sealed partial class GovernmentEngineTests
     [Fact]
     public void ServiceRejectsDriftAndForeignAuthority()
     {
-        Assert.Equal(7, Catalog().Agencies.Count);
+        Assert.Equal(11, Catalog().Agencies.Count);
         Assert.Throws<ArgumentException>(() => GovernmentCatalog.LoadServiceV1(_root, "other"));
         Assert.Throws<ArgumentException>(() => GovernmentCatalog.LoadServiceV1(_root, "confirm", "BPA"));
         Assert.Throws<ArgumentException>(() => GovernmentCatalog.LoadServiceV1(_root, "confirm", "MAS", "MAS"));

@@ -61,7 +61,7 @@ public sealed partial class GovernmentEngineTests
         }
 
         var normal = GovernmentScheduler.Run(catalog, store.Load(), Epoch.AddDays(98), true);
-        Assert.Equal(7, catalog.Agencies.Count);
+        Assert.Equal(11, catalog.Agencies.Count);
         Assert.Equal(26, normal.Operations);
         Assert.All(receipts, receipt => Assert.Contains(receipt, normal.State.Outbox));
         Assert.Equal(original, JsonSerializer.Serialize(archive));

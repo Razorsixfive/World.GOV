@@ -30,6 +30,14 @@ public static class GovernmentScheduler
         }
         foreach (var (office, schedule, seed) in Period(catalog, utc, preview, agency))
             if (office.Enabled) (schedule.Scenario is null ? seeds : institutionalReviews).Add(seed);
+        if (agency is null && catalog.CounterEnabled && catalog.Configuration.MonthlyCounterReviews == true)
+            institutionalReviews.AddRange(CounterReviews.Monthly(catalog, utc, preview));
+        // One-time reviewed intakes wait behind recurring work and retain their identity across UTC periods.
+        if (agency is null && catalog.Configuration.CounterPolicy is { } policy)
+            foreach (var id in policy.Intake)
+                institutionalReviews.AddRange(catalog.Scenarios.Single(s => s.Id == id).Cases
+                    .Where(c => CounterReviews.Admit(catalog, c.Id))
+                    .Select(c => c with { Origin = preview ? "Seeded demonstration" : "Fictional simulation" }));
         // Use the same engine and limits, without persisting generated configuration.
         const string scenarioId = "scheduled-review";
         if (catalog.Scenarios.Any(x => x.Id == scenarioId)) throw new InvalidOperationException("Reserved scheduler scenario id.");

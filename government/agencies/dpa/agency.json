@@ -23,6 +23,10 @@
       "operation": "retention.review",
       "nextAgency": "MOT",
       "nextEvent": "procurement.success"
+    },
+    {
+      "eventType": "channel.minimize",
+      "operation": "channel.minimize"
     }
   ],
   "reportTemplate": "{decision}\n\nAdministrative record: {case}. Issued by {agency}. This report is fictional.",

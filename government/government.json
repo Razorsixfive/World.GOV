@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "enabled": true,
   "scheduledOperations": true,
+  "monthlyCounterReviews": true,
   "interdepartmentalOperations": true,
   "gitHubWrites": true,
   "websitePublication": true,

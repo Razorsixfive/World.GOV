@@ -120,6 +120,7 @@ public sealed partial class GovernmentEngineTests
         EnableObservations();
         Change("government/government.json", json => json["scheduledOperations"] = true);
         // Remove proactive schedules in this fixture to isolate registration behavior, not its budget.
+        Change("government/government.json", json => json.Remove("monthlyCounterReviews"));
         foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id.ToLowerInvariant()}/agency.json", json => json["schedules"] = new JsonArray());
         var baseline = GovernmentScheduler.Run(Catalog(), new(), Epoch).State;
         Assert.Empty(baseline.Cases); Assert.Equal(new[] { "DE", "DK" }, baseline.CommunityRegistry!.Countries);
@@ -164,6 +165,7 @@ public sealed partial class GovernmentEngineTests
     public void VerifiedForkRecognitionIsDeduplicatedAndDoesNotContactIndependentRepositories()
     {
         EnableObservations(); Change("government/government.json", json => json["scheduledOperations"] = true);
+        Change("government/government.json", json => json.Remove("monthlyCounterReviews"));
         foreach (var agency in Catalog().Agencies) Change($"government/agencies/{agency.Id.ToLowerInvariant()}/agency.json", json => json["schedules"] = new JsonArray());
         var baseline = GovernmentScheduler.Run(Catalog(), new() { ForksObservedAt = Epoch }, Epoch).State;
         var observed = baseline with { Revolutions = [new(42, "fixture/republic", "https://github.com/fixture/republic", Epoch, Epoch)] };

@@ -4,6 +4,8 @@
 
 **No active phase. Revision 7 ends here. No next eligible revision.** Latest [7.7 verification](revision-7.7-implementation.md). [Final handoff](revision-7-final-handoff.md). No identifier remapping. Each row depends on the preceding verified local exit and outgoing handoff. W is World.GOV, E Experiments and C Content. Include X1–X5 in every row. Pending rows list expected evidence.
 
+**7.7 maintenance correction** · [Counter ministries and reviewed dispatch](revision-7-maintenance.md). The public registration now includes eleven offices. BPA refers monthly work to MSC, MAS, MPTS and MDT by default. Optional one-time intake and research activation remain separate owner decisions. G1–G3 and R0–R7 below remain the original evidence.
+
 | Phase and copy prompt | IDs | Owner | Test anchors | Evidence | Open decision | Status |
 |---|---|---|---|---|---|---|
 | [7.0](revision-7.0-prompt.md) | R0a–b | W + E | SimulationEnvironmentTests, test_lab, test_dispatch, test_workbench | [CPU profile and decision](revision-7.0-implementation.md) | Recovered originals, action 1 on first/4311 | Locally verified |

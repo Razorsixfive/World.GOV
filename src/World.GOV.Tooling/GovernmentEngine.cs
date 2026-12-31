@@ -59,6 +59,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             {
                 if (agencyFilter is not null && seed.Agency != agencyFilter) continue;
                 if (!catalog.Agencies.Single(x => x.Id == seed.Agency).Enabled) continue;
+                if (catalog.CounterEnabled && !CounterReviews.Admit(catalog, seed.Id)) continue;
                 var deadline = at.AddYears(1);
                 state.Cases.Add(new()
                 {
@@ -74,6 +75,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
         }
         state = GovernmentCaseReferences.Assign(state);
         schedule?.Order(state.Pending);
+        var choices = CounterPolicyReview.Prioritize(catalog, state, at, agencyFilter);
         var processed = state.ProcessedEvents.ToHashSet(StringComparer.Ordinal);
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var clock = Stopwatch.StartNew();
@@ -88,7 +90,9 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             state.Pending.RemoveAt(0);
             if (processed.Contains(message.Id)) continue;
             // A renewal may never overtake a deferred repair test.
-            if (catalog.Service is not null && deferred.Count != 0 || schedule?.Blocked(message, deferred, state.Pending.Count) == true)
+            if (catalog.CounterEnabled && (CounterReviews.Blocked(message, deferred, state.Pending) ||
+                    message.Type == "access.open" && state.Pending.Count + deferred.Count + 2 > limits.PendingMessages) ||
+                catalog.Service is not null && deferred.Count != 0 || schedule?.Blocked(message, deferred, state.Pending.Count) == true)
             {
                 deferred.Add(message);
                 continue;
@@ -116,7 +120,9 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                     JsonSerializer.SerializeToUtf8Bytes(transition, GovernmentCatalog.JsonOptions), GovernmentCatalog.JsonOptions);
                 context = context with { ConstitutionalTransition = receipt };
             }
-            if (catalog.Permit is not null || schedule?.Permit(message) == true || InstitutionalOperations.Handles(route.Operation))
+            var permit = catalog.Permit is not null || schedule?.Permit(message) == true ||
+                catalog.CounterEnabled && CounterReviews.IsPermit(message.CaseId);
+            if (permit || catalog.CounterEnabled && CounterReviews.Service(message.CaseId) != null || InstitutionalOperations.Handles(route.Operation))
             {
                 context = context with
                 {
@@ -155,11 +161,13 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
                 ParticipatingAgencies = original.ParticipatingAgencies.Append(agency.Id).Distinct().Order(StringComparer.Ordinal).ToArray(),
                 Policies = original.Policies.Concat(agency.Policies).Distinct().Order(StringComparer.Ordinal).ToArray()
             };
-            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation, original.Status, outcome.Case.Status, agency.Policies)
+            var attribution = choices.TryGetValue(message.Id, out var choice) ? CounterPolicyReview.Credit(choice) : "";
+            var caption = CounterPolicyReview.Caption(catalog, message);
+            state.Audit.Add(new(message.Id, message, route.Operation, outcome.Explanation + attribution + caption.Credit, original.Status, outcome.Case.Status, agency.Policies)
             { Finding = outcome.Finding, ConstitutionalTransition = outcome.ConstitutionalTransition });
             var report = new GovernmentReport(StableId(message.Id, "report"), original.Id, agency.Id, message.At,
                 GovernmentNarrative.Headline(agency.Id, original.Title, route.Operation),
-                GovernmentNarrative.Report(agency, route.Operation, message, original, outcome),
+                GovernmentNarrative.Report(agency, route.Operation, message, original, outcome) + caption.Text,
                 outcome.Case.Classification, original.Origin, original.ApprovedForPublicRelease);
             state.Reports.Add(report);
             if (report.ApprovedForPublicRelease)
@@ -170,13 +178,13 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             counts[agency.Id] = counts.GetValueOrDefault(agency.Id) + 1;
             completed++;
             schedule?.Record(agency, state.Audit[^1], report);
-            if ((catalog.Service ?? schedule?.Service(message)) is { } service)
+            if ((catalog.Service ?? schedule?.Service(message) ?? (catalog.CounterEnabled ? CounterReviews.Service(message.CaseId) : null)) is { } service)
             {
                 service.Schedule(state, message);
                 continue;
             }
             var nextAgency = route.NextAgency;
-            var nextEvent = catalog.Permit is null && schedule?.Permit(message) != true ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
+            var nextEvent = !permit ? route.NextEvent : PermitReview.Successor(route.Operation, outcome);
             if (localConstitutionalReview && message.Depth + 1 < catalog.ConstitutionalTimelines[original.Id].Count)
             {
                 nextAgency = agency.Id;
@@ -186,7 +194,7 @@ public sealed class GovernmentEngine(GovernmentCatalog catalog, OperationRegistr
             {
                 if (state.Pending.Count + deferred.Count >= limits.PendingMessages) throw new InvalidOperationException("Pending queue limit exceeded; run rolled back.");
                 // Keep the next message durable even when depth or per-run limits prevent execution.
-                var nextAt = route.NextDay
+                var nextAt = permit && catalog.CounterEnabled ? message.At.AddDays(1) : route.NextDay
                     ? new DateTimeOffset((message.At > at ? message.At : at).UtcDateTime.Date.AddDays(1), TimeSpan.Zero)
                     : message.At.AddSeconds(1);
                 state.Pending.Add(new(StableId(message.Id, nextAgency, nextEvent), nextEvent, agency.Id,

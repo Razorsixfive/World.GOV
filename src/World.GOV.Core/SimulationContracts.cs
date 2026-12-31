@@ -31,7 +31,13 @@ public sealed record SimulationCase(string Id, string Agency, string Status, boo
     decimal Approved, decimal Expenditure, decimal ReportingBaseline, decimal OriginalOverrun, decimal ReportedOverrun,
     decimal Allocated, string? Project, bool? Completed);
 public sealed record SimulationEvent(string Id, string CaseId, string? Cause, DateTimeOffset At, string Agency,
-    string Operation, string Status, string? ConstitutionalCommand, ConstitutionalOutcome? Outcome);
+    string Operation, string Status, string? ConstitutionalCommand, ConstitutionalOutcome? Outcome)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CounterObservation? Counter { get; init; }
+}
+
+public sealed record CounterObservation(string Actual, string Official, ImmutableSortedDictionary<string, decimal> Measures);
 public sealed record SimulationObservation(SimulationEpisode Episode, int Step, DateTimeOffset Clock,
     ImmutableArray<SimulationCase> Cases, ImmutableArray<AdministrativeEvent> Pending,
     OperationsWindow Metrics, bool Terminated, bool Truncated, string? Reason,
