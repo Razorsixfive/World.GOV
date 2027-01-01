@@ -1,13 +1,14 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 166,
+  "revision": 167,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
-      "2026": 107
+      "2026": 107,
+      "2027": 8
     },
     "communityRegistry": {
       "version": 1,
@@ -18,9 +19,9 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 166,
+    "revision": 167,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2026-12-31T14:55:51.2363869+00:00",
+    "lastRunAt": "2027-01-01T15:23:58.9542454+00:00",
     "lastPublicationAt": "2026-12-31T14:56:58.0260528+00:00",
     "publicationCases": [],
     "forksObservedAt": "2026-12-31T14:55:57.4526856+00:00",
@@ -48,8 +49,8 @@
     },
     {
       "id": "ADM-1401922EE14B2B90AB46C28F",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "ADM-1599184DF1EB2903B2818896",
@@ -72,6 +73,11 @@
       "archived": false
     },
     {
+      "id": "ADM-23FA202C1E0F32647E41F348",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
       "id": "ADM-2459DE7AABD60B60EB2C0BC3",
       "partition": "current-1",
       "archived": false
@@ -87,8 +93,18 @@
       "archived": false
     },
     {
+      "id": "ADM-33175488254F3ECFE282AC2A",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
       "id": "ADM-3AE6143F9EA0FDC50FCCDF26",
       "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "ADM-49BB36F65D5E9C43ACB60B8A",
+      "partition": "current-3",
       "archived": false
     },
     {
@@ -113,8 +129,8 @@
     },
     {
       "id": "ADM-627FDB30F0621B0A4C8EFE90",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "ADM-68817224D4380DBC8301CBA2",
@@ -142,9 +158,14 @@
       "archived": false
     },
     {
-      "id": "ADM-79CCFF9232522C632199D534",
+      "id": "ADM-7589C4C5C7F3F3E9ECF61042",
       "partition": "current-1",
       "archived": false
+    },
+    {
+      "id": "ADM-79CCFF9232522C632199D534",
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-79F5F3AC2639D7EB2A412A1E",
@@ -163,13 +184,23 @@
     },
     {
       "id": "ADM-848FE2EF9B774A8FBE30CCED",
+      "partition": "archive-3",
+      "archived": true
+    },
+    {
+      "id": "ADM-89C52245D6DCFC8ADA2DDE04",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "ADM-95C18FEBDF4978FEEAD940EE",
       "partition": "current-3",
       "archived": false
     },
     {
       "id": "ADM-9C70CA283BEE12C6232D33B6",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "ADM-9FCB5F6579414F59A5E9F16B",
@@ -223,8 +254,8 @@
     },
     {
       "id": "ADM-C20302FD6D7F5C9477A91F3E",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "ADM-C9237C0A861A6CA0AF8840EB",
@@ -233,7 +264,12 @@
     },
     {
       "id": "ADM-CC51207CA3D9057AA3550639",
-      "partition": "current-2",
+      "partition": "archive-2",
+      "archived": true
+    },
+    {
+      "id": "ADM-CE163DFA87D601C780799D1D",
+      "partition": "current-3",
       "archived": false
     },
     {
@@ -248,8 +284,8 @@
     },
     {
       "id": "ADM-D407C36D68F68BFE5A7A4EA4",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "ADM-D4F949AC5FDC4D9521BDFBE0",
@@ -272,6 +308,11 @@
       "archived": false
     },
     {
+      "id": "ADM-E100E44C6C32847DF46E5E4C",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
       "id": "ADM-E13677A89C5D67E174FDCD16",
       "partition": "current-1",
       "archived": false
@@ -283,8 +324,8 @@
     },
     {
       "id": "ADM-F2785553CFA6BEFB890D670A",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "ADM-F5CBED97F1AFEFBEE104815A",
@@ -403,13 +444,13 @@
     },
     {
       "id": "OBS-537AD887A3C9212299EC9402",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "OBS-5503480D2A0596A5EC56B648",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "OBS-55DA8C80CBAF449497366626",
@@ -418,8 +459,8 @@
     },
     {
       "id": "OBS-5A1CCFA88D49451874B2FB17",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-604F8757098BE2E98B6DFDD5",
@@ -458,8 +499,8 @@
     },
     {
       "id": "OBS-8B9E4107BBF13B8492AE11A4",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-8BEDE9D2921B509811DFDC35",
@@ -468,8 +509,8 @@
     },
     {
       "id": "OBS-969426ADE2E605E285B728A7",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "OBS-9C17A55F3355F1722596507A",
@@ -503,13 +544,13 @@
     },
     {
       "id": "OBS-B64CAE57E735E3DA67FF8910",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "OBS-BB942F4050913F1F8EC58266",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "OBS-BD7283B72BD7F417298E1BC1",
@@ -568,50 +609,50 @@
     },
     {
       "id": "OBS-FE1379095BCD8CD8C93DE5B0",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     }
   ],
   "parts": [
     {
-      "path": "objects/7e82d934ea996baf548452438be8b23b87886bf0a247c71b9002056bf6ef43fd.gz.b64",
-      "sha256": "7e82d934ea996baf548452438be8b23b87886bf0a247c71b9002056bf6ef43fd",
-      "bytes": 4008
+      "path": "objects/8ed171252681258c1bf10ffeec731ef95b74b5bc252923ad220f853fe80cc6d8.gz.b64",
+      "sha256": "8ed171252681258c1bf10ffeec731ef95b74b5bc252923ad220f853fe80cc6d8",
+      "bytes": 8580
     },
     {
-      "path": "objects/7c73762c812d26f81ba8c23798a4f122da69a0aaff2f98f06bf3d65ac069f428.gz.b64",
-      "sha256": "7c73762c812d26f81ba8c23798a4f122da69a0aaff2f98f06bf3d65ac069f428",
-      "bytes": 5644
+      "path": "objects/2c4d561b30cee17b5726ee8496d03a72db8fa14ba7e885d420cf44b2d3adba4c.gz.b64",
+      "sha256": "2c4d561b30cee17b5726ee8496d03a72db8fa14ba7e885d420cf44b2d3adba4c",
+      "bytes": 8904
     },
     {
-      "path": "objects/dbceacf421794acd15e9daee8bfe0b8cd50f65870aef0602236f06b5716db629.gz.b64",
-      "sha256": "dbceacf421794acd15e9daee8bfe0b8cd50f65870aef0602236f06b5716db629",
-      "bytes": 4392
+      "path": "objects/e73c62607c5a2a1de0a15ef332bd5c0492e1226cef61b90506b5f56e816b8713.gz.b64",
+      "sha256": "e73c62607c5a2a1de0a15ef332bd5c0492e1226cef61b90506b5f56e816b8713",
+      "bytes": 5596
     },
     {
-      "path": "objects/68c93cd6d065d674928370da9abc1b41ec6738bf9fbfe2bb266e15b84d5a68c7.gz.b64",
-      "sha256": "68c93cd6d065d674928370da9abc1b41ec6738bf9fbfe2bb266e15b84d5a68c7",
-      "bytes": 5328
+      "path": "objects/e370a4e973575858613feaf51f5aab5c3992c62fbae42c99cdad7cf6556664b2.gz.b64",
+      "sha256": "e370a4e973575858613feaf51f5aab5c3992c62fbae42c99cdad7cf6556664b2",
+      "bytes": 10140
     },
     {
-      "path": "objects/c2071919fbbbb128b266f31f2b40d7db4c651f09503d13e8f408c5a9d6d22980.gz.b64",
-      "sha256": "c2071919fbbbb128b266f31f2b40d7db4c651f09503d13e8f408c5a9d6d22980",
-      "bytes": 27208
+      "path": "objects/1a7ace3f865ff82ea298e9ec0aec8503aaa7620286e5f75c702425481f0d8fd8.gz.b64",
+      "sha256": "1a7ace3f865ff82ea298e9ec0aec8503aaa7620286e5f75c702425481f0d8fd8",
+      "bytes": 17552
     },
     {
-      "path": "objects/b3dfd5f006c06deb9234c2d22fb8dc651e4ecf40e0dd212c815e82b6bced86f0.gz.b64",
-      "sha256": "b3dfd5f006c06deb9234c2d22fb8dc651e4ecf40e0dd212c815e82b6bced86f0",
-      "bytes": 10752
+      "path": "objects/d01513c6a702a1ebdb9d3a9dfa975d5b82c89eda18b2f20cea3ef423dcb7836a.gz.b64",
+      "sha256": "d01513c6a702a1ebdb9d3a9dfa975d5b82c89eda18b2f20cea3ef423dcb7836a",
+      "bytes": 7744
     },
     {
-      "path": "objects/0fa9bdcb8ffb44bb0124f85a41539c218ed6544ea3e8f1b614706f142d74b33b.gz.b64",
-      "sha256": "0fa9bdcb8ffb44bb0124f85a41539c218ed6544ea3e8f1b614706f142d74b33b",
-      "bytes": 13460
+      "path": "objects/2f5588712fc235e0b8d4180427a8563e71661d4351a9c421828629d342af246d.gz.b64",
+      "sha256": "2f5588712fc235e0b8d4180427a8563e71661d4351a9c421828629d342af246d",
+      "bytes": 12852
     },
     {
-      "path": "objects/58408c6c7a24b9093afea6638103a30e26a9a60a3dd03f572654036313d9740d.gz.b64",
-      "sha256": "58408c6c7a24b9093afea6638103a30e26a9a60a3dd03f572654036313d9740d",
-      "bytes": 16812
+      "path": "objects/b0f0cd70de025e9b731388aa21c6ef99a27c57c2861ca3739c08841b1addbd06.gz.b64",
+      "sha256": "b0f0cd70de025e9b731388aa21c6ef99a27c57c2861ca3739c08841b1addbd06",
+      "bytes": 22148
     }
   ]
 }
