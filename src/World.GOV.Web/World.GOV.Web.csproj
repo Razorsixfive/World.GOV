@@ -12,7 +12,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="CommunityDigest" Value="$(CommunityDigest)" Condition="'$(CommunityDigest)' != ''" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" PrivateAssets="all" />
     <EmbeddedResource Include="../../docs/engineering/schema-v1.json" LogicalName="engineering.schema" />
     <ProjectReference Include="..\World.GOV.Core\World.GOV.Core.csproj" />
   </ItemGroup>
