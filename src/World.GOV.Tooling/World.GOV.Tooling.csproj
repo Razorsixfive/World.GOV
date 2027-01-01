@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="World.GOV.Tests" />
-    <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageReference Include="JsonSchema.Net" Version="9.7.3" />
     <ProjectReference Include="..\World.GOV.Core\World.GOV.Core.csproj" />
   </ItemGroup>
 
