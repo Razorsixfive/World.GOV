@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "repository": "Razorsixfive/World.GOV",
-  "revision": 172,
+  "revision": 173,
   "activeRetentionDays": 30,
   "metadata": {
     "schemaVersion": 1,
     "caseReferenceVersion": 1,
     "caseReferenceCounters": {
       "2026": 107,
-      "2027": 8
+      "2027": 16
     },
     "communityRegistry": {
       "version": 1,
@@ -19,9 +19,9 @@
       "forkBaselineEstablished": true,
       "forks": []
     },
-    "revision": 172,
+    "revision": 173,
     "canonicalRepository": "Razorsixfive/World.GOV",
-    "lastRunAt": "2027-01-01T15:23:58.9542454+00:00",
+    "lastRunAt": "2027-01-02T14:04:16.269586+00:00",
     "lastPublicationAt": "2027-01-01T15:24:45.9927571+00:00",
     "publicationCases": [],
     "forksObservedAt": "2027-01-01T15:24:05.9872678+00:00",
@@ -30,7 +30,92 @@
     "observations": [],
     "revolutions": [],
     "cases": [],
-    "pending": [],
+    "pending": [
+      {
+        "id": "ADM-66EDD4A461627B7BC17E6002",
+        "type": "scope.defend",
+        "sender": "BPA",
+        "recipient": "MSC",
+        "at": "2027-01-03T14:04:16.269586+00:00",
+        "caseId": "COUNTER-202701-MSC-BRIEF",
+        "correlationId": "COUNTER-202701-MSC-BRIEF",
+        "causationId": "ADM-AA39EEEC2FD30F9D3F2B59A4",
+        "depth": 1,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-1FC313213F5560F6331FFD4C",
+        "type": "forms.remove",
+        "sender": "BPA",
+        "recipient": "MAS",
+        "at": "2027-01-03T14:04:16.269586+00:00",
+        "caseId": "COUNTER-202701-MAS-SIMPLIFY",
+        "correlationId": "COUNTER-202701-MAS-SIMPLIFY",
+        "causationId": "ADM-6E022A7B4E2A4ECA2F0BFC95",
+        "depth": 1,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-B22D50EB00583A440AF55132",
+        "type": "access.open",
+        "sender": "BPA",
+        "recipient": "MPTS",
+        "at": "2027-01-03T14:04:16.269586+00:00",
+        "caseId": "COUNTER-202701-MPTS-REPAIR",
+        "correlationId": "COUNTER-202701-MPTS-REPAIR",
+        "causationId": "ADM-985E92923DA9C211C6FC1F4E",
+        "depth": 1,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-F26EA1D8DDC034CED3056559",
+        "type": "reform.fund",
+        "sender": "BPA",
+        "recipient": "MFA",
+        "at": "2027-01-03T00:00:00+00:00",
+        "caseId": "ADM-0B711EC4ECAED1CE74C022B5",
+        "correlationId": "ADM-0B711EC4ECAED1CE74C022B5",
+        "causationId": "ADM-7D1E32257FA21D42322F85AD",
+        "depth": 2,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-31A24B87807F47FBFBF9CD35",
+        "type": "application.defer",
+        "sender": "BPA",
+        "recipient": "DEA",
+        "at": "2027-01-03T00:00:00+00:00",
+        "caseId": "ADM-F146E62D67BE6BF275FA6220",
+        "correlationId": "ADM-F146E62D67BE6BF275FA6220",
+        "causationId": "ADM-78A6D8BAE729BFE536CC0C46",
+        "depth": 2,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-3B010627C91E2464097772E3",
+        "type": "law.freeze",
+        "sender": "BPA",
+        "recipient": "DOJ",
+        "at": "2027-01-03T00:00:00+00:00",
+        "caseId": "ADM-6092AFFAD2C459F076E4B060",
+        "correlationId": "ADM-6092AFFAD2C459F076E4B060",
+        "causationId": "ADM-B3793F51EC0A2982606660D8",
+        "depth": 2,
+        "scheduledForLater": true
+      },
+      {
+        "id": "ADM-218359F81188BB2047BBBC21",
+        "type": "signal.verify",
+        "sender": "DIA",
+        "recipient": "DIA",
+        "at": "2027-01-03T00:00:00+00:00",
+        "caseId": "ADM-926C58E233AADFDBB73F4751",
+        "correlationId": "ADM-926C58E233AADFDBB73F4751",
+        "causationId": "ADM-7ECC4CD9503331184C853E70",
+        "depth": 3,
+        "scheduledForLater": true
+      }
+    ],
     "processedEvents": [],
     "audit": [],
     "reports": [],
@@ -43,9 +128,14 @@
       "archived": false
     },
     {
-      "id": "ADM-1003D44FDA640122C62CF17B",
-      "partition": "current-3",
+      "id": "ADM-0B711EC4ECAED1CE74C022B5",
+      "partition": "current-1",
       "archived": false
+    },
+    {
+      "id": "ADM-1003D44FDA640122C62CF17B",
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "ADM-1401922EE14B2B90AB46C28F",
@@ -128,6 +218,11 @@
       "archived": false
     },
     {
+      "id": "ADM-6092AFFAD2C459F076E4B060",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
       "id": "ADM-627FDB30F0621B0A4C8EFE90",
       "partition": "archive-3",
       "archived": true
@@ -190,6 +285,16 @@
     {
       "id": "ADM-89C52245D6DCFC8ADA2DDE04",
       "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "ADM-926C58E233AADFDBB73F4751",
+      "partition": "current-2",
+      "archived": false
+    },
+    {
+      "id": "ADM-94DA1AB65B92DF45B7CB1355",
+      "partition": "current-0",
       "archived": false
     },
     {
@@ -323,6 +428,11 @@
       "archived": false
     },
     {
+      "id": "ADM-F146E62D67BE6BF275FA6220",
+      "partition": "current-1",
+      "archived": false
+    },
+    {
       "id": "ADM-F2785553CFA6BEFB890D670A",
       "partition": "archive-0",
       "archived": true
@@ -345,6 +455,21 @@
     {
       "id": "ADM-FFBB0267FB5DD5DA3B40CC85",
       "partition": "current-0",
+      "archived": false
+    },
+    {
+      "id": "COUNTER-202701-MAS-SIMPLIFY",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "COUNTER-202701-MPTS-REPAIR",
+      "partition": "current-3",
+      "archived": false
+    },
+    {
+      "id": "COUNTER-202701-MSC-BRIEF",
+      "partition": "current-1",
       "archived": false
     },
     {
@@ -384,8 +509,8 @@
     },
     {
       "id": "OBS-071E4141277AB10617DBF1A1",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-07376AD4F050CD34F0D1E5A9",
@@ -394,8 +519,8 @@
     },
     {
       "id": "OBS-15E8CEBD48EB04ACC63E39E5",
-      "partition": "current-1",
-      "archived": false
+      "partition": "archive-1",
+      "archived": true
     },
     {
       "id": "OBS-176EFC72981683E4789FAAED",
@@ -414,8 +539,8 @@
     },
     {
       "id": "OBS-3A42EF1B81320BBED5846DD1",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-3B4BF8AAA81096F45D33C5E0",
@@ -439,8 +564,8 @@
     },
     {
       "id": "OBS-522906543BB0A3D28DF62070",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-537AD887A3C9212299EC9402",
@@ -479,8 +604,8 @@
     },
     {
       "id": "OBS-6AE7619819B7689001E31AB0",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "OBS-7BAC6D89866A87417817F719",
@@ -524,8 +649,8 @@
     },
     {
       "id": "OBS-A628DD1AD6AC99811A5339BC",
-      "partition": "current-2",
-      "archived": false
+      "partition": "archive-2",
+      "archived": true
     },
     {
       "id": "OBS-ACE2E05EEBB90A5922023401",
@@ -559,8 +684,8 @@
     },
     {
       "id": "OBS-C1EF74D5F468C7416D02B6B6",
-      "partition": "current-3",
-      "archived": false
+      "partition": "archive-3",
+      "archived": true
     },
     {
       "id": "OBS-C27B2F0BD50A1CB5EE36908E",
@@ -584,8 +709,8 @@
     },
     {
       "id": "OBS-EC88568FCC5F8BC91B3D6EA6",
-      "partition": "current-0",
-      "archived": false
+      "partition": "archive-0",
+      "archived": true
     },
     {
       "id": "OBS-F1D7D666FE45F6382D75052E",
@@ -615,44 +740,44 @@
   ],
   "parts": [
     {
-      "path": "objects/8ed171252681258c1bf10ffeec731ef95b74b5bc252923ad220f853fe80cc6d8.gz.b64",
-      "sha256": "8ed171252681258c1bf10ffeec731ef95b74b5bc252923ad220f853fe80cc6d8",
-      "bytes": 8580
+      "path": "objects/ea36cb517711d63bbc9fe2bfec733b48ab5b2a41e6168f3055dfa8adcdd1be00.gz.b64",
+      "sha256": "ea36cb517711d63bbc9fe2bfec733b48ab5b2a41e6168f3055dfa8adcdd1be00",
+      "bytes": 8908
     },
     {
-      "path": "objects/2c4d561b30cee17b5726ee8496d03a72db8fa14ba7e885d420cf44b2d3adba4c.gz.b64",
-      "sha256": "2c4d561b30cee17b5726ee8496d03a72db8fa14ba7e885d420cf44b2d3adba4c",
-      "bytes": 8904
+      "path": "objects/483a4febf18c8a48eb902d482a71af874ae58fca115e694fdbac5eba4a171406.gz.b64",
+      "sha256": "483a4febf18c8a48eb902d482a71af874ae58fca115e694fdbac5eba4a171406",
+      "bytes": 9224
     },
     {
-      "path": "objects/e73c62607c5a2a1de0a15ef332bd5c0492e1226cef61b90506b5f56e816b8713.gz.b64",
-      "sha256": "e73c62607c5a2a1de0a15ef332bd5c0492e1226cef61b90506b5f56e816b8713",
-      "bytes": 5596
+      "path": "objects/915218a7b683d601201b56a32ba4d68b00879d9b822649ebdf6d18039604a6fb.gz.b64",
+      "sha256": "915218a7b683d601201b56a32ba4d68b00879d9b822649ebdf6d18039604a6fb",
+      "bytes": 6536
     },
     {
-      "path": "objects/e370a4e973575858613feaf51f5aab5c3992c62fbae42c99cdad7cf6556664b2.gz.b64",
-      "sha256": "e370a4e973575858613feaf51f5aab5c3992c62fbae42c99cdad7cf6556664b2",
-      "bytes": 10140
+      "path": "objects/b4861dfca50010bf655a7fb766ac2a6dbe7f74af26b902aa660f1ea9cfc6585a.gz.b64",
+      "sha256": "b4861dfca50010bf655a7fb766ac2a6dbe7f74af26b902aa660f1ea9cfc6585a",
+      "bytes": 11752
     },
     {
-      "path": "objects/1a7ace3f865ff82ea298e9ec0aec8503aaa7620286e5f75c702425481f0d8fd8.gz.b64",
-      "sha256": "1a7ace3f865ff82ea298e9ec0aec8503aaa7620286e5f75c702425481f0d8fd8",
-      "bytes": 17552
+      "path": "objects/c6c854bdd0e7e739f86cab22cddc742055320b674fa23500121dbc0e3feafba6.gz.b64",
+      "sha256": "c6c854bdd0e7e739f86cab22cddc742055320b674fa23500121dbc0e3feafba6",
+      "bytes": 17472
     },
     {
-      "path": "objects/d01513c6a702a1ebdb9d3a9dfa975d5b82c89eda18b2f20cea3ef423dcb7836a.gz.b64",
-      "sha256": "d01513c6a702a1ebdb9d3a9dfa975d5b82c89eda18b2f20cea3ef423dcb7836a",
-      "bytes": 7744
+      "path": "objects/9839fccdb5b2df979fec91c4b66cbd4b0e84e4339a1b6ea452232c3497753c6c.gz.b64",
+      "sha256": "9839fccdb5b2df979fec91c4b66cbd4b0e84e4339a1b6ea452232c3497753c6c",
+      "bytes": 9984
     },
     {
-      "path": "objects/2f5588712fc235e0b8d4180427a8563e71661d4351a9c421828629d342af246d.gz.b64",
-      "sha256": "2f5588712fc235e0b8d4180427a8563e71661d4351a9c421828629d342af246d",
-      "bytes": 12852
+      "path": "objects/81d3ffb1679181217712500133bda7d3a97e1c4cf4a39e309eef1624f31e4082.gz.b64",
+      "sha256": "81d3ffb1679181217712500133bda7d3a97e1c4cf4a39e309eef1624f31e4082",
+      "bytes": 14848
     },
     {
-      "path": "objects/7ecf2777c4b342707ea3cfba1faa6841015840d393df517181ed0e7a6453682a.gz.b64",
-      "sha256": "7ecf2777c4b342707ea3cfba1faa6841015840d393df517181ed0e7a6453682a",
-      "bytes": 22156
+      "path": "objects/7773b2cd629f9fe81fae48d39efde849588345ccf55ddc732f898bf305d49a29.gz.b64",
+      "sha256": "7773b2cd629f9fe81fae48d39efde849588345ccf55ddc732f898bf305d49a29",
+      "bytes": 21016
     }
   ]
 }
